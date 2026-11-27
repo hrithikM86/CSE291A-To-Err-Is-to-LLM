@@ -6,6 +6,7 @@ from pathlib import Path
 from a3_check_recovery import check_recovery
 from a3_fresh_evidence import load_fresh_validation
 from lineage import CallGraph, sha256_text
+from recover_pm import unwrap_code
 from runtime_utils import save
 
 
@@ -99,15 +100,46 @@ def process_repayment(
     if not validation["eligible_for_repayment"]:
         state["status"] = "stopped_validation_failed"
     else:
-        inputs = graph.check_inputs([
+        routes = [
             ("competition_payment", canonical(payment), "previous_payment"),
             (validation_source, validation_text, "recovery_validation"),
-        ])
+        ]
+
+        # Link a live proposal directly to the recovered model output.
+        live_trace_path = initial.get("live_recovery_trace")
+        if live_trace_path is not None:
+            trace = json.loads(
+                Path(live_trace_path).read_text(encoding="utf-8")
+            )
+            if trace["task_id"] != initial["task_id"]:
+                raise ValueError("Live trace belongs to a different task.")
+            if trace["status"] != "completed":
+                raise ValueError("Live recovery is incomplete.")
+
+            final_stage = next(
+                stage for stage in trace["stages"]
+                if stage["stage"] == "test_engineer"
+            )
+            recovered_text = final_stage["delivered_output"]
+
+            if sha256_text(unwrap_code(recovered_text)) != validation[
+                "code_sha256"
+            ]:
+                raise ValueError("Live output differs from validated code.")
+
+            # The tracer resolves this role to its latest completed call.
+            routes.append(
+                ("test_engineer", recovered_text, "corrected_artifact")
+            )
+
+        inputs = graph.check_inputs(routes)
         if any(edge["status"] != "verified" for edge in inputs):
             raise ValueError("Payment or recovery dependency verification failed.")
 
         proposal_node = graph.start_call(
-            "repayment_proposal", inputs, kind="recovery_proposal"
+            "repayment_proposal",
+            inputs,
+            kind="recovery_proposal",
         )
         proposal_text = canonical(request)
         graph.finish_call(proposal_node, output=proposal_text)
@@ -118,6 +150,7 @@ def process_repayment(
             "source": authorization_source,
         }
         approval_text = canonical(approval)
+
         decision_node = graph.start_call(
             "repayment_authorization",
             graph.check_inputs([
@@ -181,6 +214,7 @@ def main():
         args.decision,
         validation_file=args.validation,
     )
+
     print("Task:", state["task_id"])
     print("Status:", state["status"])
     print("Additional payments:", len(state["payments"]) - 1)
