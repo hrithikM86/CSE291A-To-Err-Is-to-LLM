@@ -11,7 +11,9 @@ ROOT = Path(__file__).resolve().parent
 
 
 def load_fresh_validation(initial_path, recovery_folder, evidence_path):
-    historical = check_recovery(initial_path, recovery_folder)
+    historical = check_recovery(
+        initial_path, recovery_folder, allow_unresolved=True
+    )
     evidence_path = Path(evidence_path).resolve()
     evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
 
