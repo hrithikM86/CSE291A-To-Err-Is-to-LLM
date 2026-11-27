@@ -1,4 +1,4 @@
-"""Record an initial simulated payment, using saved or live workflow data."""
+"""Record an initial simulated payment, using saved workflow data."""
 import argparse
 import json
 from pathlib import Path
@@ -12,8 +12,14 @@ ROOT = Path(__file__).resolve().parent
 
 
 def record_initial_payment(
-    state_path, graph, producer, artifact_text, task_id, code_hash,
-    source_folder, amount_cents=100,
+    state_path,
+    graph,
+    producer,
+    artifact_text,
+    task_id,
+    code_hash,
+    source_folder,
+    amount_cents=100,
 ):
     """Persist one initial payment and its lineage; reuse it on restart."""
     state_path = Path(state_path)
@@ -84,7 +90,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task", type=int, default=14)
     parser.add_argument(
-        "--source", type=Path,
+        "--source",
+        type=Path,
         default=ROOT / "runs/pm-replay-20261030T190256124954Z",
     )
     parser.add_argument("--state", type=Path)
