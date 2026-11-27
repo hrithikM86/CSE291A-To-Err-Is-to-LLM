@@ -24,7 +24,9 @@ def validate_fresh(initial_path, recovery_folder, image_tag, output_path):
         raise ValueError("Use a new output file; preserve previous evaluations.")
 
     # Reuse the existing source-pairing and recovery-integrity checks.
-    historical = check_recovery(initial_path, recovery_folder)
+    historical = check_recovery(
+        initial_path, recovery_folder, allow_unresolved=True
+    )
     task_id = historical["task_id"]
     index = int(task_id.split("/")[-1])
 

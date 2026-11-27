@@ -9,7 +9,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import recover_pm_m5 as recovery
-from lineage import CallRecorder, payload_routes
+from lineage import (
+    CallRecorder, instructions_text, model_settings_text, payload_routes,
+    sha256_text,
+)
 from role_lineage import RoleModelGraph
 from run_baseline import sha
 from runtime_utils import model_identity, save
@@ -19,6 +22,30 @@ ROOT = Path(__file__).resolve().parent
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def restore_saved_texts(graph, source_trace, payment):
+    """Restore hash-verified text for the original undeclared-input scanner."""
+    texts = {"specification": source_trace["specification"]}
+    for stage in source_trace["stages"]:
+        role = stage["stage"]
+        texts[graph.resolve(role)] = stage["original_output"]
+        texts[f"instructions:{role}"] = instructions_text([
+            stage["role_prefix"], stage["guidance"]
+        ])
+        texts[f"model_config:{role}"] = model_settings_text(
+            source_trace["role_model_configs"][role]
+        )
+    texts[graph.resolve("competition_payment")] = json.dumps(
+        payment, sort_keys=True
+    )
+
+    # Validate everything before hydrating the existing tracer's text cache.
+    for node_id, text in texts.items():
+        if graph.nodes[node_id].get("output_sha256") != sha256_text(text):
+            raise ValueError(f"Saved source text differs from graph: {node_id}")
+    for node_id, text in texts.items():
+        graph._store_output(node_id, text)
 
 
 class RecoveryRecorder(CallRecorder):
@@ -169,6 +196,7 @@ def workflow(args):
 
         initial = read(initial_path)
         graph = RoleModelGraph.from_json(initial["lineage"])
+        restore_saved_texts(graph, source_trace, initial["payment"])
         recorder = RecoveryRecorder(graph)
 
         recovery_args = SimpleNamespace(

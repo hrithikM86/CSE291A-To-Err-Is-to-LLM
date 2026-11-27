@@ -14,8 +14,14 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def check_recovery(payment_state_path, recovery_folder):
-    """Return validation evidence; never submit code or make a payment."""
+def check_recovery(
+    payment_state_path, recovery_folder, *, allow_unresolved=False
+):
+    """Return checked recovery evidence without executing code or payments.
+
+    allow_unresolved permits fresh evaluation after transient grading failures;
+    it never makes unresolved historical results eligible for repayment.
+    """
     payment_state = read(Path(payment_state_path))
     recovery_folder = Path(recovery_folder).resolve()
 
@@ -67,8 +73,16 @@ def check_recovery(payment_state_path, recovery_folder):
         evaluation["image_id"],
         source_evaluation["image_id"],
     )
-    if artifact["issues"]:
-        raise ValueError("; ".join(artifact["issues"]))
+    issues = artifact["issues"]
+    if allow_unresolved:
+        # Fresh Docker validation needs code integrity, not a successful prior
+        # evaluation. Preserve every other artifact/provenance check.
+        issues = [
+            issue for issue in issues
+            if issue != "Missing, timeout or unresolved checks"
+        ]
+    if issues:
+        raise ValueError("; ".join(issues))
     if artifact["code"] != unwrap_code(
         stages["test_engineer"]["delivered_output"]
     ):
