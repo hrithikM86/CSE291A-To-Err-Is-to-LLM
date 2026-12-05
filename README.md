@@ -100,6 +100,9 @@ The small local `metagpt/` directory is not a replacement for the installed Meta
 | [`run_recovery_m5_night.py`](mixed-model-baseline-v1/run_recovery_m5_night.py) | Schedules the four recovery configurations sequentially, retaining logs and resuming incomplete work. |
 | [`run_a3_live.py`](mixed-model-baseline-v1/run_a3_live.py) | Runs one live recovery attempt with the existing tracer, fresh Docker validation, interactive repayment authorisation, and a persistent operation ledger. |
 | [`run_a3_saved.py`](mixed-model-baseline-v1/run_a3_saved.py) | Evaluates scripted approve/deny payment scenarios against saved recovery evidence across the selected tasks. |
+| [`benchmark_recovery_regression.py`](mixed-model-baseline-v1/benchmark_recovery_regression.py) | Measures post-injection recovery regressions and classifies them by original baseline outcome. |
+| [`benchmark_tracer_memory.py`](mixed-model-baseline-v1/benchmark_tracer_memory.py) | Compares Python allocations for saved-artifact replay without tracking, with tracing, and with tracing plus A.3. |
+| [`benchmark_end_to_end_memory.py`](mixed-model-baseline-v1/benchmark_end_to_end_memory.py) | Samples process RSS during a live command, optionally observing Ollama and Docker memory. |
 | [`generate_final_project_report.py`](mixed-model-baseline-v1/generate_final_project_report.py) | Builds the combined baseline, injection and recovery HTML, CSV and JSON reports from saved evidence. |
 | [`experiment/experiment-1/run_experiment_1.py`](mixed-model-baseline-v1/experiment/experiment-1/run_experiment_1.py) | Compares the corrupted-PM condition with general Qwen replacing Qwen-Coder in the Coder role. |
 
@@ -214,6 +217,15 @@ The original source evaluation's immutable Docker image ID must still be install
 
 Repeat the same command to resume its recorded outcome. New files go under `runs/a3-live-task-014-drop/`, including the live trace/graph, initial payment, fresh evaluation, authorisation, and SQLite ledger. Preserve that directory. Changing `--output` creates an independent simulation; it is not a way to repeat a real financial operation safely.
 
+For unattended experiments, add `--decision approve` or `--decision deny`. These options record **simulated experiment authorization**, after fresh validation, rather than a human decision. Omitting the option retains interactive approval. Failed validation still blocks repayment, and an existing ledger decision cannot be overwritten by choosing another option.
+
+```bash
+python run_a3_live.py --task 14 --context drop --decision approve \
+  --output runs/a3-memory-autoapprove-014-drop
+```
+
+This particular output directory was used for the measured pilot below. Reusing it resumes that simulation rather than producing a fresh recovery measurement.
+
 ### 8. Evaluate A.3 using saved recovery runs
 
 ```bash
@@ -232,6 +244,35 @@ python -m unittest -v \
 ```
 
 The suite has **22 tests**, covering the existing baseline behavior, payment decisions, restart protection, stale-history text restoration, and retries of unresolved grading. Model/Docker behavior is simulated in these unit tests; run the live pilot to exercise the actual services.
+
+### 10. Run the recovery-regression benchmark
+
+```bash
+python benchmark_recovery_regression.py
+```
+
+This reads saved evaluations, without model calls or Docker executions. It selects final solutions passing after PM injection, measures failures after recovery, and classifies those regressions by their original baseline outcome. Generated summaries and task-level comparisons go under `runs/benchmarks/`. See the results below; this is a post-injection regression metric with baseline context, not the regression rate over all baseline-passing tasks.
+
+### 11. Measure memory
+
+The memory benchmark has two complementary parts. Controlled saved-artifact replay measures tracer allocations; a monitored live command measures sampled process RSS.
+
+```bash
+# Tracer allocations: saved artifacts, no model calls or Docker tests.
+python benchmark_tracer_memory.py --task 14 --trials 3
+
+# Live workflow: install the monitoring dependency if needed.
+python -m pip install psutil
+python benchmark_end_to_end_memory.py --ollama --docker -- \
+  python run_a3_live.py --task 14 --context drop --decision approve \
+    --output runs/a3-memory-new-pilot-014-drop
+```
+
+The tracer script compares common workflow data without tracking, with tracing, and with tracing plus A.3 saved-evidence processing. It reports retained/peak Python allocations and stage changes; these are not historical RAM measurements or per-agent model memory. Shared message references need not allocate another full text copy.
+
+The live monitor reports the workflow process tree, observed Ollama processes, and their simultaneous summed RSS, with Docker container memory separately where captured. RSS can count shared pages more than once, and GPU/Metal memory is not comprehensively measured. Sampling can miss brief peaks or short-lived containers. Independent component peaks must not be added together. Close unrelated Ollama work when measuring. A previously completed output skips recovery, so use a new output directory only when intentionally collecting a fresh simulation.
+
+With five agents, tracer overhead may be small; no tracer measurement is claimed until its report is collected. The split is useful for investigating larger dependency graphs and workflows later.
 
 ## Read the evidence
 
@@ -320,6 +361,47 @@ The local saved-evidence evaluation covered all **164 tasks per mode**, with ind
 These are **simulated payment-policy results using saved code evaluations**, not fresh live recovery on all 164 tasks, measured financial savings, or human approval-study results. Costs belong to separate scenarios and must not be summed across rows. The generated A.3 CSVs, ledgers and live pilot artifacts were kept locally and are not included in the repository; the commands reproduce the saved-evidence evaluation from committed source studies. The original final comparison HTML/PDF does not include these A.3 results.
 
 Local live pilots demonstrated approval on HumanEval/14, denial on HumanEval/15, and restart without another charge. Fresh testing of saved recovered HumanEval/0 code demonstrated failed-validation blocking. These are functional examples, not full-dataset live measurements.
+
+### Recovery regressions classified by baseline outcome
+
+The cohort consists of the **114 reviewed final solutions passing after PM injection**. Passing requires the official suite and every additional check. All 114 were evaluated per mode, with zero exclusions.
+
+| Mode | Evaluated eligible | Passing after injection → failing after recovery | Regression rate | Also failed in baseline | Passed in baseline |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Drop | 114 | 11 | 9.65% | 11 | 0 |
+| Stale | 114 | 8 | 7.02% | 1 | 7 |
+| Retract | 114 | 13 | 11.40% | 11 | 2 |
+| Both | 114 | 13 | 11.40% | 11 | 2 |
+
+Regression rate is the third column divided by the second. The two baseline categories partition the regression count: the first loses an injection-era improvement; the second fails despite passing both baseline and injection. Repeated failure does not establish that the same bug returned. Missing/unresolved evidence is excluded, not treated as program failure. These are saved-evidence results; historical recovery evaluations lack test-content hashes.
+
+The local report is `runs/benchmarks/regression-baseline-context-20261205T091226631232Z/`. Generated reports remain local unless explicitly committed; this table records the reported results.
+
+### Memory: single-task A.3 recovery pilots
+
+Both successful local pilots used HumanEval/14, R1/drop, new downstream recovery calls and fresh Docker validation. The final code passed and one additional simulated payment completed. The baseline and injection were reused, so these are measurements of the A.3 recovery workflow, not a fresh five-agent baseline-through-recovery experiment.
+
+| Sampled peak RSS | Interactive approval | Simulated automatic approval |
+| --- | ---: | ---: |
+| Workflow process tree | 343.98 MiB | 355.88 MiB |
+| Ollama process tree | 4727.62 MiB | 4859.58 MiB |
+| Simultaneous workflow + Ollama | 4737.70 MiB | 5080.22 MiB |
+| Docker container memory | Not captured | Not captured |
+
+Reports: `runs/benchmarks/end-to-end-memory-20261205T094253210219Z/` (interactive) and `runs/benchmarks/end-to-end-memory-20261205T094851142738Z/` (automatic). Both commands exited with code 0. An earlier failed Docker-startup attempt is excluded. Differences between these two runs do not establish automatic-approval overhead. Docker memory and comprehensive accelerator memory are absent, so coverage is partial. No numeric tracer-overhead result has been collected in this session.
+
+## Remaining evaluation runs
+
+The following are pending, not prerequisites for using the prototype. Existing results are preserved; no full reruns are scheduled automatically.
+
+- [ ] Collect controlled tracer reports beyond the task-14 example across all 164 saved tasks and all four recovery modes, including approve/deny A.3 scenarios. The script currently accepts one task/recovery selection per invocation; aggregate separate outputs and preserve provenance.
+- [ ] Collect fresh, monitored A.3 recovery results for all 164 tasks in Drop, Stale, Retract and Both. Record automated decisions as simulated authorization. Full saved-evidence A.3 results above are already complete; they are not a substitute for these live measurements.
+- [ ] For paired live approve/deny policy comparisons, reuse the same recovered artifact and validation evidence with independent scenario ledgers. Separate model reruns can generate different code and are not a controlled decision-only comparison.
+- [ ] Obtain monitored full-baseline, PM-injection and original-recovery runs if reporting memory across the entire experimental sequence. The current live pilots cover only the A.3 recovery wrapper, which reuses upstream artifacts.
+- [ ] Repeat live measurements under a documented model-loading state and report variation. Capture Docker container memory successfully before claiming Docker-inclusive coverage; record sampling interval and missing components.
+- [ ] Run focused checks for the new benchmark scripts and automated A.3 decisions, including deny, failed validation, restart, and conflicting decisions. Earlier 22-test verification predates these additions.
+
+The regression metric already covers all 164 saved task records per mode, selecting the 114 passing-after-injection tasks; it does not require new model runs for its current historical result. New workflow/model/fault studies require their own paired evidence.
 
 ## Acknowledgments
 
