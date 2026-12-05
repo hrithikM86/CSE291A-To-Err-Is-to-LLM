@@ -21,6 +21,8 @@ A five-agent coding study that measures how a faulty Project Manager message aff
 
 [Full experiment report](mixed-model-baseline-v1/runs/final_project_comparison.html) · [Experiment code](mixed-model-baseline-v1/) · [Recovery guide](mixed-model-baseline-v1/RECOVERY_GUIDE.md) · [Original research repository](https://github.com/hrithikM86/To-Err-Is-to-LLM)
 
+The project also includes an opt-in [A.3 simulated-payment recovery prototype](#a3-recovery-for-completed-external-actions). It reuses the existing tracer and recovery methods, adding validation, user authorisation, and persistent protection against repeating a payment.
+
 ## Overview
 
 ```text
@@ -90,6 +92,8 @@ The small local `metagpt/` directory is not a replacement for the installed Meta
 | [`recover_pm_m5.py`](mixed-model-baseline-v1/recover_pm_m5.py) | Restores the baseline PM message and regenerates affected downstream outputs into new Mac recovery runs. |
 | [`clean_context.py`](mixed-model-baseline-v1/clean_context.py) | Builds the four history-handling variants used during recovery. |
 | [`run_recovery_m5_night.py`](mixed-model-baseline-v1/run_recovery_m5_night.py) | Schedules the four recovery configurations sequentially, retaining logs and resuming incomplete work. |
+| [`run_a3_live.py`](mixed-model-baseline-v1/run_a3_live.py) | Runs one live recovery attempt with the existing tracer, fresh Docker validation, interactive repayment authorisation, and a persistent operation ledger. |
+| [`run_a3_saved.py`](mixed-model-baseline-v1/run_a3_saved.py) | Evaluates scripted approve/deny payment scenarios against saved recovery evidence across the selected tasks. |
 | [`generate_final_project_report.py`](mixed-model-baseline-v1/generate_final_project_report.py) | Builds the combined baseline, injection and recovery HTML, CSV and JSON reports from saved evidence. |
 | [`experiment/experiment-1/run_experiment_1.py`](mixed-model-baseline-v1/experiment/experiment-1/run_experiment_1.py) | Compares the corrupted-PM condition with general Qwen replacing Qwen-Coder in the Coder role. |
 
@@ -190,6 +194,60 @@ caffeinate -i python -u run_recovery_m5_night.py
 
 The launcher selects existing full `recovery_m5_*` studies and reuses completed work. Running it on this submission may therefore skip already finished modes rather than create fresh studies. Use explicit recovery commands when a new independent run is required. Individual recovery runs support `--resume <study-folder>`; saved console output is under `runs/recovery_m5_logs/`.
 
+## A.3: Recovery for completed external actions
+
+This prototype models a competition entry whose initial code submission has already incurred a **simulated $1 payment**. Correcting the code cannot undo that charge. The system records the payment in the existing dependency graph, runs one R1 recovery attempt with the chosen history mode, and checks the corrected final code in Docker. If a check fails or evaluation is unresolved, repayment is blocked. If every check passes, it asks whether to authorise one additional payment.
+
+`APPROVE` permits one additional simulated charge; `DENY` makes none; pressing Enter leaves the operation pending. The SQLite ledger records completed outcomes so restarting the same run does not repeat model recovery or payment. Proposals link to validation evidence and, for live runs, the recovered Test Engineer output. Original runners, `lineage.py`, and historical studies retain their existing behavior: A.3 runs only through its new entry points.
+
+### Run one live A.3 recovery
+
+Use the compatible Python environment and Ollama/Docker setup above. All commands below run from `mixed-model-baseline-v1/`:
+
+```bash
+python run_a3_live.py --task 14 --context drop
+```
+
+This reuses the saved injected solution from `runs/pm-replay-20261030T190256124954Z`, records the initial payment, makes new Coder/Test Engineer recovery calls, and tests the final artifact before asking for permission. It does not regenerate the original baseline or prepare new injections. There is one recovery attempt, with no automatic model-retry loop. Change `--context` to `stale`, `retract`, or `both` to use another existing recovery configuration.
+
+The original source evaluation's immutable Docker image ID must still be installed; the live runner checks it before proceeding. Pulling a current `python:3.11-slim` tag does not guarantee that historical image is available. Fresh evaluation records hashes of the code, dataset, additional tests and evaluator files. An unresolved grading result can be evaluated again without regenerating code; altered artifacts still fail integrity checks.
+
+Repeat the same command to resume its recorded outcome. New files go under `runs/a3-live-task-014-drop/`, including the live trace/graph, initial payment, fresh evaluation, authorisation, and SQLite ledger. Preserve that directory. Changing `--output` creates an independent simulation; it is not a way to repeat a real financial operation safely.
+
+### Evaluate all saved tasks and reproduce the payment results
+
+```bash
+python run_a3_saved.py \
+  --recovery runs/recovery_m5_r1_20261103T141211230438Z \
+  --output runs/a3-saved-drop
+```
+
+This makes no model calls or Docker executions. It reads historical recovery evaluations and writes per-task states, `results.csv`, and `summary.json`. The [experiment README](mixed-model-baseline-v1/README.md#a3-saved-evidence-evaluation) lists commands for all four modes.
+
+The local saved-evidence evaluation covered all **164 tasks per mode**, with independent scripted deny/approve scenarios. Each scenario begins with 164 initial $1 charges:
+
+| Recovery mode | Eligible: final code passes all checks | Stopped by validation | Extra payments: deny | Extra payments: approve | Total USD: deny / approve |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Drop | 130 | 34 | 0 | 130 | $164 / $294 |
+| Stale | 113 | 51 | 0 | 113 | $164 / $277 |
+| Retract | 128 | 36 | 0 | 128 | $164 / $292 |
+| Both | 126 | 38 | 0 | 126 | $164 / $290 |
+
+These are **simulated payment-policy results using saved code evaluations**, not fresh live recovery on all 164 tasks, measured financial savings, or human approval-study results. Costs belong to separate scenarios and must not be summed across rows. The generated A.3 CSVs, ledgers and live pilot artifacts were kept locally and are not included in the repository; the commands reproduce the saved-evidence evaluation from committed source studies. The original final comparison HTML/PDF does not include these A.3 results.
+
+Local live pilots demonstrated approval on HumanEval/14, denial on HumanEval/15, and restart without another charge. Fresh testing of saved recovered HumanEval/0 code demonstrated failed-validation blocking. These are functional examples, not full-dataset live measurements.
+
+### Regression checks and prototype scope
+
+```bash
+python -m unittest -v \
+  test_a3_review_fixes test_a3_action_ledger test_a3_repayment test_baseline
+```
+
+The suite has **22 tests**, covering the existing baseline behavior, payment decisions, restart protection, stale-history text restoration, and retries of unresolved grading. Model/Docker behavior is simulated in these unit tests; run the live pilot to exercise the actual services.
+
+All payments are simulated records. There is no real payment provider or separate competition-submission service, and no implemented refund/reversal or support-escalation flow. Deduplication depends on retaining the ledger for the same simulation. Real external payments would additionally require provider-side idempotency and transaction reconciliation. See [README_A3.md](mixed-model-baseline-v1/README_A3.md) for the component and output-file overview.
+
 ## Read the evidence
 
 | Saved file | Meaning |
@@ -207,7 +265,7 @@ The launcher selects existing full `recovery_m5_*` studies and reuses completed 
 
 Some historical replay checkpoints retain absolute paths from the original Mac. They are preserved for provenance. Reports work from the copied folder; resuming an old checkpoint at a different location can require adapting a separate checkpoint copy. Do not rewrite original evidence or hashes simply to make relocated paths look unchanged.
 
-Recovery evaluations record code hashes and check names but not test-content hashes, and the recovery runner does not create a fresh recovery call graph. Missing or failed-call usage cannot be reconstructed from summaries alone.
+Historical recovery evaluations record code hashes and check names but not test-content hashes, and the original recovery runner does not create a fresh recovery call graph. A.3's live wrapper records new recovery calls and fresh evaluation hashes separately; it does not backfill that evidence into old studies. Missing or failed-call usage cannot be reconstructed from summaries alone.
 
 ## Results
 
