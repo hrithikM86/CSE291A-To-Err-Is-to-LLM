@@ -1,4 +1,4 @@
-"""Fresh Docker validation followed by interactive simulated repayment."""
+"""Fresh Docker validation followed by interactive or simulated authorization."""
 import argparse
 import json
 import sqlite3
@@ -34,6 +34,14 @@ def main():
     parser.add_argument("--initial", type=Path, required=True)
     parser.add_argument("--recovery", type=Path, required=True)
     parser.add_argument("--image", default="python:3.11-slim")
+    parser.add_argument(
+        "--decision",
+        choices=["approve", "deny"],
+        help=(
+            "Simulate experiment authorization after validation. "
+            "Omit this option for interactive approval."
+        ),
+    )
     args = parser.parse_args()
 
     initial_path = args.initial.resolve()
@@ -48,19 +56,38 @@ def main():
 
     if previous is not None:
         print("Existing outcome found; no new approval or payment.")
+
+        if (
+            args.decision is not None
+            and previous["validation"]["eligible_for_repayment"]
+            and args.decision != previous["requested_decision"]
+        ):
+            parser.error(
+                "This operation already has a different recorded decision. "
+                "It cannot be overwritten. Use a separate output folder "
+                "for an independent experiment scenario."
+            )
+
         evidence_path = Path(
             previous["validation"]["fresh_evaluation_file"]
         )
         decision = previous["requested_decision"]
+
+        # Preserve the original authorization source when resuming.
+        authorization_source = previous["ledger_request"][
+            "authorization_source"
+        ]
     else:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         evidence_path = (
             folder / "evaluations" / f"{stamp}-{uuid4().hex[:8]}.json"
         )
+
         print("Testing corrected code in Docker before requesting approval...")
         fresh = validate_fresh(
             initial_path, args.recovery, args.image, evidence_path
         )
+
         if fresh["status"] not in ("passed", "failed"):
             print("Evaluation unresolved. No approval or payment.")
             print("Evidence:", evidence_path)
@@ -70,8 +97,15 @@ def main():
             initial_path, args.recovery, evidence_path
         )
 
+        authorization_source = (
+            "simulated_experiment_authorization"
+            if args.decision is not None
+            else "interactive_terminal"
+        )
+
         if not validation["eligible_for_repayment"]:
             print("Corrected code failed checks. No approval requested.")
+            # The guard records validation failure before creating a decision.
             decision = "deny"
         else:
             print("Task:", initial["task_id"])
@@ -86,20 +120,28 @@ def main():
                 f"Proposed additional simulated payment: "
                 f"{payment['amount_cents'] / 100:.2f} {payment['currency']}."
             )
-            try:
-                answer = input(
-                    "APPROVE / DENY "
-                    "(Enter leaves the operation pending): "
-                ).strip().upper()
-            except (EOFError, KeyboardInterrupt):
-                print("\nNo decision received. No additional payment.")
-                return
 
-            if answer not in ("APPROVE", "DENY"):
-                print("No explicit decision recorded. No additional payment.")
-                return
+            if args.decision is not None:
+                decision = args.decision
+                print(
+                    "Simulated experiment authorization:",
+                    decision.upper(),
+                )
+            else:
+                try:
+                    answer = input(
+                        "APPROVE / DENY "
+                        "(Enter leaves the operation pending): "
+                    ).strip().upper()
+                except (EOFError, KeyboardInterrupt):
+                    print("\nNo decision received. No additional payment.")
+                    return
 
-            decision = "approve" if answer == "APPROVE" else "deny"
+                if answer not in ("APPROVE", "DENY"):
+                    print("No explicit decision recorded. No additional payment.")
+                    return
+
+                decision = "approve" if answer == "APPROVE" else "deny"
 
     state = guarded_repayment(
         initial_path,
@@ -107,7 +149,7 @@ def main():
         output,
         decision,
         ledger,
-        authorization_source="interactive_terminal",
+        authorization_source=authorization_source,
         validation_file=evidence_path,
     )
     print("Validation:", state["validation"]["validation_source"])

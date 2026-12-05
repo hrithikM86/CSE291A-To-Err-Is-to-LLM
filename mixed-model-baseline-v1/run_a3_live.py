@@ -261,13 +261,16 @@ def workflow(args):
         study = read(study_path)
         entry = study["tasks"][task_id]
 
-    print("\n4. Fresh validation and interactive payment guard.", flush=True)
-    run_command(
-        "a3_interactive_fresh.py",
+    print("\n4. Fresh validation and payment guard.", flush=True)
+    approval_arguments = [
         "--initial", linked_path,
         "--recovery", output,
         "--image", image_id,
-    )
+    ]
+    if args.decision is not None:
+        approval_arguments.extend(["--decision", args.decision])
+
+    run_command("a3_interactive_fresh.py", *approval_arguments)
 
     result_path = task_folder / "fresh-interactive/result.json"
     study = read(study_path)
@@ -300,6 +303,14 @@ def main():
         "--config", type=Path, default=ROOT / "config/config2.yaml"
     )
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--decision",
+        choices=["approve", "deny"],
+        help=(
+            "Simulate experiment authorization after validation. "
+            "Omit this option for interactive approval."
+        ),
+    )
     args = parser.parse_args()
 
     if not 0 <= args.task < 164:
