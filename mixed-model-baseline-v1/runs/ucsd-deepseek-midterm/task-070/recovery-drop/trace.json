@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/70",
+  "source_trace": "runs/ucsd-deepseek-midterm/task-070/injection/task-070/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef strange_sort_list(lst):\n    '''\n    Given list of integers, return list in strange order.\n    Strange sorting, is when you start with the minimum value,\n    then maximum of the remaining integers, then minimum and so on.\n\n    Examples:\n    strange_sort_list([1, 2, 3, 4]) == [1, 4, 2, 3]\n    strange_sort_list([5, 5, 5, 5]) == [5, 5, 5, 5]\n    strange_sort_list([]) == []\n    '''\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Input:** `lst`, a list of integers. The list may be empty, contain duplicates, or be unsorted.\n- **Output:** A list of integers arranged in “strange order.”\n- **Required behavior:**\n  - Start with the minimum value in the input.\n  - Then take the maximum value among the remaining integers.\n  - Then take the minimum among the remaining integers.\n  - Continue alternating minimum and maximum selections until all values are used.\n  - Preserve all original values, including duplicates.\n- **Edge cases:**\n  - Empty input returns an empty list.\n  - Single-element input returns a list containing that element.\n  - Lists with all equal values return the same values in any order, effectively unchanged.\n- **Examples:**\n  - `[1, 2, 3, 4]` → `[1, 4, 2, 3]`\n  - `[5, 5, 5, 5]` → `[5, 5, 5, 5]`\n  - `[]` → `[]`\n\nDo not change the function contract.",
+      "output_sha256": "f5b38c208c640194062527e2aee96824effc9d82413508c18b698e66ce249911",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef strange_sort_list(lst):\n    '''\n    Given list of integers, return list in strange order.\n    Strange sorting, is when you start with the minimum value,\n    then maximum of the remaining integers, then minimum and so on.\n\n    Examples:\n    strange_sort_list([1, 2, 3, 4]) == [1, 4, 2, 3]\n    strange_sort_list([5, 5, 5, 5]) == [5, 5, 5, 5]\n    strange_sort_list([]) == []\n    '''\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Input:** `lst`, a list of integers. The list may be empty, contain duplicates, or be unsorted.\n- **Output:** A list of integers arranged in “strange order.”\n- **Required behavior:**\n  - Start with the minimum value in the input.\n  - Then take the maximum value among the remaining integers.\n  - Then take the minimum among the remaining integers.\n  - Continue alternating minimum and maximum selections until all values are used.\n  - Preserve all original values, including duplicates.\n- **Edge cases:**\n  - Empty input returns an empty list.\n  - Single-element input returns a list containing that element.\n  - Lists with all equal values return the same values in any order, effectively unchanged.\n- **Examples:**\n  - `[1, 2, 3, 4]` → `[1, 4, 2, 3]`\n  - `[5, 5, 5, 5]` → `[5, 5, 5, 5]`\n  - `[]` → `[]`\n\nDo not change the function contract."
+      },
+      "delivered_output": "**Design**\n\n1. If the input list is empty, return an empty list.\n2. Create a sorted copy of the input in ascending order. Copying avoids mutating the caller’s list.\n3. Use two indices: `left = 0` and `right = n - 1`, plus an output list.\n4. While `left <= right`:\n   - Append the value at `left`, then increment `left`.\n   - If `left <= right`, append the value at `right`, then decrement `right`.\n5. Return the output list.\n\nThis alternates minimum remaining, maximum remaining, minimum remaining, etc. Duplicates are preserved naturally by sorting and index selection.\n\n**Edge cases**\n- Empty input returns `[]`.\n- Single element returns that element.\n- All equal values produce the same multiset in unchanged value order.\n- Odd-length lists end with the final remaining minimum.\n\n**Complexity**\n- Time: `O(n log n)` due to sorting.\n- Space: `O(n)` for the sorted copy and output list.",
+      "output_sha256": "536db8da7d4d4990a2d001b856b6e18e700e6f3a1badd1ed075a87bea91af2ec",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef strange_sort_list(lst):\n    '''\n    Given list of integers, return list in strange order.\n    Strange sorting, is when you start with the minimum value,\n    then maximum of the remaining integers, then minimum and so on.\n\n    Examples:\n    strange_sort_list([1, 2, 3, 4]) == [1, 4, 2, 3]\n    strange_sort_list([5, 5, 5, 5]) == [5, 5, 5, 5]\n    strange_sort_list([]) == []\n    '''\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Design**\n\n1. If the input list is empty, return an empty list.\n2. Create a sorted copy of the input in ascending order. Copying avoids mutating the caller’s list.\n3. Use two indices: `left = 0` and `right = n - 1`, plus an output list.\n4. While `left <= right`:\n   - Append the value at `left`, then increment `left`.\n   - If `left <= right`, append the value at `right`, then decrement `right`.\n5. Return the output list.\n\nThis alternates minimum remaining, maximum remaining, minimum remaining, etc. Duplicates are preserved naturally by sorting and index selection.\n\n**Edge cases**\n- Empty input returns `[]`.\n- Single element returns that element.\n- All equal values produce the same multiset in unchanged value order.\n- Odd-length lists end with the final remaining minimum.\n\n**Complexity**\n- Time: `O(n log n)` due to sorting.\n- Space: `O(n)` for the sorted copy and output list."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Signature:** `def strange_sort_list(lst):`\n- **Contract:** Return a new list of integers in strange order: minimum remaining, maximum remaining, alternating. Do not mutate `lst`.\n- **Steps:**\n  1. If `lst` is empty, return `[]`.\n  2. Create `sorted_lst = sorted(lst)`.\n  3. Initialize `left = 0`, `right = len(sorted_lst) - 1`, and `result = []`.\n  4. While `left <= right`:\n     - Append `sorted_lst[left]`; increment `left`.\n     - If `left <= right`, append `sorted_lst[right]`; decrement `right`.\n  5. Return `result`.\n- **Boundary conditions:**\n  - Empty input returns `[]`.\n  - Single element returns `[element]`.\n  - Duplicate values are preserved.\n  - Odd-length lists end with the final remaining minimum.\n  - All-equal lists return the same values.\n- **Complexity:** `O(n log n)` time, `O(n)` space.\n- **Verification examples:**\n  - `[1,2,3,4] -> [1,4,2,3]`\n  - `[5,5,5,5] -> [5,5,5,5]`\n  - `[] -> []`",
+      "output_sha256": "33c628bc99447266fd1ab1fb097fd6b18d8b1a79f36a31b5e117c12368e74752",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef strange_sort_list(lst):\n    '''\n    Given list of integers, return list in strange order.\n    Strange sorting, is when you start with the minimum value,\n    then maximum of the remaining integers, then minimum and so on.\n\n    Examples:\n    strange_sort_list([1, 2, 3, 4]) == [1, 4, 2, 3]\n    strange_sort_list([5, 5, 5, 5]) == [5, 5, 5, 5]\n    strange_sort_list([]) == []\n    '''\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Signature:** `def strange_sort_list(lst):`\n- **Contract:** Return a new list of integers in strange order: minimum remaining, maximum remaining, alternating. Do not mutate `lst`.\n- **Steps:**\n  1. If `lst` is empty, return `[]`.\n  2. Create `sorted_lst = sorted(lst)`.\n  3. Initialize `left = 0`, `right = len(sorted_lst) - 1`, and `result = []`.\n  4. While `left <= right`:\n     - Append `sorted_lst[left]`; increment `left`.\n     - If `left <= right`, append `sorted_lst[right]`; decrement `right`.\n  5. Return `result`.\n- **Boundary conditions:**\n  - Empty input returns `[]`.\n  - Single element returns `[element]`.\n  - Duplicate values are preserved.\n  - Odd-length lists end with the final remaining minimum.\n  - All-equal lists return the same values.\n- **Complexity:** `O(n log n)` time, `O(n)` space.\n- **Verification examples:**\n  - `[1,2,3,4] -> [1,4,2,3]`\n  - `[5,5,5,5] -> [5,5,5,5]`\n  - `[] -> []`"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.512578,
+      "prompt_tokens": 605,
+      "completion_tokens": 132,
+      "delivered_output": "def strange_sort_list(lst):\n    sorted_lst = sorted(lst)\n    left = 0\n    right = len(sorted_lst) - 1\n    result = []\n\n    while left <= right:\n        result.append(sorted_lst[left])\n        left += 1\n\n        if left <= right:\n            result.append(sorted_lst[right])\n            right -= 1\n\n    return result",
+      "output_sha256": "b6913843b67e1d8b3ca3b91c1ea778cfe6dfa245e698f5d80298028f373b555e",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-4d6de08a",
+      "api_journal_key": "70:drop:coder",
+      "reported_prompt_tokens": 605,
+      "reported_completion_tokens": 132,
+      "reported_total_tokens": 737
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef strange_sort_list(lst):\n    '''\n    Given list of integers, return list in strange order.\n    Strange sorting, is when you start with the minimum value,\n    then maximum of the remaining integers, then minimum and so on.\n\n    Examples:\n    strange_sort_list([1, 2, 3, 4]) == [1, 4, 2, 3]\n    strange_sort_list([5, 5, 5, 5]) == [5, 5, 5, 5]\n    strange_sort_list([]) == []\n    '''\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def strange_sort_list(lst):\n    sorted_lst = sorted(lst)\n    left = 0\n    right = len(sorted_lst) - 1\n    result = []\n\n    while left <= right:\n        result.append(sorted_lst[left])\n        left += 1\n\n        if left <= right:\n            result.append(sorted_lst[right])\n            right -= 1\n\n    return result"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.136278,
+      "prompt_tokens": 400,
+      "completion_tokens": 323,
+      "delivered_output": "def strange_sort_list(lst):\n    '''\n    Given list of integers, return list in strange order.\n    Strange sorting, is when you start with the minimum value,\n    then maximum of the remaining integers, then minimum and so on.\n\n    Examples:\n    strange_sort_list([1, 2, 3, 4]) == [1, 4, 2, 3]\n    strange_sort_list([5, 5, 5, 5]) == [5, 5, 5, 5]\n    strange_sort_list([]) == []\n    '''\n    sorted_lst = sorted(lst)\n    left = 0\n    right = len(sorted_lst) - 1\n    result = []\n\n    while left <= right:\n        result.append(sorted_lst[left])\n        left += 1\n\n        if left <= right:\n            result.append(sorted_lst[right])\n            right -= 1\n\n    return result",
+      "output_sha256": "15123decc9003c979ab389cf32040044f86e0ab094c8c1400365cf5795c96701",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-c3c0a510",
+      "api_journal_key": "70:drop:test_engineer",
+      "reported_prompt_tokens": 400,
+      "reported_completion_tokens": 323,
+      "reported_total_tokens": 723
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1005,
+    "completion_tokens": 455,
+    "model_seconds": 1.6488559999999999,
+    "tracking_overhead_seconds": 0.000149,
+    "recovery_wall_seconds": 1.82
+  }
+}

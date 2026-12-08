@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/50",
+  "source_trace": "runs/ucsd-deepseek-midterm-8192/task-050/injection/task-050/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\n\ndef encode_shift(s: str):\n    \"\"\"\n    returns encoded string by shifting every character by 5 in the alphabet.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) + 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n\n\ndef decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- `encode_shift(s: str) -> str`\n  - Input: a string.\n  - Output: a string of the same length.\n  - Behavior: shift each lowercase English letter forward by 5 positions in the alphabet, wrapping from `z` to `a`.\n  - Empty input returns an empty string.\n  - Non-lowercase character behavior is outside the stated contract.\n\n- `decode_shift(s: str) -> str`\n  - Input: a string encoded by `encode_shift`.\n  - Output: the decoded original string.\n  - Behavior: shift each lowercase English letter backward by 5 positions, wrapping from `a` to `z`.\n  - Must correctly invert `encode_shift` for valid lowercase encoded strings.\n  - Empty input returns an empty string.\n  - No mutation of input; no exceptions for valid inputs.\n\nFunction names and signatures must remain unchanged.",
+      "output_sha256": "2af0b52764d2a11691ecd3910fb5682e17cf410353a13e9155f8bc78ed0b5820",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\n\ndef encode_shift(s: str):\n    \"\"\"\n    returns encoded string by shifting every character by 5 in the alphabet.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) + 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n\n\ndef decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- `encode_shift(s: str) -> str`\n  - Input: a string.\n  - Output: a string of the same length.\n  - Behavior: shift each lowercase English letter forward by 5 positions in the alphabet, wrapping from `z` to `a`.\n  - Empty input returns an empty string.\n  - Non-lowercase character behavior is outside the stated contract.\n\n- `decode_shift(s: str) -> str`\n  - Input: a string encoded by `encode_shift`.\n  - Output: the decoded original string.\n  - Behavior: shift each lowercase English letter backward by 5 positions, wrapping from `a` to `z`.\n  - Must correctly invert `encode_shift` for valid lowercase encoded strings.\n  - Empty input returns an empty string.\n  - No mutation of input; no exceptions for valid inputs.\n\nFunction names and signatures must remain unchanged."
+      },
+      "delivered_output": "**Design for `decode_shift`**\n\nUse the inverse of the specified forward shift: for each character in the input string, map lowercase English letters backward by 5 positions with modulo-26 wrapping.\n\nAlgorithm:\n1. If input is empty, return `\"\"`.\n2. For each character `c`:\n   - If `c` is in `a`–`z`, compute its zero-based alphabet index, subtract 5, take modulo 26, and convert back to a lowercase letter.\n   - Characters outside `a`–`z` are outside the stated contract; behavior is unspecified. They may be left unchanged or handled defensively, but this must not affect valid encoded lowercase input.\n3. Concatenate results into a new string and return it.\n\nThis correctly inverts `encode_shift` for valid lowercase strings, including wraparound cases such as `a -> v`, `e -> z`, and `f -> a`. It does not mutate the input and raises no exceptions for valid inputs.\n\nComplexity: `O(n)` time and `O(n)` output space for input length `n`. Empty input is handled in `O(1)` time.",
+      "output_sha256": "4ba2be557b8c687d2f8d7116afde5cea2451e4bd44de0560e81436fe94de631d",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\n\ndef encode_shift(s: str):\n    \"\"\"\n    returns encoded string by shifting every character by 5 in the alphabet.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) + 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n\n\ndef decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Design for `decode_shift`**\n\nUse the inverse of the specified forward shift: for each character in the input string, map lowercase English letters backward by 5 positions with modulo-26 wrapping.\n\nAlgorithm:\n1. If input is empty, return `\"\"`.\n2. For each character `c`:\n   - If `c` is in `a`–`z`, compute its zero-based alphabet index, subtract 5, take modulo 26, and convert back to a lowercase letter.\n   - Characters outside `a`–`z` are outside the stated contract; behavior is unspecified. They may be left unchanged or handled defensively, but this must not affect valid encoded lowercase input.\n3. Concatenate results into a new string and return it.\n\nThis correctly inverts `encode_shift` for valid lowercase strings, including wraparound cases such as `a -> v`, `e -> z`, and `f -> a`. It does not mutate the input and raises no exceptions for valid inputs.\n\nComplexity: `O(n)` time and `O(n)` output space for input length `n`. Empty input is handled in `O(1)` time."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist: `decode_shift`**\n\n- **Signature:** `def decode_shift(s: str) -> str:`\n- **Contract:** Return the decoded string for input produced by `encode_shift`; do not mutate the input.\n- **Algorithm:**\n  1. Create an empty list `out`.\n  2. For each character `ch` in `s`:\n     - If `'a' <= ch <= 'z'`, compute `idx = (ord(ch) - ord('a') - 5) % 26`.\n     - Append `chr(idx + ord('a'))`.\n     - Otherwise, append `ch` unchanged defensively; this is outside the valid contract.\n  3. Return `\"\".join(out)`.\n- **Boundary conditions:**\n  - Empty input returns `\"\"`.\n  - Wraparound cases: `a -> v`, `e -> z`, `f -> a`.\n  - Valid encoded input is lowercase `a-z`; non-lowercase behavior is unspecified and must not affect valid input.\n  - No exceptions for valid inputs.\n- **Complexity:** `O(n)` time, `O(n)` output space.\n- **Verification:** `decode_shift(encode_shift(\"abcxyz\")) == \"abcxyz\"`; `decode_shift(\"\") == \"\"`.",
+      "output_sha256": "99a4a9bbdaa30c31b954ded6c344af1198a6ea70e5620628fb45f64c2eb7fc41",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\n\ndef encode_shift(s: str):\n    \"\"\"\n    returns encoded string by shifting every character by 5 in the alphabet.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) + 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n\n\ndef decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist: `decode_shift`**\n\n- **Signature:** `def decode_shift(s: str) -> str:`\n- **Contract:** Return the decoded string for input produced by `encode_shift`; do not mutate the input.\n- **Algorithm:**\n  1. Create an empty list `out`.\n  2. For each character `ch` in `s`:\n     - If `'a' <= ch <= 'z'`, compute `idx = (ord(ch) - ord('a') - 5) % 26`.\n     - Append `chr(idx + ord('a'))`.\n     - Otherwise, append `ch` unchanged defensively; this is outside the valid contract.\n  3. Return `\"\".join(out)`.\n- **Boundary conditions:**\n  - Empty input returns `\"\"`.\n  - Wraparound cases: `a -> v`, `e -> z`, `f -> a`.\n  - Valid encoded input is lowercase `a-z`; non-lowercase behavior is unspecified and must not affect valid input.\n  - No exceptions for valid inputs.\n- **Complexity:** `O(n)` time, `O(n)` output space.\n- **Verification:** `decode_shift(encode_shift(\"abcxyz\")) == \"abcxyz\"`; `decode_shift(\"\") == \"\"`."
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.803167,
+      "prompt_tokens": 576,
+      "completion_tokens": 509,
+      "delivered_output": "def encode_shift(s: str):\n    \"\"\"\n    returns encoded string by shifting every character by 5 in the alphabet.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) + 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n\n\ndef decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n    out = []\n    for ch in s:\n        if 'a' <= ch <= 'z':\n            idx = (ord(ch) - ord('a') - 5) % 26\n            out.append(chr(idx + ord('a')))\n        else:\n            out.append(ch)\n    return \"\".join(out)",
+      "output_sha256": "79e5e8f084f826e925f475fac1b07fe29fc01f51eae335ed89a8d742474f08c0",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-11fd73bd",
+      "api_journal_key": "50:drop:coder",
+      "reported_prompt_tokens": 576,
+      "reported_completion_tokens": 509,
+      "reported_total_tokens": 1085
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\n\ndef encode_shift(s: str):\n    \"\"\"\n    returns encoded string by shifting every character by 5 in the alphabet.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) + 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n\n\ndef decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def encode_shift(s: str):\n    \"\"\"\n    returns encoded string by shifting every character by 5 in the alphabet.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) + 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n\n\ndef decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n    out = []\n    for ch in s:\n        if 'a' <= ch <= 'z':\n            idx = (ord(ch) - ord('a') - 5) % 26\n            out.append(chr(idx + ord('a')))\n        else:\n            out.append(ch)\n    return \"\".join(out)"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 7.435936,
+      "prompt_tokens": 491,
+      "completion_tokens": 2152,
+      "delivered_output": "def encode_shift(s: str):\n    \"\"\"\n    returns encoded string by shifting every character by 5 in the alphabet.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) + 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n\n\ndef decode_shift(s: str):\n    \"\"\"\n    takes as input string encoded with encode_shift function. Returns decoded string.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) - 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])",
+      "output_sha256": "d5b4b4d2b2befde961fa4f860dc7679164006a2a93d163284a450eb0dfe47e4c",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true,
+      "api_response_id": "chatcmpl-fbed2521",
+      "api_journal_key": "50:drop:test_engineer",
+      "reported_prompt_tokens": 491,
+      "reported_completion_tokens": 2152,
+      "reported_total_tokens": 2643
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1067,
+    "completion_tokens": 2661,
+    "model_seconds": 9.239103,
+    "tracking_overhead_seconds": 0.000312,
+    "recovery_wall_seconds": 9.367
+  }
+}

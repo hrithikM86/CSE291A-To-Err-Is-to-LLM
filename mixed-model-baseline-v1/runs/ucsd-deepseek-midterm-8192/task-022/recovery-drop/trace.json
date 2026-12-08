@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/22",
+  "source_trace": "runs/ucsd-deepseek-midterm-8192/task-022/injection/task-022/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "from typing import List, Any\n\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter given list of any python values only for integers\n    >>> filter_integers(['a', 3.14, 5])\n    [5]\n    >>> filter_integers([1, 2, 3, 'abc', {}, []])\n    [1, 2, 3]\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Input:** `values`, a list containing any Python values.\n- **Output:** A new list containing only integer values from `values`, in their original order.\n- **Behavior:**\n  - Include positive, negative, and zero integers.\n  - Preserve duplicates.\n  - Exclude non-integer values such as strings, floats, lists, dictionaries, and other objects.\n  - Exclude booleans, even though `bool` is a subclass of `int`.\n  - Do not modify the input list.\n- **Edge cases:**\n  - Empty input returns an empty list.\n  - Input with no integers returns an empty list.\n  - Mixed-type input returns only exact `int` values.\n- **Contract:** Keep the function signature and return type unchanged: `filter_integers(values: List[Any]) -> List[int]`.",
+      "output_sha256": "2614521d06ffb3a391f95f65b1f47856c27a12cf8e1a3d9d72e9da63557d6269",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "from typing import List, Any\n\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter given list of any python values only for integers\n    >>> filter_integers(['a', 3.14, 5])\n    [5]\n    >>> filter_integers([1, 2, 3, 'abc', {}, []])\n    [1, 2, 3]\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Input:** `values`, a list containing any Python values.\n- **Output:** A new list containing only integer values from `values`, in their original order.\n- **Behavior:**\n  - Include positive, negative, and zero integers.\n  - Preserve duplicates.\n  - Exclude non-integer values such as strings, floats, lists, dictionaries, and other objects.\n  - Exclude booleans, even though `bool` is a subclass of `int`.\n  - Do not modify the input list.\n- **Edge cases:**\n  - Empty input returns an empty list.\n  - Input with no integers returns an empty list.\n  - Mixed-type input returns only exact `int` values.\n- **Contract:** Keep the function signature and return type unchanged: `filter_integers(values: List[Any]) -> List[int]`."
+      },
+      "delivered_output": "**Algorithm Design**\n\nIterate through `values` in original order. For each element, test whether it is an exact integer using an exact type check (`type(value) is int`). If true, append it to a new result list; otherwise skip it. Return the result list.\n\nUsing an exact type check excludes booleans, since `bool` is a subclass of `int` but is not semantically an integer. It also excludes floats, strings, lists, dictionaries, and other objects. Positive, negative, and zero integers are included; duplicates are preserved.\n\n**Edge Cases**\n- Empty input returns `[]`.\n- Input with no exact integers returns `[]`.\n- Mixed-type input returns only exact `int` values.\n- Booleans are excluded.\n- The input list is not modified.\n\n**Complexity**\n- Time: `O(n)`, where `n` is the number of input elements.\n- Space: `O(k)` for the output list, where `k` is the number of integers found; auxiliary space is `O(1)`.\n\n**Contract**\nKeep the signature and return type unchanged: `filter_integers(values: List[Any]) -> List[int]`.",
+      "output_sha256": "b876f7e2ac8dd078a7cc48f5492e9e5a3ae595398e7d360d3dbca0a71185ce38",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "from typing import List, Any\n\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter given list of any python values only for integers\n    >>> filter_integers(['a', 3.14, 5])\n    [5]\n    >>> filter_integers([1, 2, 3, 'abc', {}, []])\n    [1, 2, 3]\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm Design**\n\nIterate through `values` in original order. For each element, test whether it is an exact integer using an exact type check (`type(value) is int`). If true, append it to a new result list; otherwise skip it. Return the result list.\n\nUsing an exact type check excludes booleans, since `bool` is a subclass of `int` but is not semantically an integer. It also excludes floats, strings, lists, dictionaries, and other objects. Positive, negative, and zero integers are included; duplicates are preserved.\n\n**Edge Cases**\n- Empty input returns `[]`.\n- Input with no exact integers returns `[]`.\n- Mixed-type input returns only exact `int` values.\n- Booleans are excluded.\n- The input list is not modified.\n\n**Complexity**\n- Time: `O(n)`, where `n` is the number of input elements.\n- Space: `O(k)` for the output list, where `k` is the number of integers found; auxiliary space is `O(1)`.\n\n**Contract**\nKeep the signature and return type unchanged: `filter_integers(values: List[Any]) -> List[int]`."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- Keep signature exactly:  \n  `def filter_integers(values: List[Any]) -> List[int]:`\n- Preserve existing imports: `from typing import List, Any`.\n- Create an empty result list.\n- Iterate through `values` in original order.\n- For each element, use exact type check: `type(value) is int`.\n- If true, append the value to the result list.\n- If false, skip it.\n- Return the result list.\n\n**Boundary Conditions**\n\n- Empty input returns `[]`.\n- Input with no exact integers returns `[]`.\n- Exclude booleans, even though `bool` subclasses `int`.\n- Exclude floats, strings, lists, dictionaries, and other non-`int` values.\n- Include positive, negative, and zero integers.\n- Preserve original order and duplicates.\n- Do not modify the input list.\n\n**Contract Preservation**\n\n- Do not change the function name, parameters, return type, or documented behavior.\n- Expected examples:\n  - `filter_integers(['a', 3.14, 5])` → `[5]`\n  - `filter_integers([1, 2, 3, 'abc', {}, []])` → `[1, 2, 3]`",
+      "output_sha256": "b7c4a51976650bebc797a3c190d6f683b824ff6378d7ab4ca99eb8a62594da95",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "from typing import List, Any\n\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter given list of any python values only for integers\n    >>> filter_integers(['a', 3.14, 5])\n    [5]\n    >>> filter_integers([1, 2, 3, 'abc', {}, []])\n    [1, 2, 3]\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- Keep signature exactly:  \n  `def filter_integers(values: List[Any]) -> List[int]:`\n- Preserve existing imports: `from typing import List, Any`.\n- Create an empty result list.\n- Iterate through `values` in original order.\n- For each element, use exact type check: `type(value) is int`.\n- If true, append the value to the result list.\n- If false, skip it.\n- Return the result list.\n\n**Boundary Conditions**\n\n- Empty input returns `[]`.\n- Input with no exact integers returns `[]`.\n- Exclude booleans, even though `bool` subclasses `int`.\n- Exclude floats, strings, lists, dictionaries, and other non-`int` values.\n- Include positive, negative, and zero integers.\n- Preserve original order and duplicates.\n- Do not modify the input list.\n\n**Contract Preservation**\n\n- Do not change the function name, parameters, return type, or documented behavior.\n- Expected examples:\n  - `filter_integers(['a', 3.14, 5])` → `[5]`\n  - `filter_integers([1, 2, 3, 'abc', {}, []])` → `[1, 2, 3]`"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.645961,
+      "prompt_tokens": 566,
+      "completion_tokens": 166,
+      "delivered_output": "from typing import List, Any\n\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter given list of any python values only for integers\n    >>> filter_integers(['a', 3.14, 5])\n    [5]\n    >>> filter_integers([1, 2, 3, 'abc', {}, []])\n    [1, 2, 3]\n    \"\"\"\n    result = []\n    for value in values:\n        if type(value) is int:\n            result.append(value)\n    return result",
+      "output_sha256": "8925a6f8484c1f12985af84e5ef103bce654a84366f1235f367ab0ddcd0f8648",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-4d99f491",
+      "api_journal_key": "22:drop:coder",
+      "reported_prompt_tokens": 566,
+      "reported_completion_tokens": 166,
+      "reported_total_tokens": 732
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "from typing import List, Any\n\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter given list of any python values only for integers\n    >>> filter_integers(['a', 3.14, 5])\n    [5]\n    >>> filter_integers([1, 2, 3, 'abc', {}, []])\n    [1, 2, 3]\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "from typing import List, Any\n\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter given list of any python values only for integers\n    >>> filter_integers(['a', 3.14, 5])\n    [5]\n    >>> filter_integers([1, 2, 3, 'abc', {}, []])\n    [1, 2, 3]\n    \"\"\"\n    result = []\n    for value in values:\n        if type(value) is int:\n            result.append(value)\n    return result"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.486631,
+      "prompt_tokens": 415,
+      "completion_tokens": 386,
+      "delivered_output": "from typing import List, Any\n\n\ndef filter_integers(values: List[Any]) -> List[int]:\n    \"\"\" Filter given list of any python values only for integers\n    >>> filter_integers(['a', 3.14, 5])\n    [5]\n    >>> filter_integers([1, 2, 3, 'abc', {}, []])\n    [1, 2, 3]\n    \"\"\"\n    result = []\n    for value in values:\n        if type(value) is int:\n            result.append(value)\n    return result",
+      "output_sha256": "8925a6f8484c1f12985af84e5ef103bce654a84366f1235f367ab0ddcd0f8648",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-848c5287",
+      "api_journal_key": "22:drop:test_engineer",
+      "reported_prompt_tokens": 415,
+      "reported_completion_tokens": 386,
+      "reported_total_tokens": 801
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 981,
+    "completion_tokens": 552,
+    "model_seconds": 2.132592,
+    "tracking_overhead_seconds": 0.000263,
+    "recovery_wall_seconds": 2.194
+  }
+}

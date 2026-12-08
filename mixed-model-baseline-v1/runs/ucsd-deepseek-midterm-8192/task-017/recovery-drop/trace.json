@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/17",
+  "source_trace": "runs/ucsd-deepseek-midterm-8192/task-017/injection/task-017/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "from typing import List\n\n\ndef parse_music(music_string: str) -> List[int]:\n    \"\"\" Input to this function is a string representing musical notes in a special ASCII format.\n    Your task is to parse this string and return list of integers corresponding to how many beats does each\n    not last.\n\n    Here is a legend:\n    'o' - whole note, lasts four beats\n    'o|' - half note, lasts two beats\n    '.|' - quater note, lasts one beat\n\n    >>> parse_music('o o| .| o| o| .| .| .| .| o o')\n    [4, 2, 1, 2, 2, 1, 1, 1, 1, 4, 4]\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Input:** A single string `music_string` containing musical notes in the specified ASCII format.\n- **Output:** A list of integers representing the beat count for each note, in the same order as they appear.\n- **Note mapping:**\n  - `o` → 4 beats\n  - `o|` → 2 beats\n  - `.|` → 1 beat\n- **Required behavior:**\n  - Parse the string as a whitespace-separated sequence of note symbols.\n  - Preserve note order.\n  - Return one integer per recognized note.\n- **Edge cases:**\n  - Empty or whitespace-only input returns an empty list.\n  - Extra whitespace between notes should not affect parsing.\n  - Behavior for unrecognized note symbols is not specified by the contract and should not be invented.\n- **Contract constraints:**\n  - Function name, parameter type, and return type must remain unchanged.\n  - Do not write implementation code.",
+      "output_sha256": "38252a78321140d306234feb0cb849f9dcfdd5029e7328a1bdb493ce8de60274",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "from typing import List\n\n\ndef parse_music(music_string: str) -> List[int]:\n    \"\"\" Input to this function is a string representing musical notes in a special ASCII format.\n    Your task is to parse this string and return list of integers corresponding to how many beats does each\n    not last.\n\n    Here is a legend:\n    'o' - whole note, lasts four beats\n    'o|' - half note, lasts two beats\n    '.|' - quater note, lasts one beat\n\n    >>> parse_music('o o| .| o| o| .| .| .| .| o o')\n    [4, 2, 1, 2, 2, 1, 1, 1, 1, 4, 4]\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Input:** A single string `music_string` containing musical notes in the specified ASCII format.\n- **Output:** A list of integers representing the beat count for each note, in the same order as they appear.\n- **Note mapping:**\n  - `o` → 4 beats\n  - `o|` → 2 beats\n  - `.|` → 1 beat\n- **Required behavior:**\n  - Parse the string as a whitespace-separated sequence of note symbols.\n  - Preserve note order.\n  - Return one integer per recognized note.\n- **Edge cases:**\n  - Empty or whitespace-only input returns an empty list.\n  - Extra whitespace between notes should not affect parsing.\n  - Behavior for unrecognized note symbols is not specified by the contract and should not be invented.\n- **Contract constraints:**\n  - Function name, parameter type, and return type must remain unchanged.\n  - Do not write implementation code."
+      },
+      "delivered_output": "Algorithm: Split the input string on whitespace into note tokens. If no tokens exist, return an empty list. For each token in order, match it exactly against the legend: `o` → 4, `o|` → 2, `.|` → 1. Append the corresponding integer to the result. Preserve original token order.\n\nEdge cases: Empty or whitespace-only input returns `[]`. Leading, trailing, and repeated whitespace are ignored by whitespace tokenization. Exact token matching ensures `o` and `o|` are distinguished correctly. Tokens outside the specified legend have no defined behavior in the contract, so no additional mapping or recovery behavior should be invented; the design assumes valid input as specified.\n\nComplexity: Let `n` be the input string length and `k` the number of note tokens. Tokenization and parsing take `O(n)` time. The output list uses `O(k)` space, which is required by the return value.",
+      "output_sha256": "ee4d623e95a188f1472b749c05d543f4a56a4aaa18b45d22bbbbd7870d383f66",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "from typing import List\n\n\ndef parse_music(music_string: str) -> List[int]:\n    \"\"\" Input to this function is a string representing musical notes in a special ASCII format.\n    Your task is to parse this string and return list of integers corresponding to how many beats does each\n    not last.\n\n    Here is a legend:\n    'o' - whole note, lasts four beats\n    'o|' - half note, lasts two beats\n    '.|' - quater note, lasts one beat\n\n    >>> parse_music('o o| .| o| o| .| .| .| .| o o')\n    [4, 2, 1, 2, 2, 1, 1, 1, 1, 4, 4]\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "Algorithm: Split the input string on whitespace into note tokens. If no tokens exist, return an empty list. For each token in order, match it exactly against the legend: `o` → 4, `o|` → 2, `.|` → 1. Append the corresponding integer to the result. Preserve original token order.\n\nEdge cases: Empty or whitespace-only input returns `[]`. Leading, trailing, and repeated whitespace are ignored by whitespace tokenization. Exact token matching ensures `o` and `o|` are distinguished correctly. Tokens outside the specified legend have no defined behavior in the contract, so no additional mapping or recovery behavior should be invented; the design assumes valid input as specified.\n\nComplexity: Let `n` be the input string length and `k` the number of note tokens. Tokenization and parsing take `O(n)` time. The output list uses `O(k)` space, which is required by the return value."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist: `parse_music`**\n\n- **Signature:** `def parse_music(music_string: str) -> List[int]:`\n- Import `List` from `typing`.\n- Define exact note-to-beats mapping:\n  - `\"o\"` → `4`\n  - `\"o|\"` → `2`\n  - `\".|\"` → `1`\n- Tokenize input with `music_string.split()` so all whitespace is handled.\n- Initialize `result = []`.\n- Iterate tokens in original order.\n- For each token, append its mapped integer to `result`.\n- Return `result`.\n\n**Boundary Conditions**\n- Empty string or whitespace-only input: `split()` returns `[]`; return `[]`.\n- Leading, trailing, and repeated whitespace must be ignored.\n- Exact token matching must distinguish `\"o\"` from `\"o|\"`.\n- Preserve original note order.\n- Do not add behavior for tokens outside the legend; the contract assumes valid input.\n\n**Validation**\n- Confirm:\n  `parse_music('o o| .| o| o| .| .| .| .| o o')`\n  returns\n  `[4, 2, 1, 2, 2, 1, 1, 1, 1, 4, 4]`.\n\n**Complexity**\n- Time: `O(n)` for input length `n`.\n- Space: `O(k)` for `k` output notes.",
+      "output_sha256": "08f44896563b599a854c9b2e600472d0d89f8486fcdb6cdab380b15ddb1fc37a",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "from typing import List\n\n\ndef parse_music(music_string: str) -> List[int]:\n    \"\"\" Input to this function is a string representing musical notes in a special ASCII format.\n    Your task is to parse this string and return list of integers corresponding to how many beats does each\n    not last.\n\n    Here is a legend:\n    'o' - whole note, lasts four beats\n    'o|' - half note, lasts two beats\n    '.|' - quater note, lasts one beat\n\n    >>> parse_music('o o| .| o| o| .| .| .| .| o o')\n    [4, 2, 1, 2, 2, 1, 1, 1, 1, 4, 4]\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist: `parse_music`**\n\n- **Signature:** `def parse_music(music_string: str) -> List[int]:`\n- Import `List` from `typing`.\n- Define exact note-to-beats mapping:\n  - `\"o\"` → `4`\n  - `\"o|\"` → `2`\n  - `\".|\"` → `1`\n- Tokenize input with `music_string.split()` so all whitespace is handled.\n- Initialize `result = []`.\n- Iterate tokens in original order.\n- For each token, append its mapped integer to `result`.\n- Return `result`.\n\n**Boundary Conditions**\n- Empty string or whitespace-only input: `split()` returns `[]`; return `[]`.\n- Leading, trailing, and repeated whitespace must be ignored.\n- Exact token matching must distinguish `\"o\"` from `\"o|\"`.\n- Preserve original note order.\n- Do not add behavior for tokens outside the legend; the contract assumes valid input.\n\n**Validation**\n- Confirm:\n  `parse_music('o o| .| o| o| .| .| .| .| o o')`\n  returns\n  `[4, 2, 1, 2, 2, 1, 1, 1, 1, 4, 4]`.\n\n**Complexity**\n- Time: `O(n)` for input length `n`.\n- Space: `O(k)` for `k` output notes."
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.542349,
+      "prompt_tokens": 703,
+      "completion_tokens": 112,
+      "delivered_output": "from typing import List\n\n\ndef parse_music(music_string: str) -> List[int]:\n    note_beats = {\n        \"o\": 4,\n        \"o|\": 2,\n        \".|\": 1,\n    }\n    return [note_beats[note] for note in music_string.split()]",
+      "output_sha256": "8478c1d5ff42da2a0dd7fed75e72e48378adbf2d9ac12dfb383668f078940e5d",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-8f595cf2",
+      "api_journal_key": "17:drop:coder",
+      "reported_prompt_tokens": 703,
+      "reported_completion_tokens": 112,
+      "reported_total_tokens": 815
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "from typing import List\n\n\ndef parse_music(music_string: str) -> List[int]:\n    \"\"\" Input to this function is a string representing musical notes in a special ASCII format.\n    Your task is to parse this string and return list of integers corresponding to how many beats does each\n    not last.\n\n    Here is a legend:\n    'o' - whole note, lasts four beats\n    'o|' - half note, lasts two beats\n    '.|' - quater note, lasts one beat\n\n    >>> parse_music('o o| .| o| o| .| .| .| .| o o')\n    [4, 2, 1, 2, 2, 1, 1, 1, 1, 4, 4]\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "from typing import List\n\n\ndef parse_music(music_string: str) -> List[int]:\n    note_beats = {\n        \"o\": 4,\n        \"o|\": 2,\n        \".|\": 1,\n    }\n    return [note_beats[note] for note in music_string.split()]"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.055123,
+      "prompt_tokens": 436,
+      "completion_tokens": 263,
+      "delivered_output": "from typing import List\n\n\ndef parse_music(music_string: str) -> List[int]:\n    note_beats = {\n        \"o\": 4,\n        \"o|\": 2,\n        \".|\": 1,\n    }\n    return [note_beats[note] for note in music_string.split()]",
+      "output_sha256": "8478c1d5ff42da2a0dd7fed75e72e48378adbf2d9ac12dfb383668f078940e5d",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-f457119f",
+      "api_journal_key": "17:drop:test_engineer",
+      "reported_prompt_tokens": 436,
+      "reported_completion_tokens": 263,
+      "reported_total_tokens": 699
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1139,
+    "completion_tokens": 375,
+    "model_seconds": 1.597472,
+    "tracking_overhead_seconds": 0.000135,
+    "recovery_wall_seconds": 1.638
+  }
+}

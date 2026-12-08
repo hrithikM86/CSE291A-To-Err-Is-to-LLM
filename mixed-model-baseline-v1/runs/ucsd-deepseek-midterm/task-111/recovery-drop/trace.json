@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/111",
+  "source_trace": "runs/ucsd-deepseek-midterm/task-111/injection/task-111/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef histogram(test):\n    \"\"\"Given a string representing a space separated lowercase letters, return a dictionary\n    of the letter with the most repetition and containing the corresponding count.\n    If several letters have the same occurrence, return all of them.\n    \n    Example:\n    histogram('a b c') == {'a': 1, 'b': 1, 'c': 1}\n    histogram('a b b a') == {'a': 2, 'b': 2}\n    histogram('a b c a b') == {'a': 2, 'b': 2}\n    histogram('b b b b a') == {'b': 4}\n    histogram('') == {}\n\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Input:** A string `test` containing lowercase letters separated by spaces, or an empty string.\n- **Output:** A dictionary mapping each letter with the highest occurrence count to that count.\n- **Behavior:**\n  - Count occurrences of each distinct letter.\n  - Determine the maximum occurrence count.\n  - Return only letters whose count equals the maximum.\n  - If multiple letters tie for the maximum, include all of them.\n  - Exclude letters with lower counts.\n- **Edge cases:**\n  - Empty string returns `{}`.\n  - Single letter returns `{letter: 1}`.\n  - Repeated single letter returns one entry with its total count.\n  - Ties return multiple entries, each with the same maximum count.\n- Dictionary ordering is not specified.",
+      "output_sha256": "0b8dcd3f2dd4df2feb68de7ee20e91e6789599be55774dacbd966664dc171796",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef histogram(test):\n    \"\"\"Given a string representing a space separated lowercase letters, return a dictionary\n    of the letter with the most repetition and containing the corresponding count.\n    If several letters have the same occurrence, return all of them.\n    \n    Example:\n    histogram('a b c') == {'a': 1, 'b': 1, 'c': 1}\n    histogram('a b b a') == {'a': 2, 'b': 2}\n    histogram('a b c a b') == {'a': 2, 'b': 2}\n    histogram('b b b b a') == {'b': 4}\n    histogram('') == {}\n\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Input:** A string `test` containing lowercase letters separated by spaces, or an empty string.\n- **Output:** A dictionary mapping each letter with the highest occurrence count to that count.\n- **Behavior:**\n  - Count occurrences of each distinct letter.\n  - Determine the maximum occurrence count.\n  - Return only letters whose count equals the maximum.\n  - If multiple letters tie for the maximum, include all of them.\n  - Exclude letters with lower counts.\n- **Edge cases:**\n  - Empty string returns `{}`.\n  - Single letter returns `{letter: 1}`.\n  - Repeated single letter returns one entry with its total count.\n  - Ties return multiple entries, each with the same maximum count.\n- Dictionary ordering is not specified."
+      },
+      "delivered_output": "**Algorithm Design**\n\n1. If the input string is empty, return an empty dictionary.\n2. Split the string into tokens using spaces as separators. Empty tokens produced by extra spaces may be ignored, since the specification defines valid input as lowercase letters separated by spaces.\n3. Count occurrences of each distinct letter using a dictionary.\n4. If no letters were counted, return `{}`.\n5. Find the maximum count among all letters.\n6. Build and return a new dictionary containing only letters whose count equals that maximum. If multiple letters tie, include all of them.\n\n**Edge Cases**\n\n- Empty string: return `{}`.\n- Single letter: return `{letter: 1}`.\n- One repeated letter: return one entry with its total count.\n- Ties for maximum: return all tied letters with the same count.\n- Letters with lower counts are excluded.\n- Dictionary ordering is unspecified and should not affect correctness.\n\n**Complexity**\n\nLet `n` be the number of tokens/characters processed and `k` the number of distinct letters. Counting takes `O(n)` time. Finding the maximum and filtering take `O(k)` time. Total time is `O(n)`, and auxiliary space is `O(k)`.",
+      "output_sha256": "211d5b6f6d5e40791e8bafb2bb0ee54f4a3eea09326a63f2958b9204c93b1202",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef histogram(test):\n    \"\"\"Given a string representing a space separated lowercase letters, return a dictionary\n    of the letter with the most repetition and containing the corresponding count.\n    If several letters have the same occurrence, return all of them.\n    \n    Example:\n    histogram('a b c') == {'a': 1, 'b': 1, 'c': 1}\n    histogram('a b b a') == {'a': 2, 'b': 2}\n    histogram('a b c a b') == {'a': 2, 'b': 2}\n    histogram('b b b b a') == {'b': 4}\n    histogram('') == {}\n\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm Design**\n\n1. If the input string is empty, return an empty dictionary.\n2. Split the string into tokens using spaces as separators. Empty tokens produced by extra spaces may be ignored, since the specification defines valid input as lowercase letters separated by spaces.\n3. Count occurrences of each distinct letter using a dictionary.\n4. If no letters were counted, return `{}`.\n5. Find the maximum count among all letters.\n6. Build and return a new dictionary containing only letters whose count equals that maximum. If multiple letters tie, include all of them.\n\n**Edge Cases**\n\n- Empty string: return `{}`.\n- Single letter: return `{letter: 1}`.\n- One repeated letter: return one entry with its total count.\n- Ties for maximum: return all tied letters with the same count.\n- Letters with lower counts are excluded.\n- Dictionary ordering is unspecified and should not affect correctness.\n\n**Complexity**\n\nLet `n` be the number of tokens/characters processed and `k` the number of distinct letters. Counting takes `O(n)` time. Finding the maximum and filtering take `O(k)` time. Total time is `O(n)`, and auxiliary space is `O(k)`."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist: `histogram(test)`**\n\n- **Signature:** `def histogram(test):`\n- **Contract:** Accept a space-separated string of lowercase letters. Return a dictionary containing only the letter(s) with the highest repetition count and their count. Preserve tie behavior by returning all tied letters. Return `{}` for empty/no-letter input.\n\n**Algorithm Steps**\n1. If `test` is empty, return `{}`.\n2. Split `test` on spaces: `tokens = test.split()`.\n3. Initialize an empty count dictionary.\n4. For each token in `tokens`, increment its count in the dictionary.\n5. If the count dictionary is empty, return `{}`.\n6. Find `max_count = max(counts.values())`.\n7. Build a result dictionary containing only entries where `count == max_count`.\n8. Return the result dictionary.\n\n**Boundary Conditions**\n- Empty string: return `{}`.\n- Single letter: return `{letter: 1}`.\n- One repeated letter: return only that letter with its total count.\n- Multiple letters tied for maximum: include all tied letters.\n- Exclude letters with lower counts.\n- Do not rely on dictionary ordering.\n- Ignore empty tokens from extra spaces via `split()`.\n\n**Complexity Target**\n- Time: `O(n)`\n- Auxiliary space: `O(k)` for distinct letters.",
+      "output_sha256": "4ec93fd7f4b2ad307c8cdf31ef0634eb33e7a306f2321a948f0a50a6d0aee51c",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef histogram(test):\n    \"\"\"Given a string representing a space separated lowercase letters, return a dictionary\n    of the letter with the most repetition and containing the corresponding count.\n    If several letters have the same occurrence, return all of them.\n    \n    Example:\n    histogram('a b c') == {'a': 1, 'b': 1, 'c': 1}\n    histogram('a b b a') == {'a': 2, 'b': 2}\n    histogram('a b c a b') == {'a': 2, 'b': 2}\n    histogram('b b b b a') == {'b': 4}\n    histogram('') == {}\n\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist: `histogram(test)`**\n\n- **Signature:** `def histogram(test):`\n- **Contract:** Accept a space-separated string of lowercase letters. Return a dictionary containing only the letter(s) with the highest repetition count and their count. Preserve tie behavior by returning all tied letters. Return `{}` for empty/no-letter input.\n\n**Algorithm Steps**\n1. If `test` is empty, return `{}`.\n2. Split `test` on spaces: `tokens = test.split()`.\n3. Initialize an empty count dictionary.\n4. For each token in `tokens`, increment its count in the dictionary.\n5. If the count dictionary is empty, return `{}`.\n6. Find `max_count = max(counts.values())`.\n7. Build a result dictionary containing only entries where `count == max_count`.\n8. Return the result dictionary.\n\n**Boundary Conditions**\n- Empty string: return `{}`.\n- Single letter: return `{letter: 1}`.\n- One repeated letter: return only that letter with its total count.\n- Multiple letters tied for maximum: include all tied letters.\n- Exclude letters with lower counts.\n- Do not rely on dictionary ordering.\n- Ignore empty tokens from extra spaces via `split()`.\n\n**Complexity Target**\n- Time: `O(n)`\n- Auxiliary space: `O(k)` for distinct letters."
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.674118,
+      "prompt_tokens": 634,
+      "completion_tokens": 138,
+      "delivered_output": "def histogram(test):\n    tokens = test.split()\n    if not tokens:\n        return {}\n\n    counts = {}\n    for token in tokens:\n        counts[token] = counts.get(token, 0) + 1\n\n    max_count = max(counts.values())\n    return {letter: count for letter, count in counts.items() if count == max_count}",
+      "output_sha256": "7333d2d779169fb3b8a7f7abadf2cf11c18f3f528282de10a3333cc5b0b541e6",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-1103ae5c",
+      "api_journal_key": "111:drop:coder",
+      "reported_prompt_tokens": 634,
+      "reported_completion_tokens": 138,
+      "reported_total_tokens": 772
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef histogram(test):\n    \"\"\"Given a string representing a space separated lowercase letters, return a dictionary\n    of the letter with the most repetition and containing the corresponding count.\n    If several letters have the same occurrence, return all of them.\n    \n    Example:\n    histogram('a b c') == {'a': 1, 'b': 1, 'c': 1}\n    histogram('a b b a') == {'a': 2, 'b': 2}\n    histogram('a b c a b') == {'a': 2, 'b': 2}\n    histogram('b b b b a') == {'b': 4}\n    histogram('') == {}\n\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def histogram(test):\n    tokens = test.split()\n    if not tokens:\n        return {}\n\n    counts = {}\n    for token in tokens:\n        counts[token] = counts.get(token, 0) + 1\n\n    max_count = max(counts.values())\n    return {letter: count for letter, count in counts.items() if count == max_count}"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 5.062075,
+      "prompt_tokens": 427,
+      "completion_tokens": 1409,
+      "delivered_output": "def histogram(test):\n    tokens = test.split()\n    if not tokens:\n        return {}\n\n    counts = {}\n    for token in tokens:\n        counts[token] = counts.get(token, 0) + 1\n\n    max_count = max(counts.values())\n    return {letter: count for letter, count in counts.items() if count == max_count}",
+      "output_sha256": "7333d2d779169fb3b8a7f7abadf2cf11c18f3f528282de10a3333cc5b0b541e6",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-0cc1768f",
+      "api_journal_key": "111:drop:test_engineer",
+      "reported_prompt_tokens": 427,
+      "reported_completion_tokens": 1409,
+      "reported_total_tokens": 1836
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1061,
+    "completion_tokens": 1547,
+    "model_seconds": 5.736193,
+    "tracking_overhead_seconds": 0.000182,
+    "recovery_wall_seconds": 6.05
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "retract",
+  "dry_run": false,
+  "task_id": "HumanEval/67",
+  "source_trace": "runs/ucsd-deepseek-midterm-8192/task-067/injection/task-067/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef fruit_distribution(s,n):\n    \"\"\"\n    In this task, you will be given a string that represents a number of apples and oranges \n    that are distributed in a basket of fruit this basket contains \n    apples, oranges, and mango fruits. Given the string that represents the total number of \n    the oranges and apples and an integer that represent the total number of the fruits \n    in the basket return the number of the mango fruits in the basket.\n    for examble:\n    fruit_distribution(\"5 apples and 6 oranges\", 19) ->19 - 5 - 6 = 8\n    fruit_distribution(\"0 apples and 1 oranges\",3) -> 3 - 0 - 1 = 2\n    fruit_distribution(\"2 apples and 3 oranges\", 100) -> 100 - 2 - 3 = 95\n    fruit_distribution(\"100 apples and 1 oranges\",120) -> 120 - 100 - 1 = 19\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Function:** `fruit_distribution(s, n)`\n- **Inputs:**\n  - `s`: string describing the number of apples and oranges, e.g. `\"5 apples and 6 oranges\"`.\n  - `n`: integer total number of fruits in the basket.\n- **Output:** integer representing the number of mango fruits.\n- **Required behavior:**\n  1. Extract the apple count and orange count from `s`.\n  2. Compute mangoes as `n - apples - oranges`.\n  3. Return the computed mango count.\n- **Edge cases:**\n  - Apple or orange count may be `0`.\n  - Counts may be multi-digit.\n  - Assume `s` follows the specified format and contains valid nonnegative integer counts.\n  - Assume `n` is a valid total and is at least the sum of apples and oranges.\n- **Contract:** Do not change the function name, parameters, or return type.",
+      "output_sha256": "bd053b6bda28075763d665b50ce3a9091c3d899759ea15e654e71b43ced2a6ad",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef fruit_distribution(s,n):\n    \"\"\"\n    In this task, you will be given a string that represents a number of apples and oranges \n    that are distributed in a basket of fruit this basket contains \n    apples, oranges, and mango fruits. Given the string that represents the total number of \n    the oranges and apples and an integer that represent the total number of the fruits \n    in the basket return the number of the mango fruits in the basket.\n    for examble:\n    fruit_distribution(\"5 apples and 6 oranges\", 19) ->19 - 5 - 6 = 8\n    fruit_distribution(\"0 apples and 1 oranges\",3) -> 3 - 0 - 1 = 2\n    fruit_distribution(\"2 apples and 3 oranges\", 100) -> 100 - 2 - 3 = 95\n    fruit_distribution(\"100 apples and 1 oranges\",120) -> 120 - 100 - 1 = 19\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Function:** `fruit_distribution(s, n)`\n- **Inputs:**\n  - `s`: string describing the number of apples and oranges, e.g. `\"5 apples and 6 oranges\"`.\n  - `n`: integer total number of fruits in the basket.\n- **Output:** integer representing the number of mango fruits.\n- **Required behavior:**\n  1. Extract the apple count and orange count from `s`.\n  2. Compute mangoes as `n - apples - oranges`.\n  3. Return the computed mango count.\n- **Edge cases:**\n  - Apple or orange count may be `0`.\n  - Counts may be multi-digit.\n  - Assume `s` follows the specified format and contains valid nonnegative integer counts.\n  - Assume `n` is a valid total and is at least the sum of apples and oranges.\n- **Contract:** Do not change the function name, parameters, or return type."
+      },
+      "delivered_output": "**Algorithm Design**\n\n1. Parse `s` to extract the two nonnegative integer counts in order:\n   - First integer = number of apples.\n   - Second integer = number of oranges.\n   Since the format is fixed as `\"<apples> apples and <oranges> oranges\"`, scan the string for digit sequences and take the first two numeric values.\n2. Compute mangoes as `n - apples - oranges`.\n3. Return the result.\n\n**Edge Cases**\n- Apple or orange count is `0`: parsing must still return `0`.\n- Counts may be multi-digit: parse full digit sequences, not single characters.\n- Extra whitespace: ignore it while scanning.\n- Per specification, assume `s` is valid and `n >= apples + oranges`, so the result is nonnegative.\n- Do not alter the function name, parameters, or return type.\n\n**Complexity**\n- Time: `O(len(s))` to scan the input string.\n- Extra space: `O(1)`, storing only the two parsed counts and the result.",
+      "output_sha256": "5705d18d81b6c5062ed1a6bbc0896ab7db5d5c81b0fc0e4eec3f163fb709610f",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef fruit_distribution(s,n):\n    \"\"\"\n    In this task, you will be given a string that represents a number of apples and oranges \n    that are distributed in a basket of fruit this basket contains \n    apples, oranges, and mango fruits. Given the string that represents the total number of \n    the oranges and apples and an integer that represent the total number of the fruits \n    in the basket return the number of the mango fruits in the basket.\n    for examble:\n    fruit_distribution(\"5 apples and 6 oranges\", 19) ->19 - 5 - 6 = 8\n    fruit_distribution(\"0 apples and 1 oranges\",3) -> 3 - 0 - 1 = 2\n    fruit_distribution(\"2 apples and 3 oranges\", 100) -> 100 - 2 - 3 = 95\n    fruit_distribution(\"100 apples and 1 oranges\",120) -> 120 - 100 - 1 = 19\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm Design**\n\n1. Parse `s` to extract the two nonnegative integer counts in order:\n   - First integer = number of apples.\n   - Second integer = number of oranges.\n   Since the format is fixed as `\"<apples> apples and <oranges> oranges\"`, scan the string for digit sequences and take the first two numeric values.\n2. Compute mangoes as `n - apples - oranges`.\n3. Return the result.\n\n**Edge Cases**\n- Apple or orange count is `0`: parsing must still return `0`.\n- Counts may be multi-digit: parse full digit sequences, not single characters.\n- Extra whitespace: ignore it while scanning.\n- Per specification, assume `s` is valid and `n >= apples + oranges`, so the result is nonnegative.\n- Do not alter the function name, parameters, or return type.\n\n**Complexity**\n- Time: `O(len(s))` to scan the input string.\n- Extra space: `O(1)`, storing only the two parsed counts and the result."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Signature:** `def fruit_distribution(s, n):`\n- **Input contract:** `s` is a valid string formatted like `\"<apples> apples and <oranges> oranges\"`; `n` is the total fruit count.\n- **Output contract:** Return the integer number of mangoes: `n - apples - oranges`.\n\n**Algorithm Steps**\n1. Scan `s` for digit sequences, e.g. using `re.findall(r\"\\d+\", s)`.\n2. Take the first two matches as `apples` and `oranges`.\n3. Convert both to integers.\n4. Compute `mangoes = n - apples - oranges`.\n5. Return `mangoes`.\n\n**Boundary Conditions**\n- Correctly parse `0` counts.\n- Parse full multi-digit numbers, not single digits.\n- Ignore extra whitespace.\n- Assume valid input and `n >= apples + oranges`, so result is nonnegative.\n- Do not change function name, parameters, or return type.\n- Return an `int`; do not print or mutate inputs.",
+      "output_sha256": "4a645862632b5fa8320b0ea14b6ae690ff345ad4bc586fe1aecdd5739f646260",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef fruit_distribution(s,n):\n    \"\"\"\n    In this task, you will be given a string that represents a number of apples and oranges \n    that are distributed in a basket of fruit this basket contains \n    apples, oranges, and mango fruits. Given the string that represents the total number of \n    the oranges and apples and an integer that represent the total number of the fruits \n    in the basket return the number of the mango fruits in the basket.\n    for examble:\n    fruit_distribution(\"5 apples and 6 oranges\", 19) ->19 - 5 - 6 = 8\n    fruit_distribution(\"0 apples and 1 oranges\",3) -> 3 - 0 - 1 = 2\n    fruit_distribution(\"2 apples and 3 oranges\", 100) -> 100 - 2 - 3 = 95\n    fruit_distribution(\"100 apples and 1 oranges\",120) -> 120 - 100 - 1 = 19\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Signature:** `def fruit_distribution(s, n):`\n- **Input contract:** `s` is a valid string formatted like `\"<apples> apples and <oranges> oranges\"`; `n` is the total fruit count.\n- **Output contract:** Return the integer number of mangoes: `n - apples - oranges`.\n\n**Algorithm Steps**\n1. Scan `s` for digit sequences, e.g. using `re.findall(r\"\\d+\", s)`.\n2. Take the first two matches as `apples` and `oranges`.\n3. Convert both to integers.\n4. Compute `mangoes = n - apples - oranges`.\n5. Return `mangoes`.\n\n**Boundary Conditions**\n- Correctly parse `0` counts.\n- Parse full multi-digit numbers, not single digits.\n- Ignore extra whitespace.\n- Assume valid input and `n >= apples + oranges`, so result is nonnegative.\n- Do not change function name, parameters, or return type.\n- Return an `int`; do not print or mutate inputs.",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "project_manager",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.775597,
+      "prompt_tokens": 718,
+      "completion_tokens": 139,
+      "delivered_output": "import re\n\ndef fruit_distribution(s, n):\n    numbers = re.findall(r\"\\d+\", s)\n    apples = int(numbers[0])\n    oranges = int(numbers[1])\n    return n - apples - oranges",
+      "output_sha256": "e0c169e0ba570b23cf80579a2e66125faf7deea90a316fb24025b67c5854cf21",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-faa56944",
+      "api_journal_key": "67:retract:coder",
+      "reported_prompt_tokens": 718,
+      "reported_completion_tokens": 139,
+      "reported_total_tokens": 857
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef fruit_distribution(s,n):\n    \"\"\"\n    In this task, you will be given a string that represents a number of apples and oranges \n    that are distributed in a basket of fruit this basket contains \n    apples, oranges, and mango fruits. Given the string that represents the total number of \n    the oranges and apples and an integer that represent the total number of the fruits \n    in the basket return the number of the mango fruits in the basket.\n    for examble:\n    fruit_distribution(\"5 apples and 6 oranges\", 19) ->19 - 5 - 6 = 8\n    fruit_distribution(\"0 apples and 1 oranges\",3) -> 3 - 0 - 1 = 2\n    fruit_distribution(\"2 apples and 3 oranges\", 100) -> 100 - 2 - 3 = 95\n    fruit_distribution(\"100 apples and 1 oranges\",120) -> 120 - 100 - 1 = 19\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "import re\n\ndef fruit_distribution(s, n):\n    numbers = re.findall(r\"\\d+\", s)\n    apples = int(numbers[0])\n    oranges = int(numbers[1])\n    return n - apples - oranges",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "test_engineer",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 2.414579,
+      "prompt_tokens": 548,
+      "completion_tokens": 650,
+      "delivered_output": "import re\n\ndef fruit_distribution(s, n):\n    numbers = re.findall(r\"\\d+\", s)\n    apples = int(numbers[0])\n    oranges = int(numbers[1])\n    return n - apples - oranges",
+      "output_sha256": "e0c169e0ba570b23cf80579a2e66125faf7deea90a316fb24025b67c5854cf21",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-83a6c858",
+      "api_journal_key": "67:retract:test_engineer",
+      "reported_prompt_tokens": 548,
+      "reported_completion_tokens": 650,
+      "reported_total_tokens": 1198
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1266,
+    "completion_tokens": 789,
+    "model_seconds": 3.1901759999999997,
+    "tracking_overhead_seconds": 0.000294,
+    "recovery_wall_seconds": 3.293
+  }
+}
