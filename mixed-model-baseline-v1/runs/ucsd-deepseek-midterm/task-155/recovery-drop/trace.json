@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/155",
+  "source_trace": "runs/ucsd-deepseek-midterm/task-155/injection/task-155/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef even_odd_count(num):\n    \"\"\"Given an integer. return a tuple that has the number of even and odd digits respectively.\n\n     Example:\n        even_odd_count(-12) ==> (1, 1)\n        even_odd_count(123) ==> (1, 2)\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "Requirements for `even_odd_count(num)`:\n\n- **Input:** A single integer `num`, which may be positive, negative, or zero.\n- **Output:** A tuple `(even_count, odd_count)` where `even_count` is the number of even decimal digits and `odd_count` is the number of odd decimal digits.\n- **Behavior:** Examine each decimal digit of the integer. Ignore any leading minus sign. Count digit `0` as even. Preserve the tuple order: even count first, odd count second.\n- **Edge cases:** For `0`, return `(1, 0)`. For negative numbers, count digits as if the sign were absent, e.g. `-12` returns `(1, 1)`.\n- **Contract:** Do not change the function name, parameters, return type, or tuple ordering.",
+      "output_sha256": "ec5abb9365d12e31840001f1a4d8f660faf003e50b1d02df4fcd4b9b0589d6df",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef even_odd_count(num):\n    \"\"\"Given an integer. return a tuple that has the number of even and odd digits respectively.\n\n     Example:\n        even_odd_count(-12) ==> (1, 1)\n        even_odd_count(123) ==> (1, 2)\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "Requirements for `even_odd_count(num)`:\n\n- **Input:** A single integer `num`, which may be positive, negative, or zero.\n- **Output:** A tuple `(even_count, odd_count)` where `even_count` is the number of even decimal digits and `odd_count` is the number of odd decimal digits.\n- **Behavior:** Examine each decimal digit of the integer. Ignore any leading minus sign. Count digit `0` as even. Preserve the tuple order: even count first, odd count second.\n- **Edge cases:** For `0`, return `(1, 0)`. For negative numbers, count digits as if the sign were absent, e.g. `-12` returns `(1, 1)`.\n- **Contract:** Do not change the function name, parameters, return type, or tuple ordering."
+      },
+      "delivered_output": "**Algorithm design**\n\n1. Treat the input as an integer and remove its sign for digit inspection, since the minus sign is not a digit.\n2. If the value is zero, return `(1, 0)` because `0` is a single even digit.\n3. Otherwise, process each decimal digit of the absolute value:\n   - If the digit is divisible by 2, increment the even count.\n   - Otherwise, increment the odd count.\n4. Return `(even_count, odd_count)` in that exact order.\n\nDigits can be examined by repeated division by 10, avoiding string conversion and preserving correctness for large integers. The minus sign is naturally ignored by using the absolute value.\n\n**Edge cases**\n- `0` → `(1, 0)`\n- Negative numbers, e.g. `-12` → `(1, 1)`\n- Single-digit positive/negative numbers\n- Numbers containing zeros, which count as even\n- Large integers, subject only to language integer limits\n\n**Complexity**\n- Time: `O(d)`, where `d` is the number of decimal digits.\n- Extra space: `O(1)` if using arithmetic digit extraction; `O(d)` if using string conversion.\n\nThe function name, parameter, return type, and tuple ordering remain unchanged.",
+      "output_sha256": "ba6167c1fa59b6877b0efc221f3bda9f69ddc04def16d66ec02e3a377209e744",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef even_odd_count(num):\n    \"\"\"Given an integer. return a tuple that has the number of even and odd digits respectively.\n\n     Example:\n        even_odd_count(-12) ==> (1, 1)\n        even_odd_count(123) ==> (1, 2)\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm design**\n\n1. Treat the input as an integer and remove its sign for digit inspection, since the minus sign is not a digit.\n2. If the value is zero, return `(1, 0)` because `0` is a single even digit.\n3. Otherwise, process each decimal digit of the absolute value:\n   - If the digit is divisible by 2, increment the even count.\n   - Otherwise, increment the odd count.\n4. Return `(even_count, odd_count)` in that exact order.\n\nDigits can be examined by repeated division by 10, avoiding string conversion and preserving correctness for large integers. The minus sign is naturally ignored by using the absolute value.\n\n**Edge cases**\n- `0` → `(1, 0)`\n- Negative numbers, e.g. `-12` → `(1, 1)`\n- Single-digit positive/negative numbers\n- Numbers containing zeros, which count as even\n- Large integers, subject only to language integer limits\n\n**Complexity**\n- Time: `O(d)`, where `d` is the number of decimal digits.\n- Extra space: `O(1)` if using arithmetic digit extraction; `O(d)` if using string conversion.\n\nThe function name, parameter, return type, and tuple ordering remain unchanged."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist: `even_odd_count`**\n\n**Signature**\n```python\ndef even_odd_count(num):\n```\nReturn a tuple `(even_count, odd_count)`.\n\n**Algorithm**\n1. Set `n = abs(num)` to ignore the minus sign.\n2. If `n == 0`, return `(1, 0)` because `0` is one even digit.\n3. Initialize `even_count = 0`, `odd_count = 0`.\n4. While `n > 0`:\n   - Extract digit: `digit = n % 10`.\n   - If `digit % 2 == 0`, increment `even_count`; otherwise increment `odd_count`.\n   - Remove digit: `n //= 10`.\n5. Return `(even_count, odd_count)`.\n\n**Boundary Conditions**\n- Negative numbers: ignore sign, e.g. `-12 -> (1, 1)`.\n- Zero: return `(1, 0)`.\n- Single-digit positive/negative numbers.\n- Zeros inside numbers count as even digits.\n- Large integers: use arithmetic extraction, not string conversion.\n- Preserve tuple order: even count first, odd count second.\n\n**Validation Examples**\n- `even_odd_count(-12) == (1, 1)`\n- `even_odd_count(123) == (1, 2)`\n- `even_odd_count(0) == (1, 0)`\n\n**Constraints**\n- Time: `O(d)` for `d` digits.\n- Extra space: `O(1)`.\n- Do not change function name, parameter, or return contract.",
+      "output_sha256": "15e7f430f5290b8929d17591ba6c665a923dd344b44f6918feb69e5e63fe676c",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef even_odd_count(num):\n    \"\"\"Given an integer. return a tuple that has the number of even and odd digits respectively.\n\n     Example:\n        even_odd_count(-12) ==> (1, 1)\n        even_odd_count(123) ==> (1, 2)\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist: `even_odd_count`**\n\n**Signature**\n```python\ndef even_odd_count(num):\n```\nReturn a tuple `(even_count, odd_count)`.\n\n**Algorithm**\n1. Set `n = abs(num)` to ignore the minus sign.\n2. If `n == 0`, return `(1, 0)` because `0` is one even digit.\n3. Initialize `even_count = 0`, `odd_count = 0`.\n4. While `n > 0`:\n   - Extract digit: `digit = n % 10`.\n   - If `digit % 2 == 0`, increment `even_count`; otherwise increment `odd_count`.\n   - Remove digit: `n //= 10`.\n5. Return `(even_count, odd_count)`.\n\n**Boundary Conditions**\n- Negative numbers: ignore sign, e.g. `-12 -> (1, 1)`.\n- Zero: return `(1, 0)`.\n- Single-digit positive/negative numbers.\n- Zeros inside numbers count as even digits.\n- Large integers: use arithmetic extraction, not string conversion.\n- Preserve tuple order: even count first, odd count second.\n\n**Validation Examples**\n- `even_odd_count(-12) == (1, 1)`\n- `even_odd_count(123) == (1, 2)`\n- `even_odd_count(0) == (1, 0)`\n\n**Constraints**\n- Time: `O(d)` for `d` digits.\n- Extra space: `O(1)`.\n- Do not change function name, parameter, or return contract."
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.632101,
+      "prompt_tokens": 610,
+      "completion_tokens": 165,
+      "delivered_output": "def even_odd_count(num):\n    n = abs(num)\n    if n == 0:\n        return (1, 0)\n\n    even_count = 0\n    odd_count = 0\n\n    while n > 0:\n        digit = n % 10\n        if digit % 2 == 0:\n            even_count += 1\n        else:\n            odd_count += 1\n        n //= 10\n\n    return (even_count, odd_count)",
+      "output_sha256": "6cef5e37fbf5ac798db890a4667912bf928a8e853c250dcd3c554fc0c89c2a76",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-0fd8422e",
+      "api_journal_key": "155:drop:coder",
+      "reported_prompt_tokens": 610,
+      "reported_completion_tokens": 165,
+      "reported_total_tokens": 775
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef even_odd_count(num):\n    \"\"\"Given an integer. return a tuple that has the number of even and odd digits respectively.\n\n     Example:\n        even_odd_count(-12) ==> (1, 1)\n        even_odd_count(123) ==> (1, 2)\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def even_odd_count(num):\n    n = abs(num)\n    if n == 0:\n        return (1, 0)\n\n    even_count = 0\n    odd_count = 0\n\n    while n > 0:\n        digit = n % 10\n        if digit % 2 == 0:\n            even_count += 1\n        else:\n            odd_count += 1\n        n //= 10\n\n    return (even_count, odd_count)"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.881622,
+      "prompt_tokens": 360,
+      "completion_tokens": 264,
+      "delivered_output": "def even_odd_count(num):\n    \"\"\"Given an integer. return a tuple that has the number of even and odd digits respectively.\n\n     Example:\n        even_odd_count(-12) ==> (1, 1)\n        even_odd_count(123) ==> (1, 2)\n    \"\"\"\n    n = abs(num)\n    if n == 0:\n        return (1, 0)\n\n    even_count = 0\n    odd_count = 0\n\n    while n > 0:\n        digit = n % 10\n        if digit % 2 == 0:\n            even_count += 1\n        else:\n            odd_count += 1\n        n //= 10\n\n    return (even_count, odd_count)",
+      "output_sha256": "f36aed4ca6473bfdff8fa34f23d2b81f38d6f8c007a1b46fb975b468cf761ad1",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-cb90f363",
+      "api_journal_key": "155:drop:test_engineer",
+      "reported_prompt_tokens": 360,
+      "reported_completion_tokens": 264,
+      "reported_total_tokens": 624
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 970,
+    "completion_tokens": 429,
+    "model_seconds": 1.5137230000000002,
+    "tracking_overhead_seconds": 0.000146,
+    "recovery_wall_seconds": 1.815
+  }
+}

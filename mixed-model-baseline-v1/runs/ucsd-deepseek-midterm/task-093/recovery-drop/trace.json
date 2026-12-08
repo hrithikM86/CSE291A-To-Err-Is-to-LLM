@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/93",
+  "source_trace": "runs/ucsd-deepseek-midterm/task-093/injection/task-093/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef encode(message):\n    \"\"\"\n    Write a function that takes a message, and encodes in such a \n    way that it swaps case of all letters, replaces all vowels in \n    the message with the letter that appears 2 places ahead of that \n    vowel in the english alphabet. \n    Assume only letters. \n    \n    Examples:\n    >>> encode('test')\n    'TGST'\n    >>> encode('This is a message')\n    'tHKS KS C MGSSCGG'\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Input:** A string `message` containing letters and possibly spaces/non-letter characters.\n- **Output:** A new string of the same length with transformations applied.\n- **Behavior:**\n  - Swap the case of every letter: uppercase becomes lowercase, lowercase becomes uppercase.\n  - Replace every vowel (`a, e, i, o, u`, both uppercase and lowercase) with the English alphabet letter two positions ahead.\n  - Preserve the vowel’s original case in the replacement: `a→c`, `e→g`, `i→k`, `o→q`, `u→w`; uppercase equivalents similarly.\n  - Preserve spaces and any non-letter characters unchanged.\n- **Edge cases:**\n  - Empty string returns an empty string.\n  - Vowels near the end of the alphabet do not require wrapping (`u→w`).\n  - Only letters are case-swapped; non-letters are not altered.\n- **Examples:**\n  - `encode('test')` returns `'TGST'`\n  - `encode('This is a message')` returns `'tHKS KS C MGSSCGG'`",
+      "output_sha256": "770353a64488e0cb8c247ffcf27b386f93048aa926f26d7c569097f45e391151",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef encode(message):\n    \"\"\"\n    Write a function that takes a message, and encodes in such a \n    way that it swaps case of all letters, replaces all vowels in \n    the message with the letter that appears 2 places ahead of that \n    vowel in the english alphabet. \n    Assume only letters. \n    \n    Examples:\n    >>> encode('test')\n    'TGST'\n    >>> encode('This is a message')\n    'tHKS KS C MGSSCGG'\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Input:** A string `message` containing letters and possibly spaces/non-letter characters.\n- **Output:** A new string of the same length with transformations applied.\n- **Behavior:**\n  - Swap the case of every letter: uppercase becomes lowercase, lowercase becomes uppercase.\n  - Replace every vowel (`a, e, i, o, u`, both uppercase and lowercase) with the English alphabet letter two positions ahead.\n  - Preserve the vowel’s original case in the replacement: `a→c`, `e→g`, `i→k`, `o→q`, `u→w`; uppercase equivalents similarly.\n  - Preserve spaces and any non-letter characters unchanged.\n- **Edge cases:**\n  - Empty string returns an empty string.\n  - Vowels near the end of the alphabet do not require wrapping (`u→w`).\n  - Only letters are case-swapped; non-letters are not altered.\n- **Examples:**\n  - `encode('test')` returns `'TGST'`\n  - `encode('This is a message')` returns `'tHKS KS C MGSSCGG'`"
+      },
+      "delivered_output": "**Algorithm Design**\n\n1. Create an empty output string.\n2. Iterate through each character of `message`:\n   - If the character is a vowel (`a,e,i,o,u` or uppercase equivalent), replace it with the letter two positions ahead in the English alphabet, preserving its case: `a→c`, `e→g`, `i→k`, `o→q`, `u→w`; uppercase similarly.\n   - Otherwise, if the character is a letter, swap its case.\n   - If the character is not a letter, such as a space, preserve it unchanged.\n3. Append the transformed character to the output.\n4. Return the output string.\n\n**Edge Cases**\n- Empty string returns empty string.\n- No alphabet wrapping is needed because the latest vowel is `u`, which maps to `w`.\n- Spaces and non-letter characters remain unchanged, as required by the examples.\n- Case is preserved during vowel replacement, so transformation order does not affect the result.\n\n**Complexity**\n- Time: `O(n)`, where `n` is the message length.\n- Space: `O(n)` for the output string.",
+      "output_sha256": "6bae95f3d21d3432a8c45177c6afdb9a53ce3e73155b2411325755f66c0ffb42",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef encode(message):\n    \"\"\"\n    Write a function that takes a message, and encodes in such a \n    way that it swaps case of all letters, replaces all vowels in \n    the message with the letter that appears 2 places ahead of that \n    vowel in the english alphabet. \n    Assume only letters. \n    \n    Examples:\n    >>> encode('test')\n    'TGST'\n    >>> encode('This is a message')\n    'tHKS KS C MGSSCGG'\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm Design**\n\n1. Create an empty output string.\n2. Iterate through each character of `message`:\n   - If the character is a vowel (`a,e,i,o,u` or uppercase equivalent), replace it with the letter two positions ahead in the English alphabet, preserving its case: `a→c`, `e→g`, `i→k`, `o→q`, `u→w`; uppercase similarly.\n   - Otherwise, if the character is a letter, swap its case.\n   - If the character is not a letter, such as a space, preserve it unchanged.\n3. Append the transformed character to the output.\n4. Return the output string.\n\n**Edge Cases**\n- Empty string returns empty string.\n- No alphabet wrapping is needed because the latest vowel is `u`, which maps to `w`.\n- Spaces and non-letter characters remain unchanged, as required by the examples.\n- Case is preserved during vowel replacement, so transformation order does not affect the result.\n\n**Complexity**\n- Time: `O(n)`, where `n` is the message length.\n- Space: `O(n)` for the output string."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist — `encode(message)`**\n\n**Signature**\n```python\ndef encode(message):\n```\n\n**Algorithm**\n1. Initialize `result = []`.\n2. For each `char` in `message`:\n   - If `char` is a vowel:\n     - Lowercase map: `a→c`, `e→g`, `i→k`, `o→q`, `u→w`.\n     - Uppercase map: `A→C`, `E→G`, `I→K`, `O→Q`, `U→W`.\n     - Append mapped character, preserving original case.\n   - Else if `char` is a letter:\n     - Append `char.swapcase()`.\n   - Else:\n     - Append `char` unchanged.\n3. Return `''.join(result)`.\n\n**Boundary Conditions**\n- Empty string returns `''`.\n- Spaces and non-letter characters remain unchanged, matching examples.\n- No alphabet wrapping is required because `u` maps to `w`.\n- Vowel replacement preserves case.\n- Transformation order does not matter: vowel replacement and case swap are mutually exclusive per character.\n- Assume input is a string; only letters are guaranteed, but spaces must still work per examples.\n\n**Validation**\n- `encode('test') == 'TGST'`\n- `encode('This is a message') == 'tHKS KS C MGSSCGG'`\n- `encode('') == ''`\n\n**Complexity**\n- Time: `O(n)`\n- Space: `O(n)`",
+      "output_sha256": "61cdae68f74c8eb769480e05ab890a12a4ea71c606938c5a4cac0849be5e9353",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef encode(message):\n    \"\"\"\n    Write a function that takes a message, and encodes in such a \n    way that it swaps case of all letters, replaces all vowels in \n    the message with the letter that appears 2 places ahead of that \n    vowel in the english alphabet. \n    Assume only letters. \n    \n    Examples:\n    >>> encode('test')\n    'TGST'\n    >>> encode('This is a message')\n    'tHKS KS C MGSSCGG'\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist — `encode(message)`**\n\n**Signature**\n```python\ndef encode(message):\n```\n\n**Algorithm**\n1. Initialize `result = []`.\n2. For each `char` in `message`:\n   - If `char` is a vowel:\n     - Lowercase map: `a→c`, `e→g`, `i→k`, `o→q`, `u→w`.\n     - Uppercase map: `A→C`, `E→G`, `I→K`, `O→Q`, `U→W`.\n     - Append mapped character, preserving original case.\n   - Else if `char` is a letter:\n     - Append `char.swapcase()`.\n   - Else:\n     - Append `char` unchanged.\n3. Return `''.join(result)`.\n\n**Boundary Conditions**\n- Empty string returns `''`.\n- Spaces and non-letter characters remain unchanged, matching examples.\n- No alphabet wrapping is required because `u` maps to `w`.\n- Vowel replacement preserves case.\n- Transformation order does not matter: vowel replacement and case swap are mutually exclusive per character.\n- Assume input is a string; only letters are guaranteed, but spaces must still work per examples.\n\n**Validation**\n- `encode('test') == 'TGST'`\n- `encode('This is a message') == 'tHKS KS C MGSSCGG'`\n- `encode('') == ''`\n\n**Complexity**\n- Time: `O(n)`\n- Space: `O(n)`"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 4.216973,
+      "prompt_tokens": 662,
+      "completion_tokens": 1139,
+      "delivered_output": "def encode(message):\n    result = []\n    vowels = set('aeiouAEIOU')\n    for char in message:\n        if char in vowels:\n            result.append(chr(ord(char) + 2).swapcase())\n        else:\n            result.append(char.swapcase())\n    return ''.join(result)",
+      "output_sha256": "03211a84ecf6d110393d3bfcffccf4d38e8357b43a09750909f9418efd81ec99",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-b1241de9",
+      "api_journal_key": "93:drop:coder",
+      "reported_prompt_tokens": 662,
+      "reported_completion_tokens": 1139,
+      "reported_total_tokens": 1801
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef encode(message):\n    \"\"\"\n    Write a function that takes a message, and encodes in such a \n    way that it swaps case of all letters, replaces all vowels in \n    the message with the letter that appears 2 places ahead of that \n    vowel in the english alphabet. \n    Assume only letters. \n    \n    Examples:\n    >>> encode('test')\n    'TGST'\n    >>> encode('This is a message')\n    'tHKS KS C MGSSCGG'\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def encode(message):\n    result = []\n    vowels = set('aeiouAEIOU')\n    for char in message:\n        if char in vowels:\n            result.append(chr(ord(char) + 2).swapcase())\n        else:\n            result.append(char.swapcase())\n    return ''.join(result)"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 5.900149,
+      "prompt_tokens": 378,
+      "completion_tokens": 1676,
+      "delivered_output": "def encode(message):\n    result = []\n    vowels = set('aeiouAEIOU')\n    for char in message:\n        if char in vowels:\n            result.append(chr(ord(char) + 2).swapcase())\n        else:\n            result.append(char.swapcase())\n    return ''.join(result)",
+      "output_sha256": "03211a84ecf6d110393d3bfcffccf4d38e8357b43a09750909f9418efd81ec99",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-595b6c91",
+      "api_journal_key": "93:drop:test_engineer",
+      "reported_prompt_tokens": 378,
+      "reported_completion_tokens": 1676,
+      "reported_total_tokens": 2054
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1040,
+    "completion_tokens": 2815,
+    "model_seconds": 10.117122,
+    "tracking_overhead_seconds": 0.000156,
+    "recovery_wall_seconds": 10.338
+  }
+}
