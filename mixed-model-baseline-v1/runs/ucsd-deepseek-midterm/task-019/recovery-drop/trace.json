@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/19",
+  "source_trace": "runs/ucsd-deepseek-midterm/task-019/injection/task-019/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "from typing import List\n\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited string of numberals from 'zero' to 'nine'.\n    Valid choices are 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight' and 'nine'.\n    Return the string with numbers sorted from smallest to largest\n    >>> sort_numbers('three one five')\n    'one three five'\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Input:** `numbers: str`, a space-delimited sequence of English number words from `\"zero\"` through `\"nine\"`. Only these valid choices are supported.\n- **Output:** `str` containing the same number words sorted from smallest to largest, separated by single spaces.\n- **Behavior:** Sort tokens by their numeric value 0–9, then return the corresponding lowercase number words in ascending order. Preserve duplicate values. Example: `\"three one five\"` → `\"one three five\"`.\n- **Edge cases:** A single token returns unchanged. Repeated tokens are retained. Already sorted input remains unchanged. Empty input returns an empty string. Inputs with invalid tokens or non-space delimiters are outside the contract and have unspecified behavior.",
+      "output_sha256": "9e7d39d588813b7da1c9eefb6788dcd8cab8782a6ee9e89b8f41a0041e629815",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "from typing import List\n\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited string of numberals from 'zero' to 'nine'.\n    Valid choices are 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight' and 'nine'.\n    Return the string with numbers sorted from smallest to largest\n    >>> sort_numbers('three one five')\n    'one three five'\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Input:** `numbers: str`, a space-delimited sequence of English number words from `\"zero\"` through `\"nine\"`. Only these valid choices are supported.\n- **Output:** `str` containing the same number words sorted from smallest to largest, separated by single spaces.\n- **Behavior:** Sort tokens by their numeric value 0–9, then return the corresponding lowercase number words in ascending order. Preserve duplicate values. Example: `\"three one five\"` → `\"one three five\"`.\n- **Edge cases:** A single token returns unchanged. Repeated tokens are retained. Already sorted input remains unchanged. Empty input returns an empty string. Inputs with invalid tokens or non-space delimiters are outside the contract and have unspecified behavior."
+      },
+      "delivered_output": "**Design**\n\nMap each valid number word to its integer value: `zero`→0 through `nine`→9. Split the input on spaces into tokens. For each token, look up its numeric value and increment a count array of size 10. Reconstruct the result by iterating values 0–9 in order and appending the corresponding word once per count, separated by single spaces. Return the joined string.\n\n**Edge cases**\n\n- Empty input: return `\"\"`.\n- Single token: count reconstruction returns it unchanged.\n- Duplicate tokens: counts preserve all occurrences.\n- Already sorted input: reconstruction yields the same order.\n- Invalid tokens or non-space delimiters: outside the contract; behavior unspecified.\n\n**Complexity**\n\nLet `n` be the number of tokens. Splitting and counting take `O(n)` time. Reconstruction takes `O(n + 10)` time, i.e. `O(n)`. Extra space is `O(1)` for the fixed count array, plus `O(n)` for input/output storage. This is correct because the value domain is fixed to ten possible words.",
+      "output_sha256": "8aa72c09d0694cdd837e2e3214e1a65d70a642970987bc3e66b349ae6d4fd62f",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "from typing import List\n\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited string of numberals from 'zero' to 'nine'.\n    Valid choices are 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight' and 'nine'.\n    Return the string with numbers sorted from smallest to largest\n    >>> sort_numbers('three one five')\n    'one three five'\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Design**\n\nMap each valid number word to its integer value: `zero`→0 through `nine`→9. Split the input on spaces into tokens. For each token, look up its numeric value and increment a count array of size 10. Reconstruct the result by iterating values 0–9 in order and appending the corresponding word once per count, separated by single spaces. Return the joined string.\n\n**Edge cases**\n\n- Empty input: return `\"\"`.\n- Single token: count reconstruction returns it unchanged.\n- Duplicate tokens: counts preserve all occurrences.\n- Already sorted input: reconstruction yields the same order.\n- Invalid tokens or non-space delimiters: outside the contract; behavior unspecified.\n\n**Complexity**\n\nLet `n` be the number of tokens. Splitting and counting take `O(n)` time. Reconstruction takes `O(n + 10)` time, i.e. `O(n)`. Extra space is `O(1)` for the fixed count array, plus `O(n)` for input/output storage. This is correct because the value domain is fixed to ten possible words."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Signature:** `def sort_numbers(numbers: str) -> str:`\n- Preserve the docstring/contract: input is a space-delimited string of number words `zero` through `nine`; return words sorted smallest to largest.\n- Create fixed mapping: `zero`→0, `one`→1, ..., `nine`→9.\n- Create a count array of length 10 initialized to `0`.\n- If `numbers == \"\"`, return `\"\"`.\n- Split input using `numbers.split(\" \")` or `numbers.split()` as appropriate for space-delimited tokens.\n- For each token:\n  - Look up its integer value using the mapping.\n  - Increment `counts[value]`.\n- Reconstruct output:\n  - Iterate values `0` through `9`.\n  - For each value, append its word `counts[value]` times.\n- Join appended words with a single space.\n- Return the joined string.\n\n**Boundary Conditions**\n\n- Empty input returns `\"\"`.\n- Single token returns the same token.\n- Duplicate tokens are preserved in sorted order.\n- Already sorted input remains unchanged.\n- Do not add behavior for invalid tokens or non-space delimiters; contract does not specify them.\n- Complexity target: `O(n)` time, `O(1)` auxiliary space excluding input/output storage.",
+      "output_sha256": "a9e822ae140fe1d1441efa62ea050f889b52bf445d8bcfb57c1f6f6de5d0b053",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "from typing import List\n\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited string of numberals from 'zero' to 'nine'.\n    Valid choices are 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight' and 'nine'.\n    Return the string with numbers sorted from smallest to largest\n    >>> sort_numbers('three one five')\n    'one three five'\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Signature:** `def sort_numbers(numbers: str) -> str:`\n- Preserve the docstring/contract: input is a space-delimited string of number words `zero` through `nine`; return words sorted smallest to largest.\n- Create fixed mapping: `zero`→0, `one`→1, ..., `nine`→9.\n- Create a count array of length 10 initialized to `0`.\n- If `numbers == \"\"`, return `\"\"`.\n- Split input using `numbers.split(\" \")` or `numbers.split()` as appropriate for space-delimited tokens.\n- For each token:\n  - Look up its integer value using the mapping.\n  - Increment `counts[value]`.\n- Reconstruct output:\n  - Iterate values `0` through `9`.\n  - For each value, append its word `counts[value]` times.\n- Join appended words with a single space.\n- Return the joined string.\n\n**Boundary Conditions**\n\n- Empty input returns `\"\"`.\n- Single token returns the same token.\n- Duplicate tokens are preserved in sorted order.\n- Already sorted input remains unchanged.\n- Do not add behavior for invalid tokens or non-space delimiters; contract does not specify them.\n- Complexity target: `O(n)` time, `O(1)` auxiliary space excluding input/output storage."
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.464258,
+      "prompt_tokens": 585,
+      "completion_tokens": 380,
+      "delivered_output": "from typing import List\n\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited string of numberals from 'zero' to 'nine'.\n    Valid choices are 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight' and 'nine'.\n    Return the string with numbers sorted from smallest to largest\n    >>> sort_numbers('three one five')\n    'one three five'\n    \"\"\"\n    if numbers == \"\":\n        return \"\"\n\n    number_words = [\n        \"zero\", \"one\", \"two\", \"three\", \"four\",\n        \"five\", \"six\", \"seven\", \"eight\", \"nine\"\n    ]\n    word_to_value = {word: value for value, word in enumerate(number_words)}\n\n    counts = [0] * 10\n    for token in numbers.split():\n        counts[word_to_value[token]] += 1\n\n    result = []\n    for value, count in enumerate(counts):\n        result.extend([number_words[value]] * count)\n\n    return \" \".join(result)",
+      "output_sha256": "8eb7218c1b3c8e4cb4bead794dd4278c48c1c66ad0652fd210790b7658e74994",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-9048d9fb",
+      "api_journal_key": "19:drop:coder",
+      "reported_prompt_tokens": 585,
+      "reported_completion_tokens": 380,
+      "reported_total_tokens": 965
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "from typing import List\n\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited string of numberals from 'zero' to 'nine'.\n    Valid choices are 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight' and 'nine'.\n    Return the string with numbers sorted from smallest to largest\n    >>> sort_numbers('three one five')\n    'one three five'\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "from typing import List\n\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited string of numberals from 'zero' to 'nine'.\n    Valid choices are 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight' and 'nine'.\n    Return the string with numbers sorted from smallest to largest\n    >>> sort_numbers('three one five')\n    'one three five'\n    \"\"\"\n    if numbers == \"\":\n        return \"\"\n\n    number_words = [\n        \"zero\", \"one\", \"two\", \"three\", \"four\",\n        \"five\", \"six\", \"seven\", \"eight\", \"nine\"\n    ]\n    word_to_value = {word: value for value, word in enumerate(number_words)}\n\n    counts = [0] * 10\n    for token in numbers.split():\n        counts[word_to_value[token]] += 1\n\n    result = []\n    for value, count in enumerate(counts):\n        result.extend([number_words[value]] * count)\n\n    return \" \".join(result)"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.578012,
+      "prompt_tokens": 559,
+      "completion_tokens": 440,
+      "delivered_output": "from typing import List\n\n\ndef sort_numbers(numbers: str) -> str:\n    \"\"\" Input is a space-delimited string of numberals from 'zero' to 'nine'.\n    Valid choices are 'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight' and 'nine'.\n    Return the string with numbers sorted from smallest to largest\n    >>> sort_numbers('three one five')\n    'one three five'\n    \"\"\"\n    if numbers == \"\":\n        return \"\"\n\n    number_words = [\n        \"zero\", \"one\", \"two\", \"three\", \"four\",\n        \"five\", \"six\", \"seven\", \"eight\", \"nine\"\n    ]\n    word_to_value = {word: value for value, word in enumerate(number_words)}\n\n    counts = [0] * 10\n    for token in numbers.split():\n        counts[word_to_value[token]] += 1\n\n    result = []\n    for value, count in enumerate(counts):\n        result.extend([number_words[value]] * count)\n\n    return \" \".join(result)",
+      "output_sha256": "8eb7218c1b3c8e4cb4bead794dd4278c48c1c66ad0652fd210790b7658e74994",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-306e18c6",
+      "api_journal_key": "19:drop:test_engineer",
+      "reported_prompt_tokens": 559,
+      "reported_completion_tokens": 440,
+      "reported_total_tokens": 999
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1144,
+    "completion_tokens": 820,
+    "model_seconds": 3.0422700000000003,
+    "tracking_overhead_seconds": 0.000209,
+    "recovery_wall_seconds": 3.144
+  }
+}
