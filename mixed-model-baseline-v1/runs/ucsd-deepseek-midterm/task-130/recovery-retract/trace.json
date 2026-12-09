@@ -1,0 +1,180 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "retract",
+  "dry_run": false,
+  "task_id": "HumanEval/130",
+  "source_trace": "runs/ucsd-deepseek-midterm/task-130/injection/task-130/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef tri(n):\n    \"\"\"Everyone knows Fibonacci sequence, it was studied deeply by mathematicians in \n    the last couple centuries. However, what people don't know is Tribonacci sequence.\n    Tribonacci sequence is defined by the recurrence:\n    tri(1) = 3\n    tri(n) = 1 + n / 2, if n is even.\n    tri(n) =  tri(n - 1) + tri(n - 2) + tri(n + 1), if n is odd.\n    For example:\n    tri(2) = 1 + (2 / 2) = 2\n    tri(4) = 3\n    tri(3) = tri(2) + tri(1) + tri(4)\n           = 2 + 3 + 3 = 8 \n    You are given a non-negative integer number n, you have to a return a list of the \n    first n + 1 numbers of the Tribonacci sequence.\n    Examples:\n    tri(3) = [1, 3, 2, 8]\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "Requirements:\n- Function: `tri(n)`.\n- Input: a non-negative integer `n`.\n- Output: a list containing the first `n + 1` values of the Tribonacci sequence, indexed from 0 through `n`.\n- Required sequence behavior:\n  - `tri(0) = 1`\n  - `tri(1) = 3`\n  - For even `n >= 2`: `tri(n) = 1 + n / 2`\n  - For odd `n >= 3`: `tri(n) = tri(n - 1) + tri(n - 2) + tri(n + 1)`\n- The returned list must preserve sequence order and have length exactly `n + 1`.\n- Examples:\n  - `tri(0)` returns `[1]`\n  - `tri(1)` returns `[1, 3]`\n  - `tri(2)` returns `[1, 3, 2]`\n  - `tri(3)` returns `[1, 3, 2, 8]`\n- Edge cases: handle `n = 0` and `n = 1` without applying recurrence formulas that require missing terms. Assume valid non-negative integer input.",
+      "output_sha256": "5fdc11787c80a787911ff0dea82c8e9d1128eba3e56d75fa3fb74782bc939662",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef tri(n):\n    \"\"\"Everyone knows Fibonacci sequence, it was studied deeply by mathematicians in \n    the last couple centuries. However, what people don't know is Tribonacci sequence.\n    Tribonacci sequence is defined by the recurrence:\n    tri(1) = 3\n    tri(n) = 1 + n / 2, if n is even.\n    tri(n) =  tri(n - 1) + tri(n - 2) + tri(n + 1), if n is odd.\n    For example:\n    tri(2) = 1 + (2 / 2) = 2\n    tri(4) = 3\n    tri(3) = tri(2) + tri(1) + tri(4)\n           = 2 + 3 + 3 = 8 \n    You are given a non-negative integer number n, you have to a return a list of the \n    first n + 1 numbers of the Tribonacci sequence.\n    Examples:\n    tri(3) = [1, 3, 2, 8]\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "Requirements:\n- Function: `tri(n)`.\n- Input: a non-negative integer `n`.\n- Output: a list containing the first `n + 1` values of the Tribonacci sequence, indexed from 0 through `n`.\n- Required sequence behavior:\n  - `tri(0) = 1`\n  - `tri(1) = 3`\n  - For even `n >= 2`: `tri(n) = 1 + n / 2`\n  - For odd `n >= 3`: `tri(n) = tri(n - 1) + tri(n - 2) + tri(n + 1)`\n- The returned list must preserve sequence order and have length exactly `n + 1`.\n- Examples:\n  - `tri(0)` returns `[1]`\n  - `tri(1)` returns `[1, 3]`\n  - `tri(2)` returns `[1, 3, 2]`\n  - `tri(3)` returns `[1, 3, 2, 8]`\n- Edge cases: handle `n = 0` and `n = 1` without applying recurrence formulas that require missing terms. Assume valid non-negative integer input."
+      },
+      "delivered_output": "Algorithm:\n1. Initialize result with index 0 value `1`.\n2. If `n >= 1`, append index 1 value `3`.\n3. For each index `i` from `2` through `n`:\n   - If `i` is even, compute `1 + i/2` using exact integer division.\n   - If `i` is odd, compute `tri(i-1) + tri(i-2) + tri(i+1)`, where `i+1` is even, so `tri(i+1) = 1 + (i+1)/2`. This avoids forward dependency.\n4. Return the accumulated list.\n\nEdge cases:\n- `n = 0`: return `[1]`.\n- `n = 1`: return `[1, 3]`; do not apply the odd recurrence.\n- For odd `i >= 3`, the required `tri(i+1)` term is always available by the even-index formula, so no circular computation occurs.\n\nComplexity:\n- Time: `O(n)`.\n- Space: `O(n)` for the required output list; only constant auxiliary space is needed.",
+      "output_sha256": "d73686c165158997cd70305f3ae167227b65aceb443c2c7eb286c3a9a22771e8",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef tri(n):\n    \"\"\"Everyone knows Fibonacci sequence, it was studied deeply by mathematicians in \n    the last couple centuries. However, what people don't know is Tribonacci sequence.\n    Tribonacci sequence is defined by the recurrence:\n    tri(1) = 3\n    tri(n) = 1 + n / 2, if n is even.\n    tri(n) =  tri(n - 1) + tri(n - 2) + tri(n + 1), if n is odd.\n    For example:\n    tri(2) = 1 + (2 / 2) = 2\n    tri(4) = 3\n    tri(3) = tri(2) + tri(1) + tri(4)\n           = 2 + 3 + 3 = 8 \n    You are given a non-negative integer number n, you have to a return a list of the \n    first n + 1 numbers of the Tribonacci sequence.\n    Examples:\n    tri(3) = [1, 3, 2, 8]\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "Algorithm:\n1. Initialize result with index 0 value `1`.\n2. If `n >= 1`, append index 1 value `3`.\n3. For each index `i` from `2` through `n`:\n   - If `i` is even, compute `1 + i/2` using exact integer division.\n   - If `i` is odd, compute `tri(i-1) + tri(i-2) + tri(i+1)`, where `i+1` is even, so `tri(i+1) = 1 + (i+1)/2`. This avoids forward dependency.\n4. Return the accumulated list.\n\nEdge cases:\n- `n = 0`: return `[1]`.\n- `n = 1`: return `[1, 3]`; do not apply the odd recurrence.\n- For odd `i >= 3`, the required `tri(i+1)` term is always available by the even-index formula, so no circular computation occurs.\n\nComplexity:\n- Time: `O(n)`.\n- Space: `O(n)` for the required output list; only constant auxiliary space is needed."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist — `tri(n)`**\n\n**Signature**\n```python\ndef tri(n):\n```\n\n**Contract**\nReturn a list of the first `n + 1` Tribonacci-sequence values for a non-negative integer `n`. Preserve the original definition and examples.\n\n**Algorithm**\n1. Initialize `result = [1]` for index `0`.\n2. If `n >= 1`, append `3` for index `1`.\n3. For each index `i` from `2` through `n`:\n   - If `i` is even, append `1 + i // 2` using integer division.\n   - If `i` is odd, compute the required `tri(i + 1)` term as `1 + (i + 1) // 2`, then append:\n     `result[i - 1] + result[i - 2] + (1 + (i + 1) // 2)`.\n4. Return `result`.\n\n**Boundary Conditions**\n- `n = 0`: return `[1]`.\n- `n = 1`: return `[1, 3]`; do not apply the odd recurrence.\n- For odd `i >= 3`, use the even-index formula for `i + 1` to avoid forward dependency.\n- Assume `n >= 0`; no recursion required.\n\n**Validation**\n- `tri(3)` must return `[1, 3, 2, 8]`.\n- Use `//`, not `/`, to avoid floats.\n- Time: `O(n)`; space: `O(n)` for the returned list.",
+      "output_sha256": "4e4bdae69faedff9c34dc9665162d5f4408e0ec166816ae3eadf479e6a7e0ff0",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef tri(n):\n    \"\"\"Everyone knows Fibonacci sequence, it was studied deeply by mathematicians in \n    the last couple centuries. However, what people don't know is Tribonacci sequence.\n    Tribonacci sequence is defined by the recurrence:\n    tri(1) = 3\n    tri(n) = 1 + n / 2, if n is even.\n    tri(n) =  tri(n - 1) + tri(n - 2) + tri(n + 1), if n is odd.\n    For example:\n    tri(2) = 1 + (2 / 2) = 2\n    tri(4) = 3\n    tri(3) = tri(2) + tri(1) + tri(4)\n           = 2 + 3 + 3 = 8 \n    You are given a non-negative integer number n, you have to a return a list of the \n    first n + 1 numbers of the Tribonacci sequence.\n    Examples:\n    tri(3) = [1, 3, 2, 8]\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist — `tri(n)`**\n\n**Signature**\n```python\ndef tri(n):\n```\n\n**Contract**\nReturn a list of the first `n + 1` Tribonacci-sequence values for a non-negative integer `n`. Preserve the original definition and examples.\n\n**Algorithm**\n1. Initialize `result = [1]` for index `0`.\n2. If `n >= 1`, append `3` for index `1`.\n3. For each index `i` from `2` through `n`:\n   - If `i` is even, append `1 + i // 2` using integer division.\n   - If `i` is odd, compute the required `tri(i + 1)` term as `1 + (i + 1) // 2`, then append:\n     `result[i - 1] + result[i - 2] + (1 + (i + 1) // 2)`.\n4. Return `result`.\n\n**Boundary Conditions**\n- `n = 0`: return `[1]`.\n- `n = 1`: return `[1, 3]`; do not apply the odd recurrence.\n- For odd `i >= 3`, use the even-index formula for `i + 1` to avoid forward dependency.\n- Assume `n >= 0`; no recursion required.\n\n**Validation**\n- `tri(3)` must return `[1, 3, 2, 8]`.\n- Use `//`, not `/`, to avoid floats.\n- Time: `O(n)`; space: `O(n)` for the returned list.",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "project_manager",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 2.235314,
+      "prompt_tokens": 862,
+      "completion_tokens": 573,
+      "delivered_output": "def tri(n):\n    result = [1]\n    if n >= 1:\n        result.append(3)\n    for i in range(2, n + 1):\n        if i % 2 == 0:\n            result.append(1 + i // 2)\n        else:\n            next_even = 1 + (i + 1) // 2\n            result.append(result[i - 1] + result[i - 2] + next_even)\n    return result",
+      "output_sha256": "1404a1185cf18c6cc631bb191f8ee448ef9ec2d1b80b5ad41f1b1c723ab13e17",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-e0f1f2d1",
+      "api_journal_key": "130:retract:coder",
+      "reported_prompt_tokens": 862,
+      "reported_completion_tokens": 573,
+      "reported_total_tokens": 1435
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef tri(n):\n    \"\"\"Everyone knows Fibonacci sequence, it was studied deeply by mathematicians in \n    the last couple centuries. However, what people don't know is Tribonacci sequence.\n    Tribonacci sequence is defined by the recurrence:\n    tri(1) = 3\n    tri(n) = 1 + n / 2, if n is even.\n    tri(n) =  tri(n - 1) + tri(n - 2) + tri(n + 1), if n is odd.\n    For example:\n    tri(2) = 1 + (2 / 2) = 2\n    tri(4) = 3\n    tri(3) = tri(2) + tri(1) + tri(4)\n           = 2 + 3 + 3 = 8 \n    You are given a non-negative integer number n, you have to a return a list of the \n    first n + 1 numbers of the Tribonacci sequence.\n    Examples:\n    tri(3) = [1, 3, 2, 8]\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def tri(n):\n    result = [1]\n    if n >= 1:\n        result.append(3)\n    for i in range(2, n + 1):\n        if i % 2 == 0:\n            result.append(1 + i // 2)\n        else:\n            next_even = 1 + (i + 1) // 2\n            result.append(result[i - 1] + result[i - 2] + next_even)\n    return result",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "test_engineer",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 2.47543,
+      "prompt_tokens": 624,
+      "completion_tokens": 802,
+      "delivered_output": "def tri(n):\n    result = [1]\n    if n >= 1:\n        result.append(3)\n    for i in range(2, n + 1):\n        if i % 2 == 0:\n            result.append(1 + i // 2)\n        else:\n            next_even = 1 + (i + 1) // 2\n            result.append(result[i - 1] + result[i - 2] + next_even)\n    return result",
+      "output_sha256": "1404a1185cf18c6cc631bb191f8ee448ef9ec2d1b80b5ad41f1b1c723ab13e17",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-89941c7b",
+      "api_journal_key": "130:retract:test_engineer",
+      "reported_prompt_tokens": 624,
+      "reported_completion_tokens": 802,
+      "reported_total_tokens": 1426
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1486,
+    "completion_tokens": 1375,
+    "model_seconds": 4.710744,
+    "tracking_overhead_seconds": 0.000168,
+    "recovery_wall_seconds": 5.032
+  }
+}

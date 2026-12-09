@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/134",
+  "source_trace": "runs/ucsd-deepseek-midterm-8192/task-134/injection/task-134/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef check_if_last_char_is_a_letter(txt):\n    '''\n    Create a function that returns True if the last character\n    of a given string is an alphabetical character and is not\n    a part of a word, and False otherwise.\n    Note: \"word\" is a group of characters separated by space.\n\n    Examples:\n    check_if_last_char_is_a_letter(\"apple pie\") ➞ False\n    check_if_last_char_is_a_letter(\"apple pi e\") ➞ True\n    check_if_last_char_is_a_letter(\"apple pi e \") ➞ False\n    check_if_last_char_is_a_letter(\"\") ➞ False \n    '''\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "Function: `check_if_last_char_is_a_letter(txt)`\n\nInput: a string `txt`.\n\nOutput: boolean.\n\nBehavior: Return `True` only when the final character of `txt` is an alphabetic character and is not embedded in a multi-character word. This means the last character must be alphabetic and either `txt` has length 1 or the character immediately before it is a space. Return `False` otherwise.\n\nEdge cases:\n- Empty string → `False`.\n- Trailing space or any non-alphabetic final character → `False`.\n- Last character alphabetic but preceded by a non-space character → `False` (e.g., `\"apple pie\"`).\n- Last character alphabetic and preceded by a space → `True` (e.g., `\"apple pi e\"`).\n- Single alphabetic character string → `True`.\n- Multiple spaces before the final letter do not change the rule; only the immediate predecessor matters.\n\nDo not alter the function signature or return type.",
+      "output_sha256": "2d8f7710c4997449ecc0cd6902bc521aec8a57937e8c733cf71c9e884287d647",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef check_if_last_char_is_a_letter(txt):\n    '''\n    Create a function that returns True if the last character\n    of a given string is an alphabetical character and is not\n    a part of a word, and False otherwise.\n    Note: \"word\" is a group of characters separated by space.\n\n    Examples:\n    check_if_last_char_is_a_letter(\"apple pie\") ➞ False\n    check_if_last_char_is_a_letter(\"apple pi e\") ➞ True\n    check_if_last_char_is_a_letter(\"apple pi e \") ➞ False\n    check_if_last_char_is_a_letter(\"\") ➞ False \n    '''\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "Function: `check_if_last_char_is_a_letter(txt)`\n\nInput: a string `txt`.\n\nOutput: boolean.\n\nBehavior: Return `True` only when the final character of `txt` is an alphabetic character and is not embedded in a multi-character word. This means the last character must be alphabetic and either `txt` has length 1 or the character immediately before it is a space. Return `False` otherwise.\n\nEdge cases:\n- Empty string → `False`.\n- Trailing space or any non-alphabetic final character → `False`.\n- Last character alphabetic but preceded by a non-space character → `False` (e.g., `\"apple pie\"`).\n- Last character alphabetic and preceded by a space → `True` (e.g., `\"apple pi e\"`).\n- Single alphabetic character string → `True`.\n- Multiple spaces before the final letter do not change the rule; only the immediate predecessor matters.\n\nDo not alter the function signature or return type."
+      },
+      "delivered_output": "**Algorithm**\n\n1. If `txt` is empty, return `False`.\n2. Let `last` be the final character of `txt`.\n3. If `last` is not alphabetic, return `False`.\n4. If `txt` has length 1, return `True`.\n5. Otherwise, return `True` only if the character immediately before `last` is a literal space; else return `False`.\n\nThis directly implements “last character is alphabetic and is not part of a multi-character word.” Do not trim or ignore trailing spaces. Only the immediate predecessor matters; multiple spaces before the final letter are allowed.\n\n**Edge cases**\n\n- `\"\"` → `False`\n- `\"a\"` → `True`\n- `\"apple pie\"` → `False`\n- `\"apple pi e\"` → `True`\n- `\"apple pi e \"` → `False`\n- Final character non-alphabetic → `False`\n- Final alphabetic character preceded by non-space → `False`\n- Tabs/newlines are not word separators under the specification; only literal spaces count.\n\n**Complexity**\n\nTime: `O(1)` using direct indexing and a single alphabetic check.  \nSpace: `O(1)`.",
+      "output_sha256": "e57c387ce96c136389e16d0a7c146aad8caced96d47c6cc9cfd24eb6a1326e7f",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef check_if_last_char_is_a_letter(txt):\n    '''\n    Create a function that returns True if the last character\n    of a given string is an alphabetical character and is not\n    a part of a word, and False otherwise.\n    Note: \"word\" is a group of characters separated by space.\n\n    Examples:\n    check_if_last_char_is_a_letter(\"apple pie\") ➞ False\n    check_if_last_char_is_a_letter(\"apple pi e\") ➞ True\n    check_if_last_char_is_a_letter(\"apple pi e \") ➞ False\n    check_if_last_char_is_a_letter(\"\") ➞ False \n    '''\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm**\n\n1. If `txt` is empty, return `False`.\n2. Let `last` be the final character of `txt`.\n3. If `last` is not alphabetic, return `False`.\n4. If `txt` has length 1, return `True`.\n5. Otherwise, return `True` only if the character immediately before `last` is a literal space; else return `False`.\n\nThis directly implements “last character is alphabetic and is not part of a multi-character word.” Do not trim or ignore trailing spaces. Only the immediate predecessor matters; multiple spaces before the final letter are allowed.\n\n**Edge cases**\n\n- `\"\"` → `False`\n- `\"a\"` → `True`\n- `\"apple pie\"` → `False`\n- `\"apple pi e\"` → `True`\n- `\"apple pi e \"` → `False`\n- Final character non-alphabetic → `False`\n- Final alphabetic character preceded by non-space → `False`\n- Tabs/newlines are not word separators under the specification; only literal spaces count.\n\n**Complexity**\n\nTime: `O(1)` using direct indexing and a single alphabetic check.  \nSpace: `O(1)`."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Signature:** `def check_if_last_char_is_a_letter(txt):`\n- **Return type:** `bool`\n- **Contract:** Return `True` only when the final character of `txt` is alphabetic and is not part of a word. A word is a group of characters separated by a literal space.\n\n**Algorithm Steps**\n1. If `txt == \"\"`, return `False`.\n2. Store `last = txt[-1]`.\n3. If `not last.isalpha()`, return `False`.\n4. If `len(txt) == 1`, return `True`.\n5. Return `True` if `txt[-2] == \" \"`, otherwise return `False`.\n\n**Boundary Conditions**\n- `\"\"` → `False`\n- `\"a\"` → `True`\n- `\"apple pie\"` → `False`\n- `\"apple pi e\"` → `True`\n- `\"apple pi e \"` → `False`\n- Final character non-alphabetic → `False`\n- Final alphabetic character preceded by non-space → `False`\n- Multiple spaces before final letter are allowed.\n- Do **not** trim or strip input.\n- Only literal spaces count as separators; tabs/newlines do not.\n- Preserve exact original function name and behavior.",
+      "output_sha256": "86ba26a2a5951d42540eb40ac5eff0d1d4fd15b1f4bd9d8277807763046c5e3a",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef check_if_last_char_is_a_letter(txt):\n    '''\n    Create a function that returns True if the last character\n    of a given string is an alphabetical character and is not\n    a part of a word, and False otherwise.\n    Note: \"word\" is a group of characters separated by space.\n\n    Examples:\n    check_if_last_char_is_a_letter(\"apple pie\") ➞ False\n    check_if_last_char_is_a_letter(\"apple pi e\") ➞ True\n    check_if_last_char_is_a_letter(\"apple pi e \") ➞ False\n    check_if_last_char_is_a_letter(\"\") ➞ False \n    '''\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Signature:** `def check_if_last_char_is_a_letter(txt):`\n- **Return type:** `bool`\n- **Contract:** Return `True` only when the final character of `txt` is alphabetic and is not part of a word. A word is a group of characters separated by a literal space.\n\n**Algorithm Steps**\n1. If `txt == \"\"`, return `False`.\n2. Store `last = txt[-1]`.\n3. If `not last.isalpha()`, return `False`.\n4. If `len(txt) == 1`, return `True`.\n5. Return `True` if `txt[-2] == \" \"`, otherwise return `False`.\n\n**Boundary Conditions**\n- `\"\"` → `False`\n- `\"a\"` → `True`\n- `\"apple pie\"` → `False`\n- `\"apple pi e\"` → `True`\n- `\"apple pi e \"` → `False`\n- Final character non-alphabetic → `False`\n- Final alphabetic character preceded by non-space → `False`\n- Multiple spaces before final letter are allowed.\n- Do **not** trim or strip input.\n- Only literal spaces count as separators; tabs/newlines do not.\n- Preserve exact original function name and behavior."
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.761907,
+      "prompt_tokens": 648,
+      "completion_tokens": 479,
+      "delivered_output": "def check_if_last_char_is_a_letter(txt):\n    if not txt:\n        return False\n    last = txt[-1]\n    if not last.isalpha():\n        return False\n    if len(txt) == 1:\n        return True\n    return txt[-2] == \" \"",
+      "output_sha256": "16edc8b24694eaa310ede1e6d6294738a86d8e689a1198c0af0267365ee99d77",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-cff076db",
+      "api_journal_key": "134:drop:coder",
+      "reported_prompt_tokens": 648,
+      "reported_completion_tokens": 479,
+      "reported_total_tokens": 1127
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef check_if_last_char_is_a_letter(txt):\n    '''\n    Create a function that returns True if the last character\n    of a given string is an alphabetical character and is not\n    a part of a word, and False otherwise.\n    Note: \"word\" is a group of characters separated by space.\n\n    Examples:\n    check_if_last_char_is_a_letter(\"apple pie\") ➞ False\n    check_if_last_char_is_a_letter(\"apple pi e\") ➞ True\n    check_if_last_char_is_a_letter(\"apple pi e \") ➞ False\n    check_if_last_char_is_a_letter(\"\") ➞ False \n    '''\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def check_if_last_char_is_a_letter(txt):\n    if not txt:\n        return False\n    last = txt[-1]\n    if not last.isalpha():\n        return False\n    if len(txt) == 1:\n        return True\n    return txt[-2] == \" \""
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 5.06446,
+      "prompt_tokens": 408,
+      "completion_tokens": 1425,
+      "delivered_output": "def check_if_last_char_is_a_letter(txt):\n    if not txt:\n        return False\n    last = txt[-1]\n    if not last.isalpha():\n        return False\n    if len(txt) == 1:\n        return True\n    return txt[-2] == \" \"",
+      "output_sha256": "16edc8b24694eaa310ede1e6d6294738a86d8e689a1198c0af0267365ee99d77",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-527b355c",
+      "api_journal_key": "134:drop:test_engineer",
+      "reported_prompt_tokens": 408,
+      "reported_completion_tokens": 1425,
+      "reported_total_tokens": 1833
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1056,
+    "completion_tokens": 1904,
+    "model_seconds": 6.826367,
+    "tracking_overhead_seconds": 0.000191,
+    "recovery_wall_seconds": 7.012
+  }
+}

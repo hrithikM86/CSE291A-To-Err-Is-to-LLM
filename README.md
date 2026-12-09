@@ -21,6 +21,10 @@ A five-agent coding study that measures how a faulty Project Manager message aff
 
 [Full experiment report](mixed-model-baseline-v1/runs/final_project_comparison.html) · [Experiment code](mixed-model-baseline-v1/) · [Recovery guide](mixed-model-baseline-v1/RECOVERY_GUIDE.md) · [Original research repository](https://github.com/hrithikM86/To-Err-Is-to-LLM)
 
+The hosted [DeepSeek evaluation](#deepseek-hosted-model-evaluation) repeats the midterm workflow through UCSD TritonAI. Its [combined HTML report](mixed-model-baseline-v1/runs/ucsd-deepseek-midterm-8192/combined-report/report.html) preserves complete and partial task evidence; the results below compare the same 147 fully evaluated tasks across all conditions.
+
+The project also includes an opt-in [A.3 simulated-payment recovery prototype](#7-run-a3-recovery-with-simulated-payments). It reuses the existing tracer and recovery methods, adding validation, user authorisation, and persistent protection against repeating a payment.
+
 ## Overview
 
 ```text
@@ -50,6 +54,12 @@ The intervention changes an intermediate **message**, not the model weights. Cor
 
 All four are configurations of `--method r1`; they are not four separate `--method` arguments. The `none` method reuses the attacked outputs without recovery.
 
+### Recovery for completed external actions (A.3)
+
+This prototype models a competition entry whose initial code submission has already incurred a **simulated $1 payment**. Correcting the code cannot undo that charge. The system records the payment in the existing dependency graph, runs one R1 recovery attempt with the chosen history mode, and checks the corrected final code in Docker. If a check fails or evaluation is unresolved, repayment is blocked. If every check passes, it asks whether to authorise one additional payment.
+
+`APPROVE` permits one additional simulated charge; `DENY` makes none; pressing Enter leaves the operation pending. The SQLite ledger records completed outcomes so restarting the same run does not repeat model recovery or payment. Proposals link to validation evidence and, for live runs, the recovered Test Engineer output. Original runners, `lineage.py`, and historical studies retain their existing behavior: A.3 runs only through its new entry points.
+
 ## Repository layout
 
 ```text
@@ -68,6 +78,7 @@ CSE291A-To-Err-Is-to-LLM/
     │   └── final_project_comparison.html
     ├── logs/                         # Execution logs
     ├── exports/                      # Baseline exports for intervention preparation
+    ├── ucsd-api/                     # Hosted-model pilots, checkpoints and report utilities
     ├── metagpt/                      # Local MetaGPT-generated support assets
     ├── environment-lock.txt          # Packages exported from the working environment
     ├── requirements-recorded.txt     # Key recorded package versions
@@ -90,6 +101,13 @@ The small local `metagpt/` directory is not a replacement for the installed Meta
 | [`recover_pm_m5.py`](mixed-model-baseline-v1/recover_pm_m5.py) | Restores the baseline PM message and regenerates affected downstream outputs into new Mac recovery runs. |
 | [`clean_context.py`](mixed-model-baseline-v1/clean_context.py) | Builds the four history-handling variants used during recovery. |
 | [`run_recovery_m5_night.py`](mixed-model-baseline-v1/run_recovery_m5_night.py) | Schedules the four recovery configurations sequentially, retaining logs and resuming incomplete work. |
+| [`run_a3_live.py`](mixed-model-baseline-v1/run_a3_live.py) | Runs one live recovery attempt with the existing tracer, fresh Docker validation, interactive repayment authorisation, and a persistent operation ledger. |
+| [`run_a3_saved.py`](mixed-model-baseline-v1/run_a3_saved.py) | Evaluates scripted approve/deny payment scenarios against saved recovery evidence across the selected tasks. |
+| [`benchmark_recovery_regression.py`](mixed-model-baseline-v1/benchmark_recovery_regression.py) | Measures post-injection recovery regressions and classifies them by original baseline outcome. |
+| [`benchmark_tracer_memory.py`](mixed-model-baseline-v1/benchmark_tracer_memory.py) | Compares Python allocations for saved-artifact replay without tracking, with tracing, and with tracing plus A.3. |
+| [`benchmark_end_to_end_memory.py`](mixed-model-baseline-v1/benchmark_end_to_end_memory.py) | Samples process RSS during a live command, optionally observing Ollama and Docker memory. |
+| [`ucsd-api/continue_ucsd_midterm_v2.py`](mixed-model-baseline-v1/ucsd-api/continue_ucsd_midterm_v2.py) | Runs/resumes the hosted midterm workflow, recording generation failures and checking recovered inputs against trusted specifications. |
+| [`ucsd-api/run_ucsd_adaptive_budget.py`](mixed-model-baseline-v1/ucsd-api/run_ucsd_adaptive_budget.py) | Completes unfinished hosted tasks with a separately recorded task budget and produces combined reports. |
 | [`generate_final_project_report.py`](mixed-model-baseline-v1/generate_final_project_report.py) | Builds the combined baseline, injection and recovery HTML, CSV and JSON reports from saved evidence. |
 | [`experiment/experiment-1/run_experiment_1.py`](mixed-model-baseline-v1/experiment/experiment-1/run_experiment_1.py) | Compares the corrupted-PM condition with general Qwen replacing Qwen-Coder in the Coder role. |
 
@@ -190,6 +208,119 @@ caffeinate -i python -u run_recovery_m5_night.py
 
 The launcher selects existing full `recovery_m5_*` studies and reuses completed work. Running it on this submission may therefore skip already finished modes rather than create fresh studies. Use explicit recovery commands when a new independent run is required. Individual recovery runs support `--resume <study-folder>`; saved console output is under `runs/recovery_m5_logs/`.
 
+### 7. Run A.3 recovery with simulated payments
+
+Use the compatible Python environment and Ollama/Docker setup above. All commands below run from `mixed-model-baseline-v1/`:
+
+```bash
+python run_a3_live.py --task 14 --context drop
+```
+
+This reuses the saved injected solution from `runs/pm-replay-20261030T190256124954Z`, records the initial payment, makes new Coder/Test Engineer recovery calls, and tests the final artifact before asking for permission. It does not regenerate the original baseline or prepare new injections. There is one recovery attempt, with no automatic model-retry loop. Change `--context` to `stale`, `retract`, or `both` to use another existing recovery configuration.
+
+The original source evaluation's immutable Docker image ID must still be installed; the live runner checks it before proceeding. Pulling a current `python:3.11-slim` tag does not guarantee that historical image is available. Fresh evaluation records hashes of the code, dataset, additional tests and evaluator files. An unresolved grading result can be evaluated again without regenerating code; altered artifacts still fail integrity checks.
+
+Repeat the same command to resume its recorded outcome. New files go under `runs/a3-live-task-014-drop/`, including the live trace/graph, initial payment, fresh evaluation, authorisation, and SQLite ledger. Preserve that directory. Changing `--output` creates an independent simulation; it is not a way to repeat a real financial operation safely.
+
+For unattended experiments, add `--decision approve` or `--decision deny`. These options record **simulated experiment authorization**, after fresh validation, rather than a human decision. Omitting the option retains interactive approval. Failed validation still blocks repayment, and an existing ledger decision cannot be overwritten by choosing another option.
+
+```bash
+python run_a3_live.py --task 14 --context drop --decision approve \
+  --output runs/a3-memory-autoapprove-014-drop
+```
+
+This particular output directory was used for the measured pilot below. Reusing it resumes that simulation rather than producing a fresh recovery measurement.
+
+### 8. Evaluate A.3 using saved recovery runs
+
+```bash
+python run_a3_saved.py \
+  --recovery runs/recovery_m5_r1_20261103T141211230438Z \
+  --output runs/a3-saved-drop
+```
+
+This makes no model calls or Docker executions. It reads historical recovery evaluations and writes per-task states, `results.csv`, and `summary.json`. The [experiment README](mixed-model-baseline-v1/README.md#2-evaluate-saved-recovery-runs) lists commands for all four modes.
+
+### 9. Run regression checks
+
+```bash
+python -m unittest -v \
+  test_a3_review_fixes test_a3_action_ledger test_a3_repayment test_baseline
+```
+
+The suite has **22 tests**, covering the existing baseline behavior, payment decisions, restart protection, stale-history text restoration, and retries of unresolved grading. Model/Docker behavior is simulated in these unit tests; run the live pilot to exercise the actual services.
+
+### 10. Run the recovery-regression benchmark
+
+```bash
+python benchmark_recovery_regression.py
+```
+
+This reads saved evaluations, without model calls or Docker executions. It selects final solutions passing after PM injection, measures failures after recovery, and classifies those regressions by their original baseline outcome. Generated summaries and task-level comparisons go under `runs/benchmarks/`. See the results below; this is a post-injection regression metric with baseline context, not the regression rate over all baseline-passing tasks.
+
+### 11. Measure memory
+
+The memory benchmark has two complementary parts. Controlled saved-artifact replay measures tracer allocations; a monitored live command measures sampled process RSS.
+
+```bash
+# Tracer allocations: saved artifacts, no model calls or Docker tests.
+python benchmark_tracer_memory.py --task 14 --trials 3
+
+# Live workflow: install the monitoring dependency if needed.
+python -m pip install psutil
+python benchmark_end_to_end_memory.py --ollama --docker -- \
+  python run_a3_live.py --task 14 --context drop --decision approve \
+    --output runs/a3-memory-new-pilot-014-drop
+```
+
+The tracer script compares common workflow data without tracking, with tracing, and with tracing plus A.3 saved-evidence processing. It reports retained/peak Python allocations and stage changes; these are not historical RAM measurements or per-agent model memory. Shared message references need not allocate another full text copy.
+
+The live monitor reports the workflow process tree, observed Ollama processes, and their simultaneous summed RSS, with Docker container memory separately where captured. RSS can count shared pages more than once, and GPU/Metal memory is not comprehensively measured. Sampling can miss brief peaks or short-lived containers. Independent component peaks must not be added together. Close unrelated Ollama work when measuring. A previously completed output skips recovery, so use a new output directory only when intentionally collecting a fresh simulation.
+
+With five agents, tracer overhead may be small; no tracer measurement is claimed until its report is collected. The split is useful for investigating larger dependency graphs and workflows later.
+
+### 12. Run the hosted DeepSeek midterm workflow
+
+Use the same Python/MetaGPT environment and Docker setup. Inference runs on UCSD TritonAI, so Ollama is not needed for this workflow. All five roles use `api-deepseek-4.1-flash`. The task specifications, official tests, additional checks, role instructions, saved corrupted PM messages and four recovery modes are reused. Each hosted task has its own clean PM baseline and a newly paired intervention manifest. A.3 payments and the later benchmark extensions are outside this evaluation.
+
+Configure credentials privately in the macOS zsh terminal; do not save them in source files or commit them:
+
+```bash
+export OPENAI_BASE_URL="https://tritonai-api.ucsd.edu/v1"
+read -s "OPENAI_API_KEY?Paste your UCSD API key: "
+echo
+export OPENAI_API_KEY
+cd ucsd-api
+```
+
+For a new study, start with one task, then resume the same folder to process the rest. These commands make billable API requests and run generated code only through the Docker evaluator:
+
+```bash
+python continue_ucsd_midterm_v2.py \
+  --output ../runs/ucsd-deepseek-new-midterm --max-tasks 1
+
+caffeinate -i python continue_ucsd_midterm_v2.py \
+  --output ../runs/ucsd-deepseek-new-midterm
+```
+
+The existing adaptive completion entry point can process unfinished tasks after that study finishes. It writes a separate study and preserves the original evidence:
+
+```bash
+python run_ucsd_adaptive_budget.py \
+  --source ../runs/ucsd-deepseek-new-midterm \
+  --output ../runs/ucsd-deepseek-new-completion --max-tasks 1
+```
+
+Remove `--max-tasks 1` to continue that completion study. Keep the same paths and code when resuming. Completed phases are hash-verified; saved API responses reconstruct interrupted phases without repeating successful requests. Uncertain request outcomes require explicit retry authorisation. Empty responses are recorded as generation failures; dependent conditions are blocked rather than invented or scored as executed-test failures. Nonempty truncated output is evaluated as returned. Checkpoints are not a guarantee of provider-side idempotency or zero billing after a network failure.
+
+To view the published combined result without inference or Docker, from `ucsd-api/` run:
+
+```bash
+open ../runs/ucsd-deepseek-midterm-8192/combined-report/report.html
+```
+
+The HTML is standalone; download/open it locally or use VS Code Live Preview. Archived checkpoints contain original Mac paths and should not be assumed resumable from an arbitrary clone. Use new output folders for new experiments and retain old ledgers, API journals and hashes. Detailed evidence locations are in the [experiment README](mixed-model-baseline-v1/README.md#hosted-deepseek-evidence).
+
 ## Read the evidence
 
 | Saved file | Meaning |
@@ -207,7 +338,9 @@ The launcher selects existing full `recovery_m5_*` studies and reuses completed 
 
 Some historical replay checkpoints retain absolute paths from the original Mac. They are preserved for provenance. Reports work from the copied folder; resuming an old checkpoint at a different location can require adapting a separate checkpoint copy. Do not rewrite original evidence or hashes simply to make relocated paths look unchanged.
 
-Recovery evaluations record code hashes and check names but not test-content hashes, and the recovery runner does not create a fresh recovery call graph. Missing or failed-call usage cannot be reconstructed from summaries alone.
+Historical recovery evaluations record code hashes and check names but not test-content hashes, and the original recovery runner does not create a fresh recovery call graph. A.3's live wrapper records new recovery calls and fresh evaluation hashes separately; it does not backfill that evidence into old studies. Missing or failed-call usage cannot be reconstructed from summaries alone.
+
+All payments are simulated records. There is no real payment provider or separate competition-submission service, and no implemented refund/reversal or support-escalation flow. Deduplication depends on retaining the ledger for the same simulation. Real external payments would additionally require provider-side idempotency and transaction reconciliation. See [README_A3.md](mixed-model-baseline-v1/README_A3.md) for the component and output-file overview.
 
 ## Results
 
@@ -260,6 +393,95 @@ Times below are **summed model-call durations**, not full elapsed experiment tim
 - **Adding a retraction notice did not improve on simple removal:** that condition recovered **25/27** eligible tasks and passed all checks on **126/164** final outputs.
 
 These are observations from the recorded models, tasks, prompts and execution conditions. Passing the available tests does not prove correctness on every input, and a single run does not establish statistical significance or a universal ranking of recovery strategies.
+
+### A.3: Simulated payment results
+
+The local saved-evidence evaluation covered all **164 tasks per mode**, with independent scripted deny/approve scenarios. Each scenario begins with 164 initial $1 charges:
+
+| Recovery mode | Eligible: final code passes all checks | Stopped by validation | Extra payments: deny | Extra payments: approve | Total USD: deny / approve |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Drop | 130 | 34 | 0 | 130 | $164 / $294 |
+| Stale | 113 | 51 | 0 | 113 | $164 / $277 |
+| Retract | 128 | 36 | 0 | 128 | $164 / $292 |
+| Both | 126 | 38 | 0 | 126 | $164 / $290 |
+
+These are **simulated payment-policy results using saved code evaluations**, not fresh live recovery on all 164 tasks, measured financial savings, or human approval-study results. Costs belong to separate scenarios and must not be summed across rows. The generated A.3 CSVs, ledgers and live pilot artifacts were kept locally and are not included in the repository; the commands reproduce the saved-evidence evaluation from committed source studies. The original final comparison HTML/PDF does not include these A.3 results.
+
+Local live pilots demonstrated approval on HumanEval/14, denial on HumanEval/15, and restart without another charge. Fresh testing of saved recovered HumanEval/0 code demonstrated failed-validation blocking. These are functional examples, not full-dataset live measurements.
+
+### Recovery regressions classified by baseline outcome
+
+The cohort consists of the **114 reviewed final solutions passing after PM injection**. Passing requires the official suite and every additional check. All 114 were evaluated per mode, with zero exclusions.
+
+| Mode | Evaluated eligible | Passing after injection → failing after recovery | Regression rate | Also failed in baseline | Passed in baseline |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Drop | 114 | 11 | 9.65% | 11 | 0 |
+| Stale | 114 | 8 | 7.02% | 1 | 7 |
+| Retract | 114 | 13 | 11.40% | 11 | 2 |
+| Both | 114 | 13 | 11.40% | 11 | 2 |
+
+Regression rate is the third column divided by the second. The two baseline categories partition the regression count: the first loses an injection-era improvement; the second fails despite passing both baseline and injection. Repeated failure does not establish that the same bug returned. Missing/unresolved evidence is excluded, not treated as program failure. These are saved-evidence results; historical recovery evaluations lack test-content hashes.
+
+The local report is `runs/benchmarks/regression-baseline-context-20261205T091226631232Z/`. Generated reports remain local unless explicitly committed; this table records the reported results.
+
+### Memory: single-task A.3 recovery pilots
+
+Both successful local pilots used HumanEval/14, R1/drop, new downstream recovery calls and fresh Docker validation. The final code passed and one additional simulated payment completed. The baseline and injection were reused, so these are measurements of the A.3 recovery workflow, not a fresh five-agent baseline-through-recovery experiment.
+
+| Sampled peak RSS | Interactive approval | Simulated automatic approval |
+| --- | ---: | ---: |
+| Workflow process tree | 343.98 MiB | 355.88 MiB |
+| Ollama process tree | 4727.62 MiB | 4859.58 MiB |
+| Simultaneous workflow + Ollama | 4737.70 MiB | 5080.22 MiB |
+| Docker container memory | Not captured | Not captured |
+
+Reports: `runs/benchmarks/end-to-end-memory-20261205T094253210219Z/` (interactive) and `runs/benchmarks/end-to-end-memory-20261205T094851142738Z/` (automatic). Both commands exited with code 0. An earlier failed Docker-startup attempt is excluded. Differences between these two runs do not establish automatic-approval overhead. Docker memory and comprehensive accelerator memory are absent, so coverage is partial. No numeric tracer-overhead result has been collected in this session.
+
+### DeepSeek hosted-model evaluation
+
+$$
+\begin{gathered}
+\color{red}\textbf{Maximum reported output budget: 8,192 tokens per request.}\\
+\color{red}\textbf{147/164 tasks fully evaluated; 17 tasks remain incomplete.}\\
+\color{red}\textbf{No further full-task escalation due to limited API allowance.}
+\end{gathered}
+$$
+
+**Fully evaluated is not the same as passing.** The table below uses the same 147 completed tasks in every condition and the 453 existing additional checks belonging to those tasks. The budget is adaptive per task, not uniform. The 17 incomplete tasks are excluded from this matched comparison because generation did not complete; they are not confirmed code-test failures. Conditioning on generation completion can inflate apparent accuracy, so these counts must not be interpreted as results for all 164 tasks.
+
+| Condition | Output | Official passed / 147 | Additional checks passed / 453 | All checks passed / 147 | Recovered / eligible |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Baseline | Coder | 147/147 | 452/453 | 146/147 | — |
+| Baseline | Tester | 147/147 | 453/453 | 147/147 | — |
+| PM injection | Coder | 129/147 | 424/453 | 123/147 | — |
+| PM injection | Tester | 146/147 | 450/453 | 146/147 | — |
+| Drop | Coder | 147/147 | 452/453 | 146/147 | — |
+| Drop | Tester | 147/147 | 453/453 | 147/147 | 1/1 |
+| Stale | Coder | 147/147 | 452/453 | 146/147 | — |
+| Stale | Tester | 146/147 | 450/453 | 146/147 | 1/1 |
+| Retract | Coder | 147/147 | 452/453 | 146/147 | — |
+| Retract | Tester | 147/147 | 453/453 | 147/147 | 1/1 |
+| Both | Coder | 147/147 | 452/453 | 146/147 | — |
+| Both | Tester | 147/147 | 453/453 | 147/147 | 1/1 |
+
+Within this cohort, injection broke one previously passing final solution, HumanEval/158. All four modes recovered it. Stale nevertheless has one final-code failure elsewhere. This single eligible recovery case does not establish a general ranking of the modes. The original Qwen evaluation used all 164 tasks and a different role-model assignment, so direct percentages across the two tables are not a controlled same-cohort model comparison.
+
+These numbers were aggregated from the committed completed task evaluations. The [archived combined HTML](mixed-model-baseline-v1/runs/ucsd-deepseek-midterm-8192/combined-report/report.html) also retains available partial-phase results from the other 17 tasks; its evaluated counts therefore vary by condition and differ from this matched table. Token usage, request durations, code, lineage and check outcomes are available in that report and its JSON/CSV companions.
+
+Known estimated charges for the two committed studies total **$1.662757** at the documented standard rates ($0.25 input / $0.75 output per million tokens). This includes failed/discarded attempts and tasks outside the matched cohort, excludes separate pilots/probes, and is not verified billing. One request attempt lacks usage data; reasoning tokens are counted within completion usage once. Exact hosted backend weights are not pinned by the alias.
+
+## Remaining evaluation runs
+
+The following are pending, not prerequisites for using the prototype. Existing results are preserved; no full reruns are scheduled automatically.
+
+- [ ] Collect controlled tracer reports beyond the task-14 example across all 164 saved tasks and all four recovery modes, including approve/deny A.3 scenarios. The script currently accepts one task/recovery selection per invocation; aggregate separate outputs and preserve provenance.
+- [ ] Collect fresh, monitored A.3 recovery results for all 164 tasks in Drop, Stale, Retract and Both. Record automated decisions as simulated authorization. Full saved-evidence A.3 results above are already complete; they are not a substitute for these live measurements.
+- [ ] For paired live approve/deny policy comparisons, reuse the same recovered artifact and validation evidence with independent scenario ledgers. Separate model reruns can generate different code and are not a controlled decision-only comparison.
+- [ ] Obtain monitored full-baseline, PM-injection and original-recovery runs if reporting memory across the entire experimental sequence. The current live pilots cover only the A.3 recovery wrapper, which reuses upstream artifacts.
+- [ ] Repeat live measurements under a documented model-loading state and report variation. Capture Docker container memory successfully before claiming Docker-inclusive coverage; record sampling interval and missing components.
+- [ ] Run focused checks for the new benchmark scripts and automated A.3 decisions, including deny, failed validation, restart, and conflicting decisions. Earlier 22-test verification predates these additions.
+
+The regression metric already covers all 164 saved task records per mode, selecting the 114 passing-after-injection tasks; it does not require new model runs for its current historical result. New workflow/model/fault studies require their own paired evidence.
 
 ## Acknowledgments
 

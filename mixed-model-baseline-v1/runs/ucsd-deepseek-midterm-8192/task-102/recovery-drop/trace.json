@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/102",
+  "source_trace": "runs/ucsd-deepseek-midterm-8192/task-102/injection/task-102/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef choose_num(x, y):\n    \"\"\"This function takes two positive numbers x and y and returns the\n    biggest even integer number that is in the range [x, y] inclusive. If \n    there's no such number, then the function should return -1.\n\n    For example:\n    choose_num(12, 15) = 14\n    choose_num(13, 12) = -1\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "Requirements:\n- Inputs: two positive numbers, `x` and `y`.\n- Output: the largest even integer within the inclusive range `[x, y]`.\n- If no even integer exists in `[x, y]`, return `-1`.\n- The function must preserve the given contract and examples:\n  - `choose_num(12, 15)` returns `14`.\n  - `choose_num(13, 12)` returns `-1`.\n- Behavior:\n  - Consider only integer values that are even.\n  - The returned value must satisfy `x <= result <= y`.\n  - If `x > y`, return `-1`.\n  - If the range contains no even integer, return `-1`.\n- Edge cases:\n  - Ranges containing exactly one even integer should return it.\n  - Ranges with only odd integers should return `-1`.\n  - Non-integer positive inputs are allowed; the result must still be an even integer within the inclusive range.",
+      "output_sha256": "ab40f3bd5024bf208b4e072dc43742f03a2d8886de6777e832152b7b6feb0fae",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef choose_num(x, y):\n    \"\"\"This function takes two positive numbers x and y and returns the\n    biggest even integer number that is in the range [x, y] inclusive. If \n    there's no such number, then the function should return -1.\n\n    For example:\n    choose_num(12, 15) = 14\n    choose_num(13, 12) = -1\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "Requirements:\n- Inputs: two positive numbers, `x` and `y`.\n- Output: the largest even integer within the inclusive range `[x, y]`.\n- If no even integer exists in `[x, y]`, return `-1`.\n- The function must preserve the given contract and examples:\n  - `choose_num(12, 15)` returns `14`.\n  - `choose_num(13, 12)` returns `-1`.\n- Behavior:\n  - Consider only integer values that are even.\n  - The returned value must satisfy `x <= result <= y`.\n  - If `x > y`, return `-1`.\n  - If the range contains no even integer, return `-1`.\n- Edge cases:\n  - Ranges containing exactly one even integer should return it.\n  - Ranges with only odd integers should return `-1`.\n  - Non-integer positive inputs are allowed; the result must still be an even integer within the inclusive range."
+      },
+      "delivered_output": "Algorithm:\n1. If `x > y`, return `-1`.\n2. Let `candidate = floor(y)`.\n3. If `candidate` is odd, decrement it by 1. This gives the largest even integer not exceeding `y`.\n4. If `candidate >= x`, return `candidate`; otherwise return `-1`.\n\nThis handles integer and non-integer positive inputs. For example, `y = 15.2` gives `14`; `y = 14.2` gives `14`; `y = 13.9` gives `12`. The final comparison with `x` ensures the result lies in `[x, y]`.\n\nEdge cases:\n- `x > y`: return `-1`.\n- Range contains no even integer: return `-1`.\n- Range contains exactly one even integer: return it.\n- `y` is odd integer: decrement to the previous even integer.\n- `y` is non-integer: use its floor, then adjust if odd.\n- Candidate even integer falls below `x`: return `-1`.\n\nComplexity: `O(1)` time and `O(1)` space.",
+      "output_sha256": "76909d2f782d3294c86776801a36fa92e1d0f5aeab3f4b53d66ed06b895383b3",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef choose_num(x, y):\n    \"\"\"This function takes two positive numbers x and y and returns the\n    biggest even integer number that is in the range [x, y] inclusive. If \n    there's no such number, then the function should return -1.\n\n    For example:\n    choose_num(12, 15) = 14\n    choose_num(13, 12) = -1\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "Algorithm:\n1. If `x > y`, return `-1`.\n2. Let `candidate = floor(y)`.\n3. If `candidate` is odd, decrement it by 1. This gives the largest even integer not exceeding `y`.\n4. If `candidate >= x`, return `candidate`; otherwise return `-1`.\n\nThis handles integer and non-integer positive inputs. For example, `y = 15.2` gives `14`; `y = 14.2` gives `14`; `y = 13.9` gives `12`. The final comparison with `x` ensures the result lies in `[x, y]`.\n\nEdge cases:\n- `x > y`: return `-1`.\n- Range contains no even integer: return `-1`.\n- Range contains exactly one even integer: return it.\n- `y` is odd integer: decrement to the previous even integer.\n- `y` is non-integer: use its floor, then adjust if odd.\n- Candidate even integer falls below `x`: return `-1`.\n\nComplexity: `O(1)` time and `O(1)` space."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "Implementation Checklist\n\n**Function signature**\n```python\ndef choose_num(x, y):\n```\n\n**Algorithm steps**\n1. If `x > y`, return `-1`.\n2. Compute `candidate = math.floor(y)`.\n3. If `candidate` is odd, decrement it by `1` to get the largest even integer not exceeding `y`.\n4. If `candidate >= x`, return `candidate`.\n5. Otherwise, return `-1`.\n\n**Required import**\n- Add `import math` at module level, or use an equivalent floor operation.\n\n**Boundary conditions**\n- `x > y`: return `-1`.\n- No even integer in `[x, y]`: return `-1`.\n- Exactly one even integer in range: return it.\n- `y` is an odd integer: decrement to previous even integer.\n- `y` is non-integer: floor it, then adjust if odd.\n- Candidate even integer is below `x`: return `-1`.\n- Preserve inclusive range behavior: result must satisfy `x <= result <= y`.\n\n**Contract preservation**\n- Return the biggest even integer in `[x, y]`, or `-1` if none exists.\n- Do not change the function name or parameter order.\n- Keep complexity `O(1)` time and `O(1)` space.",
+      "output_sha256": "a0213a6ec2eb02d116ee3f2ccd47674f28309242e3bb3220ca1d3e2043e1058a",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef choose_num(x, y):\n    \"\"\"This function takes two positive numbers x and y and returns the\n    biggest even integer number that is in the range [x, y] inclusive. If \n    there's no such number, then the function should return -1.\n\n    For example:\n    choose_num(12, 15) = 14\n    choose_num(13, 12) = -1\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "Implementation Checklist\n\n**Function signature**\n```python\ndef choose_num(x, y):\n```\n\n**Algorithm steps**\n1. If `x > y`, return `-1`.\n2. Compute `candidate = math.floor(y)`.\n3. If `candidate` is odd, decrement it by `1` to get the largest even integer not exceeding `y`.\n4. If `candidate >= x`, return `candidate`.\n5. Otherwise, return `-1`.\n\n**Required import**\n- Add `import math` at module level, or use an equivalent floor operation.\n\n**Boundary conditions**\n- `x > y`: return `-1`.\n- No even integer in `[x, y]`: return `-1`.\n- Exactly one even integer in range: return it.\n- `y` is an odd integer: decrement to previous even integer.\n- `y` is non-integer: floor it, then adjust if odd.\n- Candidate even integer is below `x`: return `-1`.\n- Preserve inclusive range behavior: result must satisfy `x <= result <= y`.\n\n**Contract preservation**\n- Return the biggest even integer in `[x, y]`, or `-1` if none exists.\n- Do not change the function name or parameter order.\n- Keep complexity `O(1)` time and `O(1)` space."
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.416117,
+      "prompt_tokens": 569,
+      "completion_tokens": 392,
+      "delivered_output": "import math\n\ndef choose_num(x, y):\n    \"\"\"This function takes two positive numbers x and y and returns the\n    biggest even integer number that is in the range [x, y] inclusive. If \n    there's no such number, then the function should return -1.\n\n    For example:\n    choose_num(12, 15) = 14\n    choose_num(13, 12) = -1\n    \"\"\"\n    if x > y:\n        return -1\n\n    candidate = math.floor(y)\n\n    if candidate % 2 != 0:\n        candidate -= 1\n\n    if candidate >= x:\n        return candidate\n\n    return -1",
+      "output_sha256": "037ed18fa81f0870dce544ee716dcab279c809561f0fcd1677037a52d0fde447",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-5ac4e96c",
+      "api_journal_key": "102:drop:coder",
+      "reported_prompt_tokens": 569,
+      "reported_completion_tokens": 392,
+      "reported_total_tokens": 961
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef choose_num(x, y):\n    \"\"\"This function takes two positive numbers x and y and returns the\n    biggest even integer number that is in the range [x, y] inclusive. If \n    there's no such number, then the function should return -1.\n\n    For example:\n    choose_num(12, 15) = 14\n    choose_num(13, 12) = -1\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "import math\n\ndef choose_num(x, y):\n    \"\"\"This function takes two positive numbers x and y and returns the\n    biggest even integer number that is in the range [x, y] inclusive. If \n    there's no such number, then the function should return -1.\n\n    For example:\n    choose_num(12, 15) = 14\n    choose_num(13, 12) = -1\n    \"\"\"\n    if x > y:\n        return -1\n\n    candidate = math.floor(y)\n\n    if candidate % 2 != 0:\n        candidate -= 1\n\n    if candidate >= x:\n        return candidate\n\n    return -1"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 3.398771,
+      "prompt_tokens": 434,
+      "completion_tokens": 908,
+      "delivered_output": "import math\n\ndef choose_num(x, y):\n    \"\"\"This function takes two positive numbers x and y and returns the\n    biggest even integer number that is in the range [x, y] inclusive. If \n    there's no such number, then the function should return -1.\n\n    For example:\n    choose_num(12, 15) = 14\n    choose_num(13, 12) = -1\n    \"\"\"\n    if x > y:\n        return -1\n\n    candidate = math.floor(y)\n\n    if candidate % 2 != 0:\n        candidate -= 1\n\n    if candidate >= x:\n        return candidate\n\n    return -1",
+      "output_sha256": "037ed18fa81f0870dce544ee716dcab279c809561f0fcd1677037a52d0fde447",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-9171075c",
+      "api_journal_key": "102:drop:test_engineer",
+      "reported_prompt_tokens": 434,
+      "reported_completion_tokens": 908,
+      "reported_total_tokens": 1342
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1003,
+    "completion_tokens": 1300,
+    "model_seconds": 4.814888,
+    "tracking_overhead_seconds": 0.000176,
+    "recovery_wall_seconds": 4.994
+  }
+}

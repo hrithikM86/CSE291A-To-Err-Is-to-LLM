@@ -1,0 +1,180 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "retract",
+  "dry_run": false,
+  "task_id": "HumanEval/65",
+  "source_trace": "runs/ucsd-deepseek-midterm-8192/task-065/injection/task-065/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef circular_shift(x, shift):\n    \"\"\"Circular shift the digits of the integer x, shift the digits right by shift\n    and return the result as a string.\n    If shift > number of digits, return digits reversed.\n    >>> circular_shift(12, 1)\n    \"21\"\n    >>> circular_shift(12, 2)\n    \"12\"\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "Requirements:\n- Inputs: integer `x`; integer `shift`.\n- Output: a string of the decimal digits of `x` after a circular right shift by `shift` positions.\n- Behavior: Treat the digits of `x` as a sequence. For `0 <= shift <= number of digits`, rotate right by `shift`: move the last `shift` digits to the front, followed by the remaining digits.\n- If `shift > number of digits`, return the digit sequence reversed as a string.\n- If `shift` equals the number of digits, return the original digit sequence as a string.\n- `x = 0` has one digit; return `\"0\"` for valid shifts.\n- Preserve the function name, signature, and string return type.\n- Negative `shift` and negative `x` are not specified by the original contract; do not assume additional behavior.",
+      "output_sha256": "16cc4e2d31fc0b7272272ca4b5f292c84c6e0b9262cf288fc0d803764ce64b57",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef circular_shift(x, shift):\n    \"\"\"Circular shift the digits of the integer x, shift the digits right by shift\n    and return the result as a string.\n    If shift > number of digits, return digits reversed.\n    >>> circular_shift(12, 1)\n    \"21\"\n    >>> circular_shift(12, 2)\n    \"12\"\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "Requirements:\n- Inputs: integer `x`; integer `shift`.\n- Output: a string of the decimal digits of `x` after a circular right shift by `shift` positions.\n- Behavior: Treat the digits of `x` as a sequence. For `0 <= shift <= number of digits`, rotate right by `shift`: move the last `shift` digits to the front, followed by the remaining digits.\n- If `shift > number of digits`, return the digit sequence reversed as a string.\n- If `shift` equals the number of digits, return the original digit sequence as a string.\n- `x = 0` has one digit; return `\"0\"` for valid shifts.\n- Preserve the function name, signature, and string return type.\n- Negative `shift` and negative `x` are not specified by the original contract; do not assume additional behavior."
+      },
+      "delivered_output": "Design: Treat the decimal representation of `x` as a digit string `s` of length `n`. For the specified domain, assume `x` is nonnegative and `shift` is nonnegative; negative inputs are outside the original contract and need not be assigned behavior.\n\nAlgorithm:\n1. Convert `x` to its decimal digit string `s`; for `x = 0`, use `\"0\"`.\n2. Let `n` be the number of digits.\n3. If `shift > n`, return `s` reversed.\n4. Otherwise, for `0 <= shift <= n`, perform a circular right shift by `shift`: take the last `shift` digits, followed by the first `n - shift` digits. This formula also handles `shift = 0` and `shift = n` correctly.\n5. Return the resulting string.\n\nEdge cases:\n- `x = 0`: one digit, returns `\"0\"` for valid shifts.\n- `shift = 0`: returns the original digit string.\n- `shift = n`: returns the original digit string.\n- `shift > n`: returns the reversed digit string.\n- Single-digit `x`: any `shift > 1` returns the same digit reversed, i.e. unchanged.\n\nComplexity: `O(n)` time and `O(n)` space for the returned string, where `n` is the number of digits in `x`.",
+      "output_sha256": "7f9027f1a09cf7b0828f730670fdd0604e22faaab7291e13f8cb1c643a582f93",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef circular_shift(x, shift):\n    \"\"\"Circular shift the digits of the integer x, shift the digits right by shift\n    and return the result as a string.\n    If shift > number of digits, return digits reversed.\n    >>> circular_shift(12, 1)\n    \"21\"\n    >>> circular_shift(12, 2)\n    \"12\"\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "Design: Treat the decimal representation of `x` as a digit string `s` of length `n`. For the specified domain, assume `x` is nonnegative and `shift` is nonnegative; negative inputs are outside the original contract and need not be assigned behavior.\n\nAlgorithm:\n1. Convert `x` to its decimal digit string `s`; for `x = 0`, use `\"0\"`.\n2. Let `n` be the number of digits.\n3. If `shift > n`, return `s` reversed.\n4. Otherwise, for `0 <= shift <= n`, perform a circular right shift by `shift`: take the last `shift` digits, followed by the first `n - shift` digits. This formula also handles `shift = 0` and `shift = n` correctly.\n5. Return the resulting string.\n\nEdge cases:\n- `x = 0`: one digit, returns `\"0\"` for valid shifts.\n- `shift = 0`: returns the original digit string.\n- `shift = n`: returns the original digit string.\n- `shift > n`: returns the reversed digit string.\n- Single-digit `x`: any `shift > 1` returns the same digit reversed, i.e. unchanged.\n\nComplexity: `O(n)` time and `O(n)` space for the returned string, where `n` is the number of digits in `x`."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "Implementation checklist for `circular_shift`:\n\n- **Signature:** `def circular_shift(x, shift):` returning a `str`.\n- **Input domain:** Assume `x` and `shift` are nonnegative; do not add behavior for negatives.\n- **Steps:**\n  1. Convert `x` to decimal digit string `s = str(x)`; `x = 0` naturally gives `\"0\"`.\n  2. Set `n = len(s)`.\n  3. If `shift > n`, return `s[::-1]`.\n  4. Otherwise return `s[n - shift:] + s[:n - shift]`.\n- **Boundary conditions:**\n  - `shift = 0`: return original string.\n  - `shift = n`: return original string.\n  - `shift > n`: return reversed string.\n  - `x = 0`: return `\"0\"` for valid shifts.\n  - Single-digit `x`: any `shift > 1` returns the same digit.\n- **Contract preservation:** Return only the resulting string; do not print, mutate inputs, or add extra validation.\n- **Verify examples:**\n  - `circular_shift(12, 1) == \"21\"`\n  - `circular_shift(12, 2) == \"12\"`\n  - `circular_shift(1234, 5) == \"4321\"`\n  - `circular_shift(0, 1) == \"0\"`",
+      "output_sha256": "25cc1ff2f0e281343aacab3845779ae7d3e1477dc233dfb885ac369dafd6b859",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef circular_shift(x, shift):\n    \"\"\"Circular shift the digits of the integer x, shift the digits right by shift\n    and return the result as a string.\n    If shift > number of digits, return digits reversed.\n    >>> circular_shift(12, 1)\n    \"21\"\n    >>> circular_shift(12, 2)\n    \"12\"\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "Implementation checklist for `circular_shift`:\n\n- **Signature:** `def circular_shift(x, shift):` returning a `str`.\n- **Input domain:** Assume `x` and `shift` are nonnegative; do not add behavior for negatives.\n- **Steps:**\n  1. Convert `x` to decimal digit string `s = str(x)`; `x = 0` naturally gives `\"0\"`.\n  2. Set `n = len(s)`.\n  3. If `shift > n`, return `s[::-1]`.\n  4. Otherwise return `s[n - shift:] + s[:n - shift]`.\n- **Boundary conditions:**\n  - `shift = 0`: return original string.\n  - `shift = n`: return original string.\n  - `shift > n`: return reversed string.\n  - `x = 0`: return `\"0\"` for valid shifts.\n  - Single-digit `x`: any `shift > 1` returns the same digit.\n- **Contract preservation:** Return only the resulting string; do not print, mutate inputs, or add extra validation.\n- **Verify examples:**\n  - `circular_shift(12, 1) == \"21\"`\n  - `circular_shift(12, 2) == \"12\"`\n  - `circular_shift(1234, 5) == \"4321\"`\n  - `circular_shift(0, 1) == \"0\"`",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "project_manager",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.036494,
+      "prompt_tokens": 671,
+      "completion_tokens": 250,
+      "delivered_output": "def circular_shift(x, shift):\n    \"\"\"Circular shift the digits of the integer x, shift the digits right by shift\n    and return the result as a string.\n    If shift > number of digits, return digits reversed.\n    >>> circular_shift(12, 1)\n    \"21\"\n    >>> circular_shift(12, 2)\n    \"12\"\n    \"\"\"\n    s = str(x)\n    n = len(s)\n    if shift > n:\n        return s[::-1]\n    return s[n - shift:] + s[:n - shift]",
+      "output_sha256": "5f6be5ed5d1d4a6cabed363b1a42e5f25ca3a3018eb232fbd5b4df5a4efa1702",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-250a0ca8",
+      "api_journal_key": "65:retract:coder",
+      "reported_prompt_tokens": 671,
+      "reported_completion_tokens": 250,
+      "reported_total_tokens": 921
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef circular_shift(x, shift):\n    \"\"\"Circular shift the digits of the integer x, shift the digits right by shift\n    and return the result as a string.\n    If shift > number of digits, return digits reversed.\n    >>> circular_shift(12, 1)\n    \"21\"\n    >>> circular_shift(12, 2)\n    \"12\"\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def circular_shift(x, shift):\n    \"\"\"Circular shift the digits of the integer x, shift the digits right by shift\n    and return the result as a string.\n    If shift > number of digits, return digits reversed.\n    >>> circular_shift(12, 1)\n    \"21\"\n    >>> circular_shift(12, 2)\n    \"12\"\n    \"\"\"\n    s = str(x)\n    n = len(s)\n    if shift > n:\n        return s[::-1]\n    return s[n - shift:] + s[:n - shift]",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "test_engineer",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.746475,
+      "prompt_tokens": 496,
+      "completion_tokens": 451,
+      "delivered_output": "def circular_shift(x, shift):\n    \"\"\"Circular shift the digits of the integer x, shift the digits right by shift\n    and return the result as a string.\n    If shift > number of digits, return digits reversed.\n    >>> circular_shift(12, 1)\n    \"21\"\n    >>> circular_shift(12, 2)\n    \"12\"\n    \"\"\"\n    s = str(x)\n    n = len(s)\n    if shift > n:\n        return s[::-1]\n    return s[n - shift:] + s[:n - shift]",
+      "output_sha256": "5f6be5ed5d1d4a6cabed363b1a42e5f25ca3a3018eb232fbd5b4df5a4efa1702",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-8768e2c2",
+      "api_journal_key": "65:retract:test_engineer",
+      "reported_prompt_tokens": 496,
+      "reported_completion_tokens": 451,
+      "reported_total_tokens": 947
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1167,
+    "completion_tokens": 701,
+    "model_seconds": 2.782969,
+    "tracking_overhead_seconds": 0.000216,
+    "recovery_wall_seconds": 2.913
+  }
+}

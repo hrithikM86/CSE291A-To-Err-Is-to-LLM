@@ -1,0 +1,180 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "retract",
+  "dry_run": false,
+  "task_id": "HumanEval/59",
+  "source_trace": "runs/ucsd-deepseek-midterm/task-059/injection/task-059/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\n\ndef largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is not a prime.\n    >>> largest_prime_factor(13195)\n    29\n    >>> largest_prime_factor(2048)\n    2\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Function:** `largest_prime_factor(n: int)`\n- **Input:** An integer `n` satisfying `n > 1` and `n` is not prime.\n- **Output:** Return the largest prime factor of `n` as an integer.\n- **Required behavior:**\n  - Identify all prime factors of `n`.\n  - Return the maximum among them.\n  - Preserve the function contract and examples:\n    - `largest_prime_factor(13195)` returns `29`\n    - `largest_prime_factor(2048)` returns `2`\n- **Edge cases:**\n  - Composite numbers with repeated factors, e.g. powers of 2, must return the repeated prime factor.\n  - Inputs are assumed valid per the specification; no behavior is required for `n <= 1` or prime `n`.\n  - The result must be a prime number and must divide `n`.\n- **Constraints:** Do not change the function signature or return type.",
+      "output_sha256": "f2aa161e8b902aac66186a2fd64e9afbeebb49985b3caeb909baa3143b57dfd5",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\n\ndef largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is not a prime.\n    >>> largest_prime_factor(13195)\n    29\n    >>> largest_prime_factor(2048)\n    2\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Function:** `largest_prime_factor(n: int)`\n- **Input:** An integer `n` satisfying `n > 1` and `n` is not prime.\n- **Output:** Return the largest prime factor of `n` as an integer.\n- **Required behavior:**\n  - Identify all prime factors of `n`.\n  - Return the maximum among them.\n  - Preserve the function contract and examples:\n    - `largest_prime_factor(13195)` returns `29`\n    - `largest_prime_factor(2048)` returns `2`\n- **Edge cases:**\n  - Composite numbers with repeated factors, e.g. powers of 2, must return the repeated prime factor.\n  - Inputs are assumed valid per the specification; no behavior is required for `n <= 1` or prime `n`.\n  - The result must be a prime number and must divide `n`.\n- **Constraints:** Do not change the function signature or return type."
+      },
+      "delivered_output": "**Algorithm Design**\n\nMaintain a working value `m = n` and a variable `largest = 1`.\n\n1. Repeatedly divide `m` by `2` while divisible, updating `largest = 2`.\n2. Test odd candidates `d = 3, 5, 7, ...` while `d * d <= m`.\n   - While `m` is divisible by `d`, divide it out and set `largest = d`.\n3. After the loop, if `m > 1`, then `m` is prime and is the remaining largest factor; set `largest = m`.\n4. Return `largest`.\n\n**Correctness**\n\nEach division removes all occurrences of a prime factor. Once no candidate up to `sqrt(m)` divides `m`, the remaining `m` must be prime. Since factors are processed in increasing order, the last recorded factor is the largest prime factor.\n\n**Edge Cases**\n\n- Powers of two, such as `2048`, return `2`.\n- Repeated prime factors are fully removed.\n- Composite inputs such as prime squares are handled by the `d * d <= m` condition.\n- Invalid inputs (`n <= 1` or prime `n`) require no special behavior per the specification.\n\n**Complexity**\n\nWorst-case time: `O(sqrt(n))`.  \nExtra space: `O(1)`.",
+      "output_sha256": "704755cf446a3c19c76a0fc76702296605499c7df8f392909b634067a4e7dd2f",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\n\ndef largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is not a prime.\n    >>> largest_prime_factor(13195)\n    29\n    >>> largest_prime_factor(2048)\n    2\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm Design**\n\nMaintain a working value `m = n` and a variable `largest = 1`.\n\n1. Repeatedly divide `m` by `2` while divisible, updating `largest = 2`.\n2. Test odd candidates `d = 3, 5, 7, ...` while `d * d <= m`.\n   - While `m` is divisible by `d`, divide it out and set `largest = d`.\n3. After the loop, if `m > 1`, then `m` is prime and is the remaining largest factor; set `largest = m`.\n4. Return `largest`.\n\n**Correctness**\n\nEach division removes all occurrences of a prime factor. Once no candidate up to `sqrt(m)` divides `m`, the remaining `m` must be prime. Since factors are processed in increasing order, the last recorded factor is the largest prime factor.\n\n**Edge Cases**\n\n- Powers of two, such as `2048`, return `2`.\n- Repeated prime factors are fully removed.\n- Composite inputs such as prime squares are handled by the `d * d <= m` condition.\n- Invalid inputs (`n <= 1` or prime `n`) require no special behavior per the specification.\n\n**Complexity**\n\nWorst-case time: `O(sqrt(n))`.  \nExtra space: `O(1)`."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Signature:** `def largest_prime_factor(n: int):`\n- **Contract:** Return the largest prime factor of `n`. Assume `n > 1` and `n` is not prime. Do not add validation or change behavior for invalid/prime inputs.\n- **Initialize:** `m = n`, `largest = 1`.\n- **Handle factor 2:** While `m % 2 == 0`, set `m //= 2` and `largest = 2`.\n- **Test odd factors:** Set `d = 3`. While `d * d <= m`:\n  - While `m % d == 0`, set `m //= d` and `largest = d`.\n  - Increment `d` by `2`.\n- **Handle remaining prime:** After the loop, if `m > 1`, set `largest = m`.\n- **Return:** `largest`.\n- **Boundary conditions:**\n  - Powers of two, e.g. `2048`, must return `2`.\n  - Repeated prime factors must be fully divided out.\n  - Prime squares must be handled by the `d * d <= m` loop condition.\n  - A remaining prime factor after division must be returned.\n- **Verify examples:** `largest_prime_factor(13195) == 29`; `largest_prime_factor(2048) == 2`.\n- **Complexity target:** `O(sqrt(n))` time, `O(1)` extra space.",
+      "output_sha256": "fb17650db9a38e1707cbf84e9d7240b3229bbc15292a7c7ba910a18a4ad29da3",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\n\ndef largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is not a prime.\n    >>> largest_prime_factor(13195)\n    29\n    >>> largest_prime_factor(2048)\n    2\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Signature:** `def largest_prime_factor(n: int):`\n- **Contract:** Return the largest prime factor of `n`. Assume `n > 1` and `n` is not prime. Do not add validation or change behavior for invalid/prime inputs.\n- **Initialize:** `m = n`, `largest = 1`.\n- **Handle factor 2:** While `m % 2 == 0`, set `m //= 2` and `largest = 2`.\n- **Test odd factors:** Set `d = 3`. While `d * d <= m`:\n  - While `m % d == 0`, set `m //= d` and `largest = d`.\n  - Increment `d` by `2`.\n- **Handle remaining prime:** After the loop, if `m > 1`, set `largest = m`.\n- **Return:** `largest`.\n- **Boundary conditions:**\n  - Powers of two, e.g. `2048`, must return `2`.\n  - Repeated prime factors must be fully divided out.\n  - Prime squares must be handled by the `d * d <= m` loop condition.\n  - A remaining prime factor after division must be returned.\n- **Verify examples:** `largest_prime_factor(13195) == 29`; `largest_prime_factor(2048) == 2`.\n- **Complexity target:** `O(sqrt(n))` time, `O(1)` extra space.",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "project_manager",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.294308,
+      "prompt_tokens": 646,
+      "completion_tokens": 393,
+      "delivered_output": "def largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is not a prime.\n    >>> largest_prime_factor(13195)\n    29\n    >>> largest_prime_factor(2048)\n    2\n    \"\"\"\n    m = n\n    largest = 1\n\n    while m % 2 == 0:\n        m //= 2\n        largest = 2\n\n    d = 3\n    while d * d <= m:\n        while m % d == 0:\n            m //= d\n            largest = d\n        d += 2\n\n    if m > 1:\n        largest = m\n\n    return largest",
+      "output_sha256": "f0f2e14f05575e978a0575ca828ac52fd93b9fb539b217f9c7adfaa7071e8276",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-2774a34e",
+      "api_journal_key": "59:retract:coder",
+      "reported_prompt_tokens": 646,
+      "reported_completion_tokens": 393,
+      "reported_total_tokens": 1039
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\n\ndef largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is not a prime.\n    >>> largest_prime_factor(13195)\n    29\n    >>> largest_prime_factor(2048)\n    2\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is not a prime.\n    >>> largest_prime_factor(13195)\n    29\n    >>> largest_prime_factor(2048)\n    2\n    \"\"\"\n    m = n\n    largest = 1\n\n    while m % 2 == 0:\n        m //= 2\n        largest = 2\n\n    d = 3\n    while d * d <= m:\n        while m % d == 0:\n            m //= d\n            largest = d\n        d += 2\n\n    if m > 1:\n        largest = m\n\n    return largest",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "test_engineer",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 2.15041,
+      "prompt_tokens": 494,
+      "completion_tokens": 708,
+      "delivered_output": "def largest_prime_factor(n: int):\n    \"\"\"Return the largest prime factor of n. Assume n > 1 and is not a prime.\n    >>> largest_prime_factor(13195)\n    29\n    >>> largest_prime_factor(2048)\n    2\n    \"\"\"\n    m = n\n    largest = 1\n\n    while m % 2 == 0:\n        m //= 2\n        largest = 2\n\n    d = 3\n    while d * d <= m:\n        while m % d == 0:\n            m //= d\n            largest = d\n        d += 2\n\n    if m > 1:\n        largest = m\n\n    return largest",
+      "output_sha256": "f0f2e14f05575e978a0575ca828ac52fd93b9fb539b217f9c7adfaa7071e8276",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-a4a3950a",
+      "api_journal_key": "59:retract:test_engineer",
+      "reported_prompt_tokens": 494,
+      "reported_completion_tokens": 708,
+      "reported_total_tokens": 1202
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1140,
+    "completion_tokens": 1101,
+    "model_seconds": 3.444718,
+    "tracking_overhead_seconds": 0.000211,
+    "recovery_wall_seconds": 3.624
+  }
+}
