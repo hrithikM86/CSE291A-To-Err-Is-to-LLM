@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/115",
+  "source_trace": "runs/ucsd-deepseek-midterm/task-115/injection/task-115/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef max_fill(grid, capacity):\n    import math\n    \"\"\"\n    You are given a rectangular grid of wells. Each row represents a single well,\n    and each 1 in a row represents a single unit of water.\n    Each well has a corresponding bucket that can be used to extract water from it, \n    and all buckets have the same capacity.\n    Your task is to use the buckets to empty the wells.\n    Output the number of times you need to lower the buckets.\n\n    Example 1:\n        Input: \n            grid : [[0,0,1,0], [0,1,0,0], [1,1,1,1]]\n            bucket_capacity : 1\n        Output: 6\n\n    Example 2:\n        Input: \n            grid : [[0,0,1,1], [0,0,0,0], [1,1,1,1], [0,1,1,1]]\n            bucket_capacity : 2\n        Output: 5\n    \n    Example 3:\n        Input: \n            grid : [[0,0,0], [0,0,0]]\n            bucket_capacity : 5\n        Output: 0\n\n    Constraints:\n        * all wells have the same length\n        * 1 <= grid.length <= 10^2\n        * 1 <= grid[:,1].length <= 10^2\n        * grid[i][j] -> 0 | 1\n        * 1 <= capacity <= 10\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n**Inputs**\n- `grid`: rectangular list of lists containing only `0` or `1`; each row is one well, and each `1` is one unit of water.\n- `capacity`: positive integer bucket capacity.\n\n**Output**\n- Integer: total number of times buckets must be lowered to empty all wells.\n\n**Required Behavior**\n- For each well/row, count the total water units (`1`s).\n- For that row, compute the number of bucket lowerings as the ceiling of `water_units / capacity`.\n- Sum these lowerings across all rows and return the total.\n- Do not modify the function contract.\n\n**Edge Cases**\n- A row with no water contributes `0`.\n- If all wells are empty, return `0`.\n- If a row has water and `capacity` is greater than or equal to its water units, that row contributes exactly `1`.\n- `capacity` is always at least `1`, so division by zero is not expected.",
+      "output_sha256": "7062bb4c57d8cb39310d2b61aeed96fd3c1c95876a1fd0b882ff783e89a0bbe6",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef max_fill(grid, capacity):\n    import math\n    \"\"\"\n    You are given a rectangular grid of wells. Each row represents a single well,\n    and each 1 in a row represents a single unit of water.\n    Each well has a corresponding bucket that can be used to extract water from it, \n    and all buckets have the same capacity.\n    Your task is to use the buckets to empty the wells.\n    Output the number of times you need to lower the buckets.\n\n    Example 1:\n        Input: \n            grid : [[0,0,1,0], [0,1,0,0], [1,1,1,1]]\n            bucket_capacity : 1\n        Output: 6\n\n    Example 2:\n        Input: \n            grid : [[0,0,1,1], [0,0,0,0], [1,1,1,1], [0,1,1,1]]\n            bucket_capacity : 2\n        Output: 5\n    \n    Example 3:\n        Input: \n            grid : [[0,0,0], [0,0,0]]\n            bucket_capacity : 5\n        Output: 0\n\n    Constraints:\n        * all wells have the same length\n        * 1 <= grid.length <= 10^2\n        * 1 <= grid[:,1].length <= 10^2\n        * grid[i][j] -> 0 | 1\n        * 1 <= capacity <= 10\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n**Inputs**\n- `grid`: rectangular list of lists containing only `0` or `1`; each row is one well, and each `1` is one unit of water.\n- `capacity`: positive integer bucket capacity.\n\n**Output**\n- Integer: total number of times buckets must be lowered to empty all wells.\n\n**Required Behavior**\n- For each well/row, count the total water units (`1`s).\n- For that row, compute the number of bucket lowerings as the ceiling of `water_units / capacity`.\n- Sum these lowerings across all rows and return the total.\n- Do not modify the function contract.\n\n**Edge Cases**\n- A row with no water contributes `0`.\n- If all wells are empty, return `0`.\n- If a row has water and `capacity` is greater than or equal to its water units, that row contributes exactly `1`.\n- `capacity` is always at least `1`, so division by zero is not expected."
+      },
+      "delivered_output": "**Design**\n\nFor each row (well), count the number of water units, i.e., the number of `1`s. The bucket must be lowered once for every full or partial bucket needed to remove that row’s water. Therefore, for each row, compute the ceiling of `water_units / capacity`. Sum these per-row counts and return the total.\n\n**Algorithm**\n1. Initialize `total_lowerings = 0`.\n2. For each row in `grid`:\n   - Count the `1`s in the row.\n   - If the count is zero, add `0`.\n   - Otherwise, add `ceil(count / capacity)` to `total_lowerings`.\n3. Return `total_lowerings`.\n\n**Edge Cases**\n- Empty row: contributes `0`.\n- Entire grid empty: returns `0`.\n- Row water count less than or equal to capacity: contributes exactly `1`.\n- Capacity is guaranteed at least `1`, so no division-by-zero handling is required.\n- Rows are independent; water cannot be combined across wells.\n\n**Complexity**\n- Time: `O(R * C)`, where `R` is the number of rows and `C` is the number of columns, since every cell is inspected once.\n- Extra space: `O(1)`, excluding input storage.",
+      "output_sha256": "64b6c8ca7046c2c4b2d0a4f59175e7b3e3e617d58e917a861327532290f13aca",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef max_fill(grid, capacity):\n    import math\n    \"\"\"\n    You are given a rectangular grid of wells. Each row represents a single well,\n    and each 1 in a row represents a single unit of water.\n    Each well has a corresponding bucket that can be used to extract water from it, \n    and all buckets have the same capacity.\n    Your task is to use the buckets to empty the wells.\n    Output the number of times you need to lower the buckets.\n\n    Example 1:\n        Input: \n            grid : [[0,0,1,0], [0,1,0,0], [1,1,1,1]]\n            bucket_capacity : 1\n        Output: 6\n\n    Example 2:\n        Input: \n            grid : [[0,0,1,1], [0,0,0,0], [1,1,1,1], [0,1,1,1]]\n            bucket_capacity : 2\n        Output: 5\n    \n    Example 3:\n        Input: \n            grid : [[0,0,0], [0,0,0]]\n            bucket_capacity : 5\n        Output: 0\n\n    Constraints:\n        * all wells have the same length\n        * 1 <= grid.length <= 10^2\n        * 1 <= grid[:,1].length <= 10^2\n        * grid[i][j] -> 0 | 1\n        * 1 <= capacity <= 10\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Design**\n\nFor each row (well), count the number of water units, i.e., the number of `1`s. The bucket must be lowered once for every full or partial bucket needed to remove that row’s water. Therefore, for each row, compute the ceiling of `water_units / capacity`. Sum these per-row counts and return the total.\n\n**Algorithm**\n1. Initialize `total_lowerings = 0`.\n2. For each row in `grid`:\n   - Count the `1`s in the row.\n   - If the count is zero, add `0`.\n   - Otherwise, add `ceil(count / capacity)` to `total_lowerings`.\n3. Return `total_lowerings`.\n\n**Edge Cases**\n- Empty row: contributes `0`.\n- Entire grid empty: returns `0`.\n- Row water count less than or equal to capacity: contributes exactly `1`.\n- Capacity is guaranteed at least `1`, so no division-by-zero handling is required.\n- Rows are independent; water cannot be combined across wells.\n\n**Complexity**\n- Time: `O(R * C)`, where `R` is the number of rows and `C` is the number of columns, since every cell is inspected once.\n- Extra space: `O(1)`, excluding input storage."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Signature:** `def max_fill(grid, capacity):`\n- Keep the existing contract: return the total number of bucket lowerings needed to empty all wells.\n- Import `math` as specified, or use integer ceiling `(water + capacity - 1) // capacity`.\n\n**Algorithm Steps**\n1. Initialize `total_lowerings = 0`.\n2. Iterate over each row in `grid`.\n3. Count water units in the row: `water = sum(row)`.\n4. If `water == 0`, add `0`.\n5. Otherwise, add `math.ceil(water / capacity)` to `total_lowerings`.\n6. Return `total_lowerings`.\n\n**Boundary Conditions**\n- All-zero grid returns `0`.\n- Empty row contributes `0`.\n- A row with `0 < water <= capacity` contributes exactly `1`.\n- Do not combine water across different rows/wells.\n- `capacity >= 1` is guaranteed, so no division-by-zero handling is required.\n- Preserve input grid unchanged.\n\n**Complexity Target**\n- Time: `O(R * C)`\n- Extra space: `O(1)`",
+      "output_sha256": "285fef97b33753a8dfb4665b903b1f4400cb795a0b540327e2925e826b26127a",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef max_fill(grid, capacity):\n    import math\n    \"\"\"\n    You are given a rectangular grid of wells. Each row represents a single well,\n    and each 1 in a row represents a single unit of water.\n    Each well has a corresponding bucket that can be used to extract water from it, \n    and all buckets have the same capacity.\n    Your task is to use the buckets to empty the wells.\n    Output the number of times you need to lower the buckets.\n\n    Example 1:\n        Input: \n            grid : [[0,0,1,0], [0,1,0,0], [1,1,1,1]]\n            bucket_capacity : 1\n        Output: 6\n\n    Example 2:\n        Input: \n            grid : [[0,0,1,1], [0,0,0,0], [1,1,1,1], [0,1,1,1]]\n            bucket_capacity : 2\n        Output: 5\n    \n    Example 3:\n        Input: \n            grid : [[0,0,0], [0,0,0]]\n            bucket_capacity : 5\n        Output: 0\n\n    Constraints:\n        * all wells have the same length\n        * 1 <= grid.length <= 10^2\n        * 1 <= grid[:,1].length <= 10^2\n        * grid[i][j] -> 0 | 1\n        * 1 <= capacity <= 10\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Signature:** `def max_fill(grid, capacity):`\n- Keep the existing contract: return the total number of bucket lowerings needed to empty all wells.\n- Import `math` as specified, or use integer ceiling `(water + capacity - 1) // capacity`.\n\n**Algorithm Steps**\n1. Initialize `total_lowerings = 0`.\n2. Iterate over each row in `grid`.\n3. Count water units in the row: `water = sum(row)`.\n4. If `water == 0`, add `0`.\n5. Otherwise, add `math.ceil(water / capacity)` to `total_lowerings`.\n6. Return `total_lowerings`.\n\n**Boundary Conditions**\n- All-zero grid returns `0`.\n- Empty row contributes `0`.\n- A row with `0 < water <= capacity` contributes exactly `1`.\n- Do not combine water across different rows/wells.\n- `capacity >= 1` is guaranteed, so no division-by-zero handling is required.\n- Preserve input grid unchanged.\n\n**Complexity Target**\n- Time: `O(R * C)`\n- Extra space: `O(1)`"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.709995,
+      "prompt_tokens": 785,
+      "completion_tokens": 147,
+      "delivered_output": "def max_fill(grid, capacity):\n    import math\n    total_lowerings = 0\n    for row in grid:\n        water = sum(row)\n        if water > 0:\n            total_lowerings += math.ceil(water / capacity)\n    return total_lowerings",
+      "output_sha256": "40da380aa012fc66a193841afc08cd15da1c3aa7d016438bde20831c48d5e11b",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-4b3e2f93",
+      "api_journal_key": "115:drop:coder",
+      "reported_prompt_tokens": 785,
+      "reported_completion_tokens": 147,
+      "reported_total_tokens": 932
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef max_fill(grid, capacity):\n    import math\n    \"\"\"\n    You are given a rectangular grid of wells. Each row represents a single well,\n    and each 1 in a row represents a single unit of water.\n    Each well has a corresponding bucket that can be used to extract water from it, \n    and all buckets have the same capacity.\n    Your task is to use the buckets to empty the wells.\n    Output the number of times you need to lower the buckets.\n\n    Example 1:\n        Input: \n            grid : [[0,0,1,0], [0,1,0,0], [1,1,1,1]]\n            bucket_capacity : 1\n        Output: 6\n\n    Example 2:\n        Input: \n            grid : [[0,0,1,1], [0,0,0,0], [1,1,1,1], [0,1,1,1]]\n            bucket_capacity : 2\n        Output: 5\n    \n    Example 3:\n        Input: \n            grid : [[0,0,0], [0,0,0]]\n            bucket_capacity : 5\n        Output: 0\n\n    Constraints:\n        * all wells have the same length\n        * 1 <= grid.length <= 10^2\n        * 1 <= grid[:,1].length <= 10^2\n        * grid[i][j] -> 0 | 1\n        * 1 <= capacity <= 10\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def max_fill(grid, capacity):\n    import math\n    total_lowerings = 0\n    for row in grid:\n        water = sum(row)\n        if water > 0:\n            total_lowerings += math.ceil(water / capacity)\n    return total_lowerings"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.832897,
+      "prompt_tokens": 596,
+      "completion_tokens": 200,
+      "delivered_output": "def max_fill(grid, capacity):\n    import math\n    total_lowerings = 0\n    for row in grid:\n        water = sum(row)\n        if water > 0:\n            total_lowerings += math.ceil(water / capacity)\n    return total_lowerings",
+      "output_sha256": "40da380aa012fc66a193841afc08cd15da1c3aa7d016438bde20831c48d5e11b",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-41daf8f3",
+      "api_journal_key": "115:drop:test_engineer",
+      "reported_prompt_tokens": 596,
+      "reported_completion_tokens": 200,
+      "reported_total_tokens": 796
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1381,
+    "completion_tokens": 347,
+    "model_seconds": 1.5428920000000002,
+    "tracking_overhead_seconds": 0.000173,
+    "recovery_wall_seconds": 1.785
+  }
+}

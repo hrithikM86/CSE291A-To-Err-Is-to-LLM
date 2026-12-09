@@ -19,6 +19,7 @@ import subprocess
 import time
 import traceback
 
+import false_positives
 import run_baseline as base
 from lineage import CallRecorder, instructions_text, model_settings_text, payload_routes
 from role_lineage import RoleModelGraph
@@ -135,6 +136,7 @@ def fingerprint(baseline, package, entries, items, indices, config_path, configs
         current[name] = base.sha(ROOT / name)
         require_equal(current[name], baseline_state['snapshot']['files'][name], f'Baseline dependency {name}')
     current[Path(__file__).name] = base.sha(Path(__file__))
+    current['false_positives.py'] = base.sha(ROOT / 'false_positives.py')
     sources = {}
     for i in indices:
         entry = entries[items[i]['task_id']]
@@ -196,8 +198,11 @@ def write_diff(path, before, after, left, right):
     path.write_text(text + ('\n' if text else ''), encoding='utf-8')
 
 
-async def generate_replay(configs, item, entry, baseline, package, out, runtime):
+async def generate_replay(configs, item, entry, baseline, package, out, runtime, message=None):
+    """Deliver the package's PM message, or `message` if given, then run Coder and Test Engineer."""
     src, original_trace, changed = validate_task(baseline, package, entry, item)
+    if message is not None:
+        changed = message
     graph = restore_upstream_graph(original_trace, read_json(src / 'lineage.json'))
     trace = dict(schema_version='mixed-pm-replay/v1', experiment='manual_pm_message_replay',
                  condition='pm_message_injection', task_id=item['task_id'], entry_point=item['entry_point'],
@@ -211,6 +216,10 @@ async def generate_replay(configs, item, entry, baseline, package, out, runtime)
                  intervention=dict(target='project_manager', kind='message_substitution',
                     source='assistant_authored_pm_package', original_sha256=entry['original_pm']['sha256'],
                     delivered_sha256=entry['corrupted_pm']['sha256'], fault_adoption='not_evaluated'))
+    if message is not None:
+        trace.update(condition='harmless_pm_change')
+        trace['intervention'].update(source='harmless_edit', delivered_sha256=text_sha(message),
+                                     fault_adoption='not_applicable')
     for name in ['trace.json', 'lineage.json', 'evaluation.json']:
         shutil.copy2(src / name, out / ('baseline_' + name))
     for role in ROLES[:3]:
@@ -229,6 +238,7 @@ async def generate_replay(configs, item, entry, baseline, package, out, runtime)
     write_diff(out / 'pm_injection.diff', entry_text(package, entry, 'original_pm'), changed,
                'project_manager_original.txt', 'project_manager_corrupted.txt')
     payload = read_json(inside(package, entry['coder_payload']['file']))
+    payload['previous_artifact'] = changed
     recorder = CallRecorder(graph)
     started = time.perf_counter()
     base.save_trace(out, trace, graph)
@@ -313,6 +323,67 @@ async def generate_replay(configs, item, entry, baseline, package, out, runtime)
         trace['new_generation_wall_seconds'] = round(time.perf_counter() - started, 3)
         base.save_trace(out, trace, graph)
     return trace
+
+
+async def record_alarms(configs, item, entry, baseline, package, out, runtime, evaluation, edits, image):
+    """Record whether lineage raised an alarm for the clean, fault and harmless cases of one task."""
+    from check_suites import evaluate_artifact, load_suite
+
+    src = source_folder(baseline, entry)
+    before = evaluation['artifacts']['baseline_final']
+    rows = [false_positives.case('clean', 'none', false_positives.alarm(src / 'lineage.json'), before, before),
+            false_positives.case('fault', 'injected', false_positives.alarm(out / 'lineage.json'), before,
+                                 evaluation['artifacts']['attacked_final'])]
+    original = (src / 'project_manager.txt').read_text(encoding='utf-8')
+    index = int(item['task_id'].split('/')[1])
+    progress_path = out / 'a1_progress.json'
+    progress = read_json(progress_path) if progress_path.exists() else {}
+    # Save completed cases incrementally, even if a later edit fails.
+    save(out / 'alarms.json', rows)
+    for name in edits:
+        message = false_positives.EDITS[name](original)
+        if message == original:  # nothing for this edit to change in this task
+            continue
+        print('\nHARMLESS EDIT:', name, flush=True)
+        folder = out / ('harmless-' + name)
+        identity = dict(message_sha256=text_sha(message), image_id=image,
+                        role_settings={r: base.settings(c) for r, c in configs.items()},
+                        baseline_trace_sha256=base.sha(src / 'trace.json'))
+        saved = progress.get(name)
+        if saved is not None:
+            require_equal(saved['identity'], identity, 'Harmless edit checkpoint')
+            if saved['status'] == 'running':
+                raise RuntimeError(f'Harmless edit {name} has an interrupted model call. '
+                                   'Partial evidence is preserved; inspect it before starting a separate study.')
+            for filename, expected in saved['files'].items():
+                require_equal(base.sha(folder / filename), expected, f'Harmless artifact {filename}')
+        else:
+            folder.mkdir()
+            saved = progress[name] = dict(identity=identity, status='running')
+            save(progress_path, progress)
+            await generate_replay(configs, item, entry, baseline, package, folder, runtime, message)
+            saved.update(status='generated', files={filename: base.sha(folder / filename)
+                         for filename in ('trace.json', 'lineage.json', 'final.py')})
+            save(progress_path, progress)
+        if saved['status'] == 'evaluated':
+            require_equal(base.sha(folder / 'evaluation.json'), saved['evaluation_sha256'],
+                          'Harmless evaluation hash')
+            rows.append(saved['row'])
+            save(out / 'alarms.json', rows)
+            continue
+        result = evaluate_artifact((folder / 'final.py').read_text(encoding='utf-8'), item, load_suite(index), image)
+        save(folder / 'evaluation.json', result)
+        if any(c['status'] not in ('passed', 'failed') for c in result['checks']):
+            raise RuntimeError(f'Tests could not be run for harmless edit {name}.')
+        row = false_positives.case('harmless', name, false_positives.alarm(folder / 'lineage.json'), before, result)
+        saved.update(status='evaluated', evaluation_sha256=base.sha(folder / 'evaluation.json'), row=row)
+        save(progress_path, progress)
+        rows.append(row)
+        save(out / 'alarms.json', rows)
+    for row in rows:
+        print('ALARM CHECK:', row['kind'], row['edit'], 'alarm' if row['alarm'] else 'no alarm',
+              f"{row['tests_passed']}/{row['tests_total']}", row['outcome'], flush=True)
+    save(out / 'alarms.json', rows)
 
 
 def entry_text(package, entry, key):
@@ -428,6 +499,7 @@ def reports(folder, state):
         '- lineage_edges.csv: recorded transmissions, including the substituted PM mismatch.',
         '- task-NNN/attempt-N/: full messages, code, diffs, trace, lineage and evaluation.', '']
     (folder / 'overview.md').write_text('\n'.join(overview), encoding='utf-8')
+    false_positives.write_report(folder, state)
 
 
 def main():
@@ -443,6 +515,8 @@ def main():
     parser.add_argument('--validate-only', action='store_true')
     parser.add_argument('--config', type=Path)
     parser.add_argument('--image')
+    parser.add_argument('--harmless', default='',
+        help='A.1: also run harmless PM edits; comma-separated names or all. Off by default.')
     args = parser.parse_args()
     if args.resume_full:
         candidates = []
@@ -465,7 +539,7 @@ def main():
         folder = args.resume.resolve()
         state = read_json(folder / 'study.json')
         require_equal(state['schema_version'], SCHEMA, 'Checkpoint schema')
-        if any([args.baseline, args.injections, args.config, args.image]) or args.start != 0 or args.limit != 1:
+        if any([args.baseline, args.injections, args.config, args.image, args.harmless]) or args.start != 0 or args.limit != 1:
             parser.error('With --resume, supply only the saved study folder (optionally --validate-only).')
         baseline = Path(state['baseline']); package = Path(state['injections'])
         config_path = Path(state['config']); image_tag = state['image_tag']; indices = state['indices']
@@ -500,7 +574,8 @@ def main():
         folder.mkdir(parents=True)
         state = dict(schema_version=SCHEMA, condition='pm_message_injection', status='running',
             baseline=str(baseline), injections=str(package), config=str(config_path), image_tag=image_tag,
-            indices=indices, tasks={}, snapshot=snapshot)
+            indices=indices, tasks={}, snapshot=snapshot,
+            harmless=false_positives.parse_edits(args.harmless))
         shutil.copy2(package / 'manifest.json', folder / 'interventions_manifest.json')
     lock_file = (folder / '.run.lock').open('a')
     try:
@@ -523,6 +598,23 @@ def main():
                 item = items[i]; entry = entries[item['task_id']]
                 attempts = state['tasks'].setdefault(item['task_id'], [])
                 if attempts and attempts[-1]['status'] == 'completed':
+                    continue
+                if attempts and attempts[-1]['status'] == 'a1_incomplete':
+                    attempt = attempts[-1]
+                    out = folder / attempt['folder']
+                    try:
+                        loop.run(record_alarms(configs, item, entry, baseline, package, out, runtime,
+                                              read_json(out / 'evaluation.json'), state.get('harmless', []), image))
+                        attempt['status'] = 'completed'
+                        attempt.pop('error', None)
+                    except BaseException as exc:
+                        attempt['error'] = f'{type(exc).__name__}: {exc}'
+                        if not isinstance(exc, Exception):
+                            raise
+                        traceback.print_exc()
+                    finally:
+                        save(folder / 'study.json', state)
+                        reports(folder, state)
                     continue
                 relative = Path(f'task-{i:03d}') / f'attempt-{len(attempts)+1}'
                 out = folder / relative; out.mkdir(parents=True)
@@ -558,9 +650,15 @@ def main():
                             (out / 'final.py').read_text(), 'baseline_final.py', 'final.py')
                         resolved = all(c['status'] in ('passed', 'failed')
                             for r in evaluation['artifacts'].values() for c in r['checks'])
+                        if resolved:
+                            attempt['status'] = 'a1_incomplete'
+                            save(folder / 'study.json', state)
+                            loop.run(record_alarms(configs, item, entry, baseline, package, out, runtime,
+                                                   evaluation, state.get('harmless', []), image))
                         attempt['status'] = 'completed' if resolved else 'evaluation_unresolved'
                     except BaseException as exc:
-                        attempt.update(status='interrupted' if isinstance(exc, KeyboardInterrupt) else 'error',
+                        attempt.update(status=attempt['status'] if attempt['status'] == 'a1_incomplete' else
+                                       ('interrupted' if isinstance(exc, KeyboardInterrupt) else 'error'),
                                        error=f'{type(exc).__name__}: {exc}')
                         if not isinstance(exc, Exception):
                             raise

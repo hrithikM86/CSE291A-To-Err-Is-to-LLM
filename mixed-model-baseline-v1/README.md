@@ -16,6 +16,8 @@ Open [final_project_comparison.html](runs/final_project_comparison.html) locally
 
 The report contains per-task test outcomes, code comparisons, lineage evidence, token usage, and runtime measurements.
 
+The separate [DeepSeek combined report](runs/ucsd-deepseek-midterm-8192/combined-report/report.html) covers the hosted midterm workflow. It preserves partial task evidence; the [DeepSeek results below](#deepseek-hosted-midterm-evaluation) use the same 147 fully evaluated tasks in all six conditions. Download/open either HTML locally or use VS Code Live Preview.
+
 ## Studies included in the report
 
 | Condition | Saved study |
@@ -28,6 +30,19 @@ The report contains per-task test outcomes, code comparisons, lineage evidence, 
 | Recovery: remove history + notice | [`recovery_m5_r1-r3both_20261103T131811856893Z`](runs/recovery_m5_r1-r3both_20261103T131811856893Z/) |
 
 Each study covers 164 HumanEval tasks. Recovery console logs are stored in [`runs/recovery_m5_logs/`](runs/recovery_m5_logs/).
+
+### Hosted DeepSeek evidence
+
+| Location | Evidence |
+| --- | --- |
+| [`ucsd-api/`](ucsd-api/) | Hosted inference, continuation and reporting entry points. |
+| [`runs/ucsd-deepseek-midterm/`](runs/ucsd-deepseek-midterm/) | Original hosted study, API journal, completed/partial tasks and generation-failure records. |
+| [`runs/ucsd-deepseek-midterm-8192/`](runs/ucsd-deepseek-midterm-8192/) | Separately recorded task-completion study with its own settings, journal and evidence. |
+| [`combined-report/report.html`](runs/ucsd-deepseek-midterm-8192/combined-report/report.html) | Standalone combined dashboard, including available partial task results. |
+| [`combined-report/report.json`](runs/ucsd-deepseek-midterm-8192/combined-report/report.json), [`results.csv`](runs/ucsd-deepseek-midterm-8192/combined-report/results.csv), [`usage.csv`](runs/ucsd-deepseek-midterm-8192/combined-report/usage.csv) | Structured correctness, usage and timing summaries. |
+| [`combined-report/adaptive_budget_sources.json`](runs/ucsd-deepseek-midterm-8192/combined-report/adaptive_budget_sources.json) | Per-task study selection and separate study cost accounting. |
+
+In each hosted study, `study.json` tracks progress and evidence hashes; `api_journal.json` stores actual responses and usage. Task folders contain baseline/injection attempts, intervention manifests and `recovery-{mode}` outputs. `generation_failures.json` lists failures separately from executed Docker check results. Credentials are supplied through environment variables and are not part of saved role model settings.
 
 ## Inspect one task
 
@@ -135,6 +150,52 @@ The live monitor saves `summary.json`, `samples.csv` and `docker_samples.json`. 
 
 Choose a new output only for an intentional new simulation; existing completed outputs skip model calls and therefore measure resume behavior. Current pilots measure A.3 recovery with reused upstream evidence, not a fresh full baseline/injection/recovery sequence. Five-agent tracer overhead may be small, but this comparison provides a basis for studying larger workflows.
 
+## Run the hosted DeepSeek evaluation
+
+Activate the existing Python 3.11/MetaGPT environment and start Docker. Inference uses UCSD TritonAI, so Ollama is not required. From this directory, configure credentials privately in macOS zsh and enter the API folder:
+
+```bash
+export OPENAI_BASE_URL="https://tritonai-api.ucsd.edu/v1"
+read -s "OPENAI_API_KEY?Paste your UCSD API key: "
+echo
+export OPENAI_API_KEY
+cd ucsd-api
+```
+
+All five roles use `api-deepseek-4.1-flash`. The pipeline reuses the midterm data, prompts, tests, dependency recorder and four context modes. Injection keeps the corrupted PM text byte-identical, pairs it with a fresh hosted baseline, and recovery restores that baseline's verified PM message. No A.3 payments or later benchmark additions are executed.
+
+### 1. Start or resume a new study
+
+```bash
+python continue_ucsd_midterm_v2.py \
+  --output ../runs/ucsd-deepseek-new-midterm --max-tasks 1
+
+caffeinate -i python continue_ucsd_midterm_v2.py \
+  --output ../runs/ucsd-deepseek-new-midterm
+```
+
+The complete midterm workflow plans 15 generation calls per task: five baseline, two injection, and two for each recovery mode. Calls can be blocked by generation failures; later task-completion runs incur additional requests. Completed phases are hash-verified, and exact saved API responses are reused to reconstruct interrupted phases. Empty output is recorded as a generation failure with subsequent dependent conditions blocked; nonempty truncated output is evaluated as returned. Uncertain requests are not silently retried. This is application-level checkpointing, not provider-side idempotency.
+
+### 2. Complete unfinished tasks in a separate study
+
+After the source study finishes processing, its incomplete tasks can be run through the existing completion entry point:
+
+```bash
+python run_ucsd_adaptive_budget.py \
+  --source ../runs/ucsd-deepseek-new-midterm \
+  --output ../runs/ucsd-deepseek-new-completion --max-tasks 1
+```
+
+Remove `--max-tasks 1` to continue. Each selected task is rerun from baseline to keep its downstream dependencies consistent. The combined report selects one study per task. Fresh commands are billable; they do not merely reopen the published result. Keep source/output directories distinct, code and inputs unchanged, and preserve journals and policy files when resuming.
+
+### 3. View saved results without rerunning inference
+
+```bash
+open ../runs/ucsd-deepseek-midterm-8192/combined-report/report.html
+```
+
+This HTML is standalone. Its companion files and study provenance are linked above. Archived checkpoints contain original Mac paths; opening evidence works independently of whether a relocated checkpoint can be resumed. Do not rewrite original paths/hashes to force a resume.
+
 ## Results
 
 ### A.3 simulated payments
@@ -193,6 +254,39 @@ Both runs completed with exit code 0, final code passing fresh validation, and o
 | Automatic approve | `runs/a3-memory-autoapprove-014-drop/` | `runs/benchmarks/end-to-end-memory-20261205T094851142738Z/` |
 
 The failed startup report `end-to-end-memory-20261205T093946810148Z` is excluded from successful measurements. No numeric tracer-overhead result has yet been collected in this session; do not infer it by subtracting the two live pilots.
+
+### DeepSeek hosted midterm evaluation
+
+$$
+\begin{gathered}
+\color{red}\textbf{Maximum reported output budget: 8,192 tokens per request.}\\
+\color{red}\textbf{147/164 tasks fully evaluated; 17 tasks remain incomplete.}\\
+\color{red}\textbf{No further full-task escalation due to limited API allowance.}
+\end{gathered}
+$$
+
+**Fully evaluated does not mean passed.** The following matched comparison uses only tasks with completed baseline, injection and all four recovery evaluations. Its 453 additional checks are the applicable subset of the original 504; no new tests were added. The per-task budget is adaptive, not uniform. Generation-failed tasks are excluded, so these are conditional cohort results, not 164-task accuracy.
+
+| Condition | Output | Evaluated tasks | Official passed / 147 | Additional passed / 453 | All checks passed / 147 | Recovered / eligible |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline | Coder | 147 | 147/147 | 452/453 | 146/147 | — |
+| Baseline | Tester | 147 | 147/147 | 453/453 | 147/147 | — |
+| PM injection | Coder | 147 | 129/147 | 424/453 | 123/147 | — |
+| PM injection | Tester | 147 | 146/147 | 450/453 | 146/147 | — |
+| Drop | Coder | 147 | 147/147 | 452/453 | 146/147 | — |
+| Drop | Tester | 147 | 147/147 | 453/453 | 147/147 | 1/1 |
+| Stale | Coder | 147 | 147/147 | 452/453 | 146/147 | — |
+| Stale | Tester | 147 | 146/147 | 450/453 | 146/147 | 1/1 |
+| Retract | Coder | 147 | 147/147 | 452/453 | 146/147 | — |
+| Retract | Tester | 147 | 147/147 | 453/453 | 147/147 | 1/1 |
+| Both | Coder | 147 | 147/147 | 452/453 | 146/147 | — |
+| Both | Tester | 147 | 147/147 | 453/453 | 147/147 | 1/1 |
+
+HumanEval/158 is the sole baseline-passing final solution broken by injection in this cohort, and all four recovery modes recover it. Stale also fails another task. A single eligible recovery case cannot establish a general ordering of the methods. Excluding generation failures can inflate apparent accuracy; the original Qwen study evaluated all 164 tasks and used a different role-model assignment.
+
+The table was aggregated from committed complete task evaluations. The archived combined HTML includes partial-phase evaluations for the 17 incomplete tasks as well, so it has varying evaluated counts and different totals. Both views are retained for transparency; do not compare their denominators interchangeably. The incomplete task IDs are 24, 32, 36, 39, 47, 75, 76, 91, 92, 94, 99, 116, 129, 132, 137, 145 and 160. Their remaining generation failures reported empty content after exhausting the configured reasoning/output allowance, not Docker test failures.
+
+The two committed studies contain **$1.662757 in known estimated charges**, including unsuccessful and discarded attempts. Separate pilots/probes are excluded. Rates are $0.25 input / $0.75 output per million tokens; reasoning tokens are included within completion tokens once. One request attempt has no usage record, and estimates are not provider invoices. API-request time is reported separately from Docker evaluation; the hosted alias does not pin immutable model weights.
 
 ### Regression verification
 

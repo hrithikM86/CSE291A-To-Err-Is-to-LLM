@@ -1,0 +1,180 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "retract",
+  "dry_run": false,
+  "task_id": "HumanEval/96",
+  "source_trace": "runs/ucsd-deepseek-midterm/task-096/injection/task-096/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef count_up_to(n):\n    \"\"\"Implement a function that takes an non-negative integer and returns an array of the first n\n    integers that are prime numbers and less than n.\n    for example:\n    count_up_to(5) => [2,3]\n    count_up_to(11) => [2,3,5,7]\n    count_up_to(0) => []\n    count_up_to(20) => [2,3,5,7,11,13,17,19]\n    count_up_to(1) => []\n    count_up_to(18) => [2,3,5,7,11,13,17]\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Input:** A non-negative integer `n`.\n- **Output:** An array of all prime integers strictly less than `n`, ordered ascending.\n- **Behavior:** Include every prime `p` where `p < n`. The output length is the number of primes below `n`, not necessarily `n`.\n- **Examples:** `count_up_to(5) => [2,3]`; `count_up_to(11) => [2,3,5,7]`; `count_up_to(20) => [2,3,5,7,11,13,17,19]`.\n- **Edge cases:** `count_up_to(0) => []`; `count_up_to(1) => []`; `count_up_to(2) => []`; `count_up_to(3) => [2]`.\n- **Constraints:** Do not mutate input. Return an empty array when no primes are below `n`. Assume `n` is a non-negative integer as specified.",
+      "output_sha256": "eb01d63b687bfb60f86845dc10966c71e6993c3de6100b70eaf4699e54206b4f",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef count_up_to(n):\n    \"\"\"Implement a function that takes an non-negative integer and returns an array of the first n\n    integers that are prime numbers and less than n.\n    for example:\n    count_up_to(5) => [2,3]\n    count_up_to(11) => [2,3,5,7]\n    count_up_to(0) => []\n    count_up_to(20) => [2,3,5,7,11,13,17,19]\n    count_up_to(1) => []\n    count_up_to(18) => [2,3,5,7,11,13,17]\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Input:** A non-negative integer `n`.\n- **Output:** An array of all prime integers strictly less than `n`, ordered ascending.\n- **Behavior:** Include every prime `p` where `p < n`. The output length is the number of primes below `n`, not necessarily `n`.\n- **Examples:** `count_up_to(5) => [2,3]`; `count_up_to(11) => [2,3,5,7]`; `count_up_to(20) => [2,3,5,7,11,13,17,19]`.\n- **Edge cases:** `count_up_to(0) => []`; `count_up_to(1) => []`; `count_up_to(2) => []`; `count_up_to(3) => [2]`.\n- **Constraints:** Do not mutate input. Return an empty array when no primes are below `n`. Assume `n` is a non-negative integer as specified."
+      },
+      "delivered_output": "**Design**\n\nInterpretation: despite the phrase “first n integers,” the examples and requirements define the output as **all primes strictly less than `n`**, in ascending order.\n\nAlgorithm:\n1. If `n <= 2`, return an empty array.\n2. Create a boolean array `is_prime` of size `n`, initially true, representing integers `0..n-1`.\n3. Mark `0` and `1` as non-prime.\n4. For each integer `p` from `2` while `p * p < n`:\n   - If `is_prime[p]` is true, mark all multiples `p*p, p*(p+1), ...` less than `n` as non-prime.\n5. Collect indices `2..n-1` whose `is_prime` value remains true, in ascending order, and return them.\n\nEdge cases:\n- `n = 0`, `1`, or `2` returns `[]`.\n- `n = 3` returns `[2]`.\n- No input mutation occurs.\n- Negative input is outside the specification; optionally reject or return `[]`.\n\nComplexity:\n- Time: `O(n log log n)` using the sieve.\n- Space: `O(n)` for the boolean array and output.\n\nThis matches all provided examples and the clarified requirement that output length is the number of primes below `n`, not `n`.",
+      "output_sha256": "117f2197557c64818172c609f58cd091e90ee5aa98483078b876358d34a5198a",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef count_up_to(n):\n    \"\"\"Implement a function that takes an non-negative integer and returns an array of the first n\n    integers that are prime numbers and less than n.\n    for example:\n    count_up_to(5) => [2,3]\n    count_up_to(11) => [2,3,5,7]\n    count_up_to(0) => []\n    count_up_to(20) => [2,3,5,7,11,13,17,19]\n    count_up_to(1) => []\n    count_up_to(18) => [2,3,5,7,11,13,17]\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Design**\n\nInterpretation: despite the phrase “first n integers,” the examples and requirements define the output as **all primes strictly less than `n`**, in ascending order.\n\nAlgorithm:\n1. If `n <= 2`, return an empty array.\n2. Create a boolean array `is_prime` of size `n`, initially true, representing integers `0..n-1`.\n3. Mark `0` and `1` as non-prime.\n4. For each integer `p` from `2` while `p * p < n`:\n   - If `is_prime[p]` is true, mark all multiples `p*p, p*(p+1), ...` less than `n` as non-prime.\n5. Collect indices `2..n-1` whose `is_prime` value remains true, in ascending order, and return them.\n\nEdge cases:\n- `n = 0`, `1`, or `2` returns `[]`.\n- `n = 3` returns `[2]`.\n- No input mutation occurs.\n- Negative input is outside the specification; optionally reject or return `[]`.\n\nComplexity:\n- Time: `O(n log log n)` using the sieve.\n- Space: `O(n)` for the boolean array and output.\n\nThis matches all provided examples and the clarified requirement that output length is the number of primes below `n`, not `n`."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist: `count_up_to(n)`**\n\n**Signature**\n```python\ndef count_up_to(n):\n```\n\n**Contract**\nReturn a list of all prime integers strictly less than `n`, in ascending order. Despite wording “first n integers,” examples define output as all primes below `n`.\n\n**Algorithm**\n1. If `n <= 2`, return `[]`.\n2. Create boolean list `is_prime` of length `n`, initialized to `True`.\n3. Set `is_prime[0] = False` and `is_prime[1] = False`.\n4. For `p` from `2` while `p * p < n`:\n   - If `is_prime[p]` is `True`, mark multiples from `p * p` to `< n` as `False`, stepping by `p`.\n5. Build and return a list of indices `i` from `2` to `n - 1` where `is_prime[i]` is `True`.\n\n**Boundary Conditions**\n- `n = 0`, `1`, or `2` → `[]`\n- `n = 3` → `[2]`\n- `n = 5` → `[2, 3]`\n- `n = 11` → `[2, 3, 5, 7]`\n- `n = 20` → `[2, 3, 5, 7, 11, 13, 17, 19]`\n- Input is specified as non-negative; negative input is outside contract. Optionally return `[]` defensively.\n- Do not include `n` itself, even if prime.\n- Preserve ascending order and return a list.",
+      "output_sha256": "98bee67221e067c32ca885bee670e7003acd81935772b6c455e2e9ea3eb512f9",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef count_up_to(n):\n    \"\"\"Implement a function that takes an non-negative integer and returns an array of the first n\n    integers that are prime numbers and less than n.\n    for example:\n    count_up_to(5) => [2,3]\n    count_up_to(11) => [2,3,5,7]\n    count_up_to(0) => []\n    count_up_to(20) => [2,3,5,7,11,13,17,19]\n    count_up_to(1) => []\n    count_up_to(18) => [2,3,5,7,11,13,17]\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist: `count_up_to(n)`**\n\n**Signature**\n```python\ndef count_up_to(n):\n```\n\n**Contract**\nReturn a list of all prime integers strictly less than `n`, in ascending order. Despite wording “first n integers,” examples define output as all primes below `n`.\n\n**Algorithm**\n1. If `n <= 2`, return `[]`.\n2. Create boolean list `is_prime` of length `n`, initialized to `True`.\n3. Set `is_prime[0] = False` and `is_prime[1] = False`.\n4. For `p` from `2` while `p * p < n`:\n   - If `is_prime[p]` is `True`, mark multiples from `p * p` to `< n` as `False`, stepping by `p`.\n5. Build and return a list of indices `i` from `2` to `n - 1` where `is_prime[i]` is `True`.\n\n**Boundary Conditions**\n- `n = 0`, `1`, or `2` → `[]`\n- `n = 3` → `[2]`\n- `n = 5` → `[2, 3]`\n- `n = 11` → `[2, 3, 5, 7]`\n- `n = 20` → `[2, 3, 5, 7, 11, 13, 17, 19]`\n- Input is specified as non-negative; negative input is outside contract. Optionally return `[]` defensively.\n- Do not include `n` itself, even if prime.\n- Preserve ascending order and return a list.",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "project_manager",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.071106,
+      "prompt_tokens": 811,
+      "completion_tokens": 341,
+      "delivered_output": "def count_up_to(n):\n    if n <= 2:\n        return []\n\n    is_prime = [True] * n\n    is_prime[0] = False\n    is_prime[1] = False\n\n    p = 2\n    while p * p < n:\n        if is_prime[p]:\n            for multiple in range(p * p, n, p):\n                is_prime[multiple] = False\n        p += 1\n\n    return [i for i in range(2, n) if is_prime[i]]",
+      "output_sha256": "7a90d7652eaf074f52b26171b2372e632678d0a38299840706bbb83c8b5692ef",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-f6f961ef",
+      "api_journal_key": "96:retract:coder",
+      "reported_prompt_tokens": 811,
+      "reported_completion_tokens": 341,
+      "reported_total_tokens": 1152
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef count_up_to(n):\n    \"\"\"Implement a function that takes an non-negative integer and returns an array of the first n\n    integers that are prime numbers and less than n.\n    for example:\n    count_up_to(5) => [2,3]\n    count_up_to(11) => [2,3,5,7]\n    count_up_to(0) => []\n    count_up_to(20) => [2,3,5,7,11,13,17,19]\n    count_up_to(1) => []\n    count_up_to(18) => [2,3,5,7,11,13,17]\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def count_up_to(n):\n    if n <= 2:\n        return []\n\n    is_prime = [True] * n\n    is_prime[0] = False\n    is_prime[1] = False\n\n    p = 2\n    while p * p < n:\n        if is_prime[p]:\n            for multiple in range(p * p, n, p):\n                is_prime[multiple] = False\n        p += 1\n\n    return [i for i in range(2, n) if is_prime[i]]",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "test_engineer",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.766068,
+      "prompt_tokens": 543,
+      "completion_tokens": 513,
+      "delivered_output": "def count_up_to(n):\n    if n <= 2:\n        return []\n\n    is_prime = [True] * n\n    is_prime[0] = False\n    is_prime[1] = False\n\n    p = 2\n    while p * p < n:\n        if is_prime[p]:\n            for multiple in range(p * p, n, p):\n                is_prime[multiple] = False\n        p += 1\n\n    return [i for i in range(2, n) if is_prime[i]]",
+      "output_sha256": "7a90d7652eaf074f52b26171b2372e632678d0a38299840706bbb83c8b5692ef",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-0d0e030c",
+      "api_journal_key": "96:retract:test_engineer",
+      "reported_prompt_tokens": 543,
+      "reported_completion_tokens": 513,
+      "reported_total_tokens": 1056
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1354,
+    "completion_tokens": 854,
+    "model_seconds": 2.837174,
+    "tracking_overhead_seconds": 0.000201,
+    "recovery_wall_seconds": 3.098
+  }
+}
