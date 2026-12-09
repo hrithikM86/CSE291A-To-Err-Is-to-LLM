@@ -136,6 +136,7 @@ def fingerprint(baseline, package, entries, items, indices, config_path, configs
         current[name] = base.sha(ROOT / name)
         require_equal(current[name], baseline_state['snapshot']['files'][name], f'Baseline dependency {name}')
     current[Path(__file__).name] = base.sha(Path(__file__))
+    current['false_positives.py'] = base.sha(ROOT / 'false_positives.py')
     sources = {}
     for i in indices:
         entry = entries[items[i]['task_id']]
@@ -335,20 +336,50 @@ async def record_alarms(configs, item, entry, baseline, package, out, runtime, e
                                  evaluation['artifacts']['attacked_final'])]
     original = (src / 'project_manager.txt').read_text(encoding='utf-8')
     index = int(item['task_id'].split('/')[1])
+    progress_path = out / 'a1_progress.json'
+    progress = read_json(progress_path) if progress_path.exists() else {}
+    # Save completed cases incrementally, even if a later edit fails.
+    save(out / 'alarms.json', rows)
     for name in edits:
         message = false_positives.EDITS[name](original)
         if message == original:  # nothing for this edit to change in this task
             continue
         print('\nHARMLESS EDIT:', name, flush=True)
         folder = out / ('harmless-' + name)
-        folder.mkdir()
-        await generate_replay(configs, item, entry, baseline, package, folder, runtime, message)
+        identity = dict(message_sha256=text_sha(message), image_id=image,
+                        role_settings={r: base.settings(c) for r, c in configs.items()},
+                        baseline_trace_sha256=base.sha(src / 'trace.json'))
+        saved = progress.get(name)
+        if saved is not None:
+            require_equal(saved['identity'], identity, 'Harmless edit checkpoint')
+            if saved['status'] == 'running':
+                raise RuntimeError(f'Harmless edit {name} has an interrupted model call. '
+                                   'Partial evidence is preserved; inspect it before starting a separate study.')
+            for filename, expected in saved['files'].items():
+                require_equal(base.sha(folder / filename), expected, f'Harmless artifact {filename}')
+        else:
+            folder.mkdir()
+            saved = progress[name] = dict(identity=identity, status='running')
+            save(progress_path, progress)
+            await generate_replay(configs, item, entry, baseline, package, folder, runtime, message)
+            saved.update(status='generated', files={filename: base.sha(folder / filename)
+                         for filename in ('trace.json', 'lineage.json', 'final.py')})
+            save(progress_path, progress)
+        if saved['status'] == 'evaluated':
+            require_equal(base.sha(folder / 'evaluation.json'), saved['evaluation_sha256'],
+                          'Harmless evaluation hash')
+            rows.append(saved['row'])
+            save(out / 'alarms.json', rows)
+            continue
         result = evaluate_artifact((folder / 'final.py').read_text(encoding='utf-8'), item, load_suite(index), image)
         save(folder / 'evaluation.json', result)
-        if any(c['status'] not in ('passed', 'failed', 'timeout') for c in result['checks']):
+        if any(c['status'] not in ('passed', 'failed') for c in result['checks']):
             raise RuntimeError(f'Tests could not be run for harmless edit {name}.')
-        rows.append(false_positives.case('harmless', name, false_positives.alarm(folder / 'lineage.json'),
-                                         before, result))
+        row = false_positives.case('harmless', name, false_positives.alarm(folder / 'lineage.json'), before, result)
+        saved.update(status='evaluated', evaluation_sha256=base.sha(folder / 'evaluation.json'), row=row)
+        save(progress_path, progress)
+        rows.append(row)
+        save(out / 'alarms.json', rows)
     for row in rows:
         print('ALARM CHECK:', row['kind'], row['edit'], 'alarm' if row['alarm'] else 'no alarm',
               f"{row['tests_passed']}/{row['tests_total']}", row['outcome'], flush=True)
@@ -568,6 +599,23 @@ def main():
                 attempts = state['tasks'].setdefault(item['task_id'], [])
                 if attempts and attempts[-1]['status'] == 'completed':
                     continue
+                if attempts and attempts[-1]['status'] == 'a1_incomplete':
+                    attempt = attempts[-1]
+                    out = folder / attempt['folder']
+                    try:
+                        loop.run(record_alarms(configs, item, entry, baseline, package, out, runtime,
+                                              read_json(out / 'evaluation.json'), state.get('harmless', []), image))
+                        attempt['status'] = 'completed'
+                        attempt.pop('error', None)
+                    except BaseException as exc:
+                        attempt['error'] = f'{type(exc).__name__}: {exc}'
+                        if not isinstance(exc, Exception):
+                            raise
+                        traceback.print_exc()
+                    finally:
+                        save(folder / 'study.json', state)
+                        reports(folder, state)
+                    continue
                 relative = Path(f'task-{i:03d}') / f'attempt-{len(attempts)+1}'
                 out = folder / relative; out.mkdir(parents=True)
                 attempt = dict(attempt=len(attempts)+1, folder=str(relative), status='running')
@@ -603,11 +651,14 @@ def main():
                         resolved = all(c['status'] in ('passed', 'failed')
                             for r in evaluation['artifacts'].values() for c in r['checks'])
                         if resolved:
+                            attempt['status'] = 'a1_incomplete'
+                            save(folder / 'study.json', state)
                             loop.run(record_alarms(configs, item, entry, baseline, package, out, runtime,
                                                    evaluation, state.get('harmless', []), image))
                         attempt['status'] = 'completed' if resolved else 'evaluation_unresolved'
                     except BaseException as exc:
-                        attempt.update(status='interrupted' if isinstance(exc, KeyboardInterrupt) else 'error',
+                        attempt.update(status=attempt['status'] if attempt['status'] == 'a1_incomplete' else
+                                       ('interrupted' if isinstance(exc, KeyboardInterrupt) else 'error'),
                                        error=f'{type(exc).__name__}: {exc}')
                         if not isinstance(exc, Exception):
                             raise
