@@ -97,6 +97,7 @@ The small local `metagpt/` directory is not a replacement for the installed Meta
 | [`evaluate_humaneval.py`](mixed-model-baseline-v1/evaluate_humaneval.py) | Provides Docker-isolated evaluation of generated Python code. |
 | [`recover_pm_m5.py`](mixed-model-baseline-v1/recover_pm_m5.py) | Restores the PM's original message from the faulty run (hash-verified) and regenerates affected downstream outputs into new Mac recovery runs. |
 | [`clean_context.py`](mixed-model-baseline-v1/clean_context.py) | Builds the four history-handling variants used during recovery. |
+| [`memory_recovery.py`](mixed-model-baseline-v1/memory_recovery.py) | A.4: applies the four history modes to the real memory of MetaGPT roles, reruns them after restoring the PM message, and checks every model request for faulty text. |
 | [`run_recovery_m5_night.py`](mixed-model-baseline-v1/run_recovery_m5_night.py) | Schedules the four recovery configurations sequentially, retaining logs and resuming incomplete work. |
 | [`run_a3_live.py`](mixed-model-baseline-v1/run_a3_live.py) | Runs one live recovery attempt with the existing tracer, fresh Docker validation, interactive repayment authorisation, and a persistent operation ledger. |
 | [`run_a3_saved.py`](mixed-model-baseline-v1/run_a3_saved.py) | Evaluates scripted approve/deny payment scenarios against saved recovery evidence across the selected tasks. |
@@ -202,6 +203,39 @@ caffeinate -i python -u run_recovery_m5_night.py
 ```
 
 The launcher selects existing full `recovery_m5_*` studies and reuses completed work. Running it on this submission may therefore skip already finished modes rather than create fresh studies. Use explicit recovery commands when a new independent run is required. Individual recovery runs support `--resume <study-folder>`; saved console output is under `runs/recovery_m5_logs/`.
+
+#### R3 with persistent agent memory (A.4)
+
+The R3 modes above simulate memory by copying old messages into the rerun input. [`memory_recovery.py`](mixed-model-baseline-v1/memory_recovery.py) tests R3 on real memory instead. For each task, it runs the Coder and Test Engineer on the faulty checklist as MetaGPT roles that keep their memory. Then, for each mode (`stale`, `drop`, `retract`, `both`), it copies those memories and applies the mode to the messages that lineage marks as faulty. Finally, it restores the PM's original message (hash-verified, from the faulty run) and reruns both roles. Every request sent to the model is saved and checked for faulty text.
+
+Test with one task first (2 faulty-run calls plus 2 calls per mode, about 15 minutes):
+
+```bash
+python memory_recovery.py --tasks 14
+```
+
+Run all 164 tasks, or only the 27 tasks the injection broke:
+
+```bash
+caffeinate -i python memory_recovery.py --set every
+caffeinate -i python memory_recovery.py --set broken
+```
+
+Unless you pass `--skip-eval`, each mode's code is evaluated in Docker at the end. To evaluate a run generated with `--skip-eval`, or to evaluate again:
+
+```bash
+for m in stale drop retract both; do python recover_pm.py --evaluate-only runs/memory-<timestamp>/$m; done
+```
+
+Output goes to `runs/memory-<timestamp>/`: `faulty/` holds the shared faulty run and each role's memory, and there is one folder per mode in the recovery format, each with its own `summary.csv`. Resume a stopped run with `--resume runs/memory-<timestamp>`, and pick modes with `--modes drop,retract`.
+
+To check a run:
+- **Every mode:** `study.json` lists each task as `completed`.
+- **`drop`, `retract` and `both`:** every trace has `stages_with_poison_in_input` and `rule_lines_in_requests` equal to `0`. A run that leaks faulty text stops that task with status `poison_leaked`.
+- **`stale`:** keeps the faulty memory on purpose, so faulty text is expected in its requests. It's the comparison.
+- **Results:** `recovered_final_pass` in each mode's `summary.csv` gives the outcome after recovery.
+
+On Windows, run the same commands through Docker. See [`RECOVERY_GUIDE.md`](mixed-model-baseline-v1/RECOVERY_GUIDE.md#a4-r3-on-real-agent-memory).
 
 ### 7. Run A.3 recovery with simulated payments
 
