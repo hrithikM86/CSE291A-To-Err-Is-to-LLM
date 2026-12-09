@@ -99,6 +99,8 @@ The small local `metagpt/` directory is not a replacement for the installed Meta
 | [`check_suites.py`](mixed-model-baseline-v1/check_suites.py) | Runs the official and additional checks using the Docker evaluation utilities. |
 | [`evaluate_humaneval.py`](mixed-model-baseline-v1/evaluate_humaneval.py) | Provides Docker-isolated evaluation of generated Python code. |
 | [`recover_pm_m5.py`](mixed-model-baseline-v1/recover_pm_m5.py) | Restores the baseline PM message and regenerates affected downstream outputs into new Mac recovery runs. |
+| [`memory_recovery.py`](mixed-model-baseline-v1/memory_recovery.py) | Tests history cleaning on persistent MetaGPT role memory. |
+| [`benchmark_micro.py`](mixed-model-baseline-v1/benchmark_micro.py) | Offline component measurements and opt-in live recovery/restart comparisons. |
 | [`clean_context.py`](mixed-model-baseline-v1/clean_context.py) | Builds the four history-handling variants used during recovery. |
 | [`run_recovery_m5_night.py`](mixed-model-baseline-v1/run_recovery_m5_night.py) | Schedules the four recovery configurations sequentially, retaining logs and resuming incomplete work. |
 | [`run_a3_live.py`](mixed-model-baseline-v1/run_a3_live.py) | Runs one live recovery attempt with the existing tracer, fresh Docker validation, interactive repayment authorisation, and a persistent operation ledger. |
@@ -208,6 +210,48 @@ caffeinate -i python -u run_recovery_m5_night.py
 
 The launcher selects existing full `recovery_m5_*` studies and reuses completed work. Running it on this submission may therefore skip already finished modes rather than create fresh studies. Use explicit recovery commands when a new independent run is required. Individual recovery runs support `--resume <study-folder>`; saved console output is under `runs/recovery_m5_logs/`.
 
+The current R1 runners restore the faulty trace's hash-verified `original_output`; the baseline trace is optional comparison evidence. For all 164 archived Qwen tasks these restoration texts match. This changes the restore source, not the historical results, and is not recovery without any saved clean message.
+
+#### R3 with persistent agent memory (A.4)
+
+The R3 modes above simulate memory by copying old messages into the rerun input. [`memory_recovery.py`](mixed-model-baseline-v1/memory_recovery.py) tests R3 on real memory instead. For each task, it runs the Coder and Test Engineer on the faulty checklist as MetaGPT roles that keep their memory. Then, for each mode (`stale`, `drop`, `retract`, `both`), it copies those memories and applies the mode to the messages that lineage marks as faulty. Finally, it restores the PM's original message (hash-verified, from the faulty run) and reruns both roles. Every request sent to the model is saved and checked for faulty text.
+
+Test with one task first (2 faulty-run calls plus 2 calls per mode, about 15 minutes):
+
+```bash
+python memory_recovery.py --tasks 14
+```
+
+Run all 164 tasks, or only the 27 tasks the injection broke:
+
+```bash
+caffeinate -i python memory_recovery.py --set every
+caffeinate -i python memory_recovery.py --set broken
+```
+
+Unless you pass `--skip-eval`, each mode's code is evaluated in Docker at the end. To evaluate a run generated with `--skip-eval`, or to evaluate again:
+
+```bash
+for m in stale drop retract both; do python recover_pm.py --evaluate-only runs/memory-<timestamp>/$m; done
+```
+
+Output goes to `runs/memory-<timestamp>/`: `faulty/` holds the shared faulty run and each role's memory, and there is one folder per mode in the recovery format, each with its own `summary.csv`. Resume a stopped run with `--resume runs/memory-<timestamp>`, and pick modes with `--modes drop,retract`.
+
+To check a run:
+- **Every mode:** `study.json` lists each task as `completed`.
+- **`drop`, `retract` and `both`:** every trace has `stages_with_poison_in_input` and `rule_lines_in_requests` equal to `0`. A run that leaks faulty text stops that task with status `poison_leaked`.
+- **`stale`:** keeps the faulty memory on purpose, so faulty text is expected in its requests. It's the comparison.
+- **Results:** `recovered_final_pass` in each mode's `summary.csv` gives the outcome after recovery.
+
+Memory runs freeze source/configuration/model/package identity before resuming.
+Completed phases are verified and reused; interrupted phases stop for inspection.
+Older unpinned memory studies require their original revision. These new live
+memory and microbenchmark runners use Ollama; they are not automatically added
+to hosted DeepSeek runs or A.3. Existing pinned A.3/DeepSeek studies may require
+their pre-merge revision to resume; archived results are unchanged.
+
+On Windows, run the same commands through Docker. See [`RECOVERY_GUIDE.md`](mixed-model-baseline-v1/RECOVERY_GUIDE.md#a4-r3-on-real-agent-memory).
+
 ### 7. Run A.3 recovery with simulated payments
 
 Use the compatible Python environment and Ollama/Docker setup above. All commands below run from `mixed-model-baseline-v1/`:
@@ -249,6 +293,14 @@ python -m unittest -v \
 ```
 
 The suite has **22 tests**, covering the existing baseline behavior, payment decisions, restart protection, stale-history text restoration, and retries of unresolved grading. Model/Docker behavior is simulated in these unit tests; run the live pilot to exercise the actual services.
+
+After integrating A.1 and the new recovery experiments, the complete offline
+suite has **33 tests**. Run `python -m unittest discover -v` from the experiment
+directory to include checkpoint, grading-cache and clean-PM restoration checks.
+These checks do not run real models or Docker. The four-task
+[`recovery-r1-20261205T074616072195Z`](mixed-model-baseline-v1/runs/recovery-r1-20261205T074616072195Z/EVIDENCE_STATUS.md)
+example is an incomplete grading archive and is not used to verify correctness
+scores; its historical evaluation files still need to be supplied or reproduced.
 
 ### 10. Run the recovery-regression benchmark
 
@@ -320,6 +372,84 @@ open ../runs/ucsd-deepseek-midterm-8192/combined-report/report.html
 ```
 
 The HTML is standalone; download/open it locally or use VS Code Live Preview. Archived checkpoints contain original Mac paths and should not be assumed resumable from an arbitrary clone. Use new output folders for new experiments and retain old ledgers, API journals and hashes. Detailed evidence locations are in the [experiment README](mixed-model-baseline-v1/README.md#hosted-deepseek-evidence).
+
+### 13. Run the microbenchmarks
+
+Live output folders pin their source runs and effective model settings; reusing
+a folder with changed inputs is refused. Docker grade caches include task, code,
+dataset/test contents, evaluator code and immutable image ID. Legacy code-only
+cache entries are regraded, and unresolved grading is not cached as failure.
+
+[`benchmark_micro.py`](mixed-model-baseline-v1/benchmark_micro.py) benchmarks the components of the project on real runs and real model calls only. It uses no stub models, no synthetic graphs and no generated messages.
+
+| Benchmark | What it measures | Data | Needs |
+| --- | --- | --- | --- |
+| `lineage` | Time to load each real `lineage.json` and find the work to redo (`CallGraph.from_json`, `affected`, `lineage_suspects`), plus graph sizes. | The real injection and baseline lineage graphs of every task, plus graphs recorded by `tracker` in the same output folder | nothing |
+| `detection` | **Hash check:** how often lineage localises the PM fault in the injected runs, and how often it flags the clean baseline runs (false alarms). **Poison scan:** reruns `find_poison` on every real rerun input of the saved recovery runs, by mode. | The saved PM-injection replay and the four saved recovery runs (`drop`, `stale`, `retract`, `both`) | nothing |
+| `cost` | Calls, tokens and model time of the five-agent baseline against R1 recovery, per task. | The saved baseline traces and the saved R1 run | nothing |
+| `tracker` | Real R1 recoveries with the lineage tracker recording every model call. Times the tracker's own work inside each real call (hashing, edge checks, recording nodes) against that call's model time. | Live real calls | Ollama, MetaGPT |
+| `savings` | On the same tasks, R1 recovery (2 calls) against rerunning all five agents (5 calls): calls, tokens, model time and wall time. `grade` adds whether each final code passes. | Live real calls | Ollama, MetaGPT, Docker for `grade` |
+| `determinism` | Repeats identical Coder and Test Engineer calls at temperature 0, and reports how often the text, the code (ignoring formatting) and the test result stay the same. | Live real calls, using the inputs of the R1 run | Ollama, MetaGPT, Docker for `grade` |
+
+Each live benchmark first makes one untimed warm-up call per model, so model loading is not counted.
+
+**Offline benchmarks** (no model calls; a few minutes in full):
+
+```bash
+pip install matplotlib                  # optional: plots; CSV and JSON are written either way
+python benchmark_micro.py offline --quick --output runs/benchmarks/micro-check   # 20 tasks, to check it works
+python benchmark_micro.py offline --output runs/benchmarks/micro                 # all 164 tasks
+```
+
+**Live benchmarks** (real model calls). In full, 20 tasks are spread over the dataset:
+- `tracker`: 2 calls per task
+- `savings`: 7 calls per task
+- `determinism`: 2 roles × 5 repeats per task
+
+That's about 380 calls, which takes many hours. `--quick` uses 1 task and 2 repeats, about 20 calls.
+
+```bash
+python benchmark_micro.py live --quick --output runs/benchmarks/micro-live-check
+python benchmark_micro.py live --output runs/benchmarks/micro
+python benchmark_micro.py grade runs/benchmarks/micro     # grades savings and determinism code in Docker
+```
+
+Run any benchmark on its own by name, for example `python benchmark_micro.py savings --output runs/benchmarks/micro`.
+
+A few more options:
+- **Continuing:** live benchmarks save every task as it finishes, so if one stops, rerun the same command with the same `--output`.
+- **Choosing tasks:** use `--tasks 0,14,82` (and `--repeats 10` for `determinism`).
+- **One folder for everything:** use the same `--output` for offline, live and grade. Then `lineage` also covers the graphs that `tracker` recorded.
+
+On Windows, run the live benchmarks through Docker as in [`RECOVERY_GUIDE.md`](mixed-model-baseline-v1/RECOVERY_GUIDE.md), and grade on the host:
+
+```powershell
+Docker-Py benchmark_micro.py live --config config/config2.docker.yaml --output runs/benchmarks/micro
+python benchmark_micro.py grade runs/benchmarks/micro
+```
+
+**Using your own runs.** By default, the benchmarks read these saved runs:
+- the PM-injection replay `runs/pm-replay-20261030T190256124954Z`
+- the Mac R1 run `runs/recovery_m5_r1_20261103T141211230438Z`
+- the four Mac recovery runs, for `detection`
+
+To use runs you generated, pass their folders:
+
+```bash
+python benchmark_micro.py offline --source runs/<pm-replay-folder> --r1-run runs/<r1-drop-folder> \
+  --recovery-runs runs/<drop>,runs/<stale>,runs/<retract>,runs/<both>
+```
+
+**Reading the results.** Results go to the `--output` folder:
+- one CSV and JSON per benchmark, and a PNG plot when matplotlib is installed
+- `machine.json`, with the platform, CPU, Python version, git commit and the runs used
+- the live benchmarks also keep their raw outputs (`*_raw.json`), the recovery traces and the lineage graphs they recorded
+
+Timings are medians with quartiles. Close other heavy programs while measuring.
+
+Two things to keep in mind:
+- **Poison scan in `stale` mode:** it can leave some inputs unflagged. That happens in tasks where the faulty run's Coder output is identical to the recovered one, so no faulty text differs. Each such row agrees with the saved trace.
+- **Graph size:** the real graphs have 16 nodes, so `lineage` times the real system, not scaling to large graphs.
 
 ## Read the evidence
 
