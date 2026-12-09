@@ -19,8 +19,10 @@ Product Manager -> Architect -> Project Manager -> Coder -> Test Engineer
 
 1. Lineage finds the stage whose delivered output differs from what it produced,
    and every later stage that used it.
-2. The clean checklist is restored from the baseline. Its hash must match the
-   Project Manager's recorded output, or recovery stops.
+2. The clean checklist is restored from the faulty run's own record of what the
+   Project Manager produced before delivery (`original_output`). Its hash must match
+   the hash lineage recorded for that output, or recovery stops. The baseline is
+   never an input to recovery; it is read only to compare results.
 3. The Coder and Test Engineer rerun: 2 model calls instead of 5.
 4. The recovered code is tested in Docker. Agents never see the tests.
 
