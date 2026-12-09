@@ -144,6 +144,34 @@ foreach ($p in @("recovery-r1-stale-2*","recovery-r1-r3retract-2*","recovery-r1-
 }
 ```
 
+## A.4: R3 on real agent memory
+
+`memory_recovery.py` repeats the R3 test without simulation:
+1. For each task, it runs the faulty Coder and Test Engineer as MetaGPT roles that keep memory, then copies them once per mode.
+2. Lineage marks which memory messages came from the faulty checklist, and the mode removes them, withdraws them or keeps them.
+3. R1 restores the PM's original message from the faulty run (hash-verified) and reruns the two roles.
+4. The exact request sent to the model is saved and checked for faulty text.
+
+Test one task first, then run the 27 broken tasks or all 164:
+
+```powershell
+Docker-Py memory_recovery.py --tasks 14 --skip-eval --config config/config2.docker.yaml
+Docker-Py memory_recovery.py --set broken --skip-eval --config config/config2.docker.yaml
+Docker-Py memory_recovery.py --set every --skip-eval --config config/config2.docker.yaml
+foreach ($m in @("stale","drop","retract","both")) { python recover_pm.py --evaluate-only "$(Latest 'memory-2*')\$m"; Score "memory-2*\$m" }
+```
+
+Each task takes 2 faulty-run calls plus 2 recovery calls per mode, about 15
+minutes for all four modes. Continue a stopped run with
+`--resume runs/<memory folder>`, and pick modes with `--modes drop,retract`.
+Output goes to `runs/memory-<timestamp>/`: `faulty/` holds the faulty run and each role's
+memory, and there is one folder per mode in the R1 format above.
+
+To check a run: in `drop`, `retract` and `both`, every task should be `completed`,
+with `stages_with_poison_in_input` and `rule_lines_in_requests` at `0`. A leak
+stops the task with status `poison_leaked`. `stale` keeps the faulty memory on
+purpose; it's the comparison.
+
 ## Anagha's saved results
 
 All in `runs/`, run on 2026-11-02 and 03. Each run has a `summary.csv` and a
