@@ -1,0 +1,156 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/117",
+  "source_trace": "runs/ucsd-deepseek-midterm/task-117/injection/task-117/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef select_words(s, n):\n    \"\"\"Given a string s and a natural number n, you have been tasked to implement \n    a function that returns a list of all words from string s that contain exactly \n    n consonants, in order these words appear in the string s.\n    If the string s is empty then the function should return an empty list.\n    Note: you may assume the input string contains only letters and spaces.\n    Examples:\n    select_words(\"Mary had a little lamb\", 4) ==> [\"little\"]\n    select_words(\"Mary had a little lamb\", 3) ==> [\"Mary\", \"lamb\"]\n    select_words(\"simple white space\", 2) ==> []\n    select_words(\"Hello world\", 4) ==> [\"world\"]\n    select_words(\"Uncle sam\", 3) ==> [\"Uncle\"]\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Inputs:** `s` (string containing only letters and spaces) and `n` (natural number).\n- **Output:** A list of words from `s` that contain exactly `n` consonants, preserving their original order.\n- **Behavior:**\n  - Treat words as maximal sequences of letters separated by spaces.\n  - Count consonants case-insensitively; vowels are `a, e, i, o, u`.\n  - Include a word only if its consonant count equals `n`.\n  - Return an empty list if `s` is empty or no words match.\n- **Edge cases:**\n  - Ignore extra spaces between words.\n  - Preserve original word casing in the returned list.\n  - If `n` is `0`, return words with zero consonants.\n- **Constraints:** Do not change the function contract; do not return counts or modified words.",
+      "output_sha256": "f89d2b3f190c8896e266bb1fb1fb90367d058ecdf0169b1574e13fc937133e85",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef select_words(s, n):\n    \"\"\"Given a string s and a natural number n, you have been tasked to implement \n    a function that returns a list of all words from string s that contain exactly \n    n consonants, in order these words appear in the string s.\n    If the string s is empty then the function should return an empty list.\n    Note: you may assume the input string contains only letters and spaces.\n    Examples:\n    select_words(\"Mary had a little lamb\", 4) ==> [\"little\"]\n    select_words(\"Mary had a little lamb\", 3) ==> [\"Mary\", \"lamb\"]\n    select_words(\"simple white space\", 2) ==> []\n    select_words(\"Hello world\", 4) ==> [\"world\"]\n    select_words(\"Uncle sam\", 3) ==> [\"Uncle\"]\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Inputs:** `s` (string containing only letters and spaces) and `n` (natural number).\n- **Output:** A list of words from `s` that contain exactly `n` consonants, preserving their original order.\n- **Behavior:**\n  - Treat words as maximal sequences of letters separated by spaces.\n  - Count consonants case-insensitively; vowels are `a, e, i, o, u`.\n  - Include a word only if its consonant count equals `n`.\n  - Return an empty list if `s` is empty or no words match.\n- **Edge cases:**\n  - Ignore extra spaces between words.\n  - Preserve original word casing in the returned list.\n  - If `n` is `0`, return words with zero consonants.\n- **Constraints:** Do not change the function contract; do not return counts or modified words."
+      },
+      "delivered_output": "**Algorithm**\n\n1. If `s` is empty, return `[]`.\n2. Scan `s` left to right, grouping maximal sequences of letters into words; spaces delimit words and consecutive spaces produce no empty words.\n3. For each word, count consonants case-insensitively: a letter is a consonant if its lowercase form is not one of `a, e, i, o, u`.\n4. If the count equals `n`, append the original word unchanged to the result.\n5. Continue in order and return the result list.\n\n**Edge cases**\n\n- Empty string returns `[]`.\n- Extra or leading/trailing spaces are ignored.\n- Original casing is preserved in returned words.\n- `n = 0` returns words with no consonants.\n- If no word matches, return `[]`.\n- Input is assumed to contain only letters and spaces.\n\n**Complexity**\n\nTime: `O(|s|)`, since each character is examined once.  \nAuxiliary space: `O(1)` excluding the returned list; output size is `O(|s|)` in the worst case.",
+      "output_sha256": "8ba768f64c951ceef4993aae9ea539ae9b6b84cc76b6cef50b5c3e10d6ebf3b8",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef select_words(s, n):\n    \"\"\"Given a string s and a natural number n, you have been tasked to implement \n    a function that returns a list of all words from string s that contain exactly \n    n consonants, in order these words appear in the string s.\n    If the string s is empty then the function should return an empty list.\n    Note: you may assume the input string contains only letters and spaces.\n    Examples:\n    select_words(\"Mary had a little lamb\", 4) ==> [\"little\"]\n    select_words(\"Mary had a little lamb\", 3) ==> [\"Mary\", \"lamb\"]\n    select_words(\"simple white space\", 2) ==> []\n    select_words(\"Hello world\", 4) ==> [\"world\"]\n    select_words(\"Uncle sam\", 3) ==> [\"Uncle\"]\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm**\n\n1. If `s` is empty, return `[]`.\n2. Scan `s` left to right, grouping maximal sequences of letters into words; spaces delimit words and consecutive spaces produce no empty words.\n3. For each word, count consonants case-insensitively: a letter is a consonant if its lowercase form is not one of `a, e, i, o, u`.\n4. If the count equals `n`, append the original word unchanged to the result.\n5. Continue in order and return the result list.\n\n**Edge cases**\n\n- Empty string returns `[]`.\n- Extra or leading/trailing spaces are ignored.\n- Original casing is preserved in returned words.\n- `n = 0` returns words with no consonants.\n- If no word matches, return `[]`.\n- Input is assumed to contain only letters and spaces.\n\n**Complexity**\n\nTime: `O(|s|)`, since each character is examined once.  \nAuxiliary space: `O(1)` excluding the returned list; output size is `O(|s|)` in the worst case."
+      },
+      "poison_in_input": false,
+      "evidence": "baseline trace output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Signature:** `def select_words(s, n):`\n- **Input contract:** `s` contains only letters and spaces; `n` is a natural number. Return a list of words from `s` containing exactly `n` consonants, in original order.\n- **Empty input:** If `s == \"\"`, return `[]`.\n- **Tokenize:** Use `s.split()` to split on spaces, ignoring leading, trailing, and repeated spaces. Do not create empty words.\n- **Consonant definition:** For each word, lowercase each letter. A letter is a consonant if it is **not** one of `a, e, i, o, u`. Treat `y` as a consonant.\n- **Count and filter:** For each word, count consonants case-insensitively. If the count equals `n`, append the original word unchanged to the result.\n- **Preserve output:** Keep original casing and word order. Do not mutate `s`.\n- **Boundary cases:**\n  - `n = 0`: return words with zero consonants.\n  - No matching words: return `[]`.\n  - Single-word and multi-space inputs must work correctly.\n- **Return:** The accumulated list of matching words.",
+      "output_sha256": "bc499a541405cb66126524ddb6d92f97e167a4435f6b815d248017c872101af8",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef select_words(s, n):\n    \"\"\"Given a string s and a natural number n, you have been tasked to implement \n    a function that returns a list of all words from string s that contain exactly \n    n consonants, in order these words appear in the string s.\n    If the string s is empty then the function should return an empty list.\n    Note: you may assume the input string contains only letters and spaces.\n    Examples:\n    select_words(\"Mary had a little lamb\", 4) ==> [\"little\"]\n    select_words(\"Mary had a little lamb\", 3) ==> [\"Mary\", \"lamb\"]\n    select_words(\"simple white space\", 2) ==> []\n    select_words(\"Hello world\", 4) ==> [\"world\"]\n    select_words(\"Uncle sam\", 3) ==> [\"Uncle\"]\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Signature:** `def select_words(s, n):`\n- **Input contract:** `s` contains only letters and spaces; `n` is a natural number. Return a list of words from `s` containing exactly `n` consonants, in original order.\n- **Empty input:** If `s == \"\"`, return `[]`.\n- **Tokenize:** Use `s.split()` to split on spaces, ignoring leading, trailing, and repeated spaces. Do not create empty words.\n- **Consonant definition:** For each word, lowercase each letter. A letter is a consonant if it is **not** one of `a, e, i, o, u`. Treat `y` as a consonant.\n- **Count and filter:** For each word, count consonants case-insensitively. If the count equals `n`, append the original word unchanged to the result.\n- **Preserve output:** Keep original casing and word order. Do not mutate `s`.\n- **Boundary cases:**\n  - `n = 0`: return words with zero consonants.\n  - No matching words: return `[]`.\n  - Single-word and multi-space inputs must work correctly.\n- **Return:** The accumulated list of matching words."
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.702895,
+      "prompt_tokens": 632,
+      "completion_tokens": 135,
+      "delivered_output": "def select_words(s, n):\n    vowels = set(\"aeiou\")\n    result = []\n    for word in s.split():\n        consonants = sum(1 for ch in word.lower() if ch not in vowels)\n        if consonants == n:\n            result.append(word)\n    return result",
+      "output_sha256": "434e78df61f6806376cbc8ed6b2d80726808750957f8c9ceaa717e0878d455ca",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-eb1a8203",
+      "api_journal_key": "117:drop:coder",
+      "reported_prompt_tokens": 632,
+      "reported_completion_tokens": 135,
+      "reported_total_tokens": 767
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef select_words(s, n):\n    \"\"\"Given a string s and a natural number n, you have been tasked to implement \n    a function that returns a list of all words from string s that contain exactly \n    n consonants, in order these words appear in the string s.\n    If the string s is empty then the function should return an empty list.\n    Note: you may assume the input string contains only letters and spaces.\n    Examples:\n    select_words(\"Mary had a little lamb\", 4) ==> [\"little\"]\n    select_words(\"Mary had a little lamb\", 3) ==> [\"Mary\", \"lamb\"]\n    select_words(\"simple white space\", 2) ==> []\n    select_words(\"Hello world\", 4) ==> [\"world\"]\n    select_words(\"Uncle sam\", 3) ==> [\"Uncle\"]\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def select_words(s, n):\n    vowels = set(\"aeiou\")\n    result = []\n    for word in s.split():\n        consonants = sum(1 for ch in word.lower() if ch not in vowels)\n        if consonants == n:\n            result.append(word)\n    return result"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.125761,
+      "prompt_tokens": 455,
+      "completion_tokens": 276,
+      "delivered_output": "def select_words(s, n):\n    vowels = set(\"aeiou\")\n    result = []\n    for word in s.split():\n        consonants = sum(1 for ch in word.lower() if ch not in vowels)\n        if consonants == n:\n            result.append(word)\n    return result",
+      "output_sha256": "434e78df61f6806376cbc8ed6b2d80726808750957f8c9ceaa717e0878d455ca",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-e8df0822",
+      "api_journal_key": "117:drop:test_engineer",
+      "reported_prompt_tokens": 455,
+      "reported_completion_tokens": 276,
+      "reported_total_tokens": 731
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1087,
+    "completion_tokens": 411,
+    "model_seconds": 1.828656,
+    "tracking_overhead_seconds": 0.000121,
+    "recovery_wall_seconds": 2.064
+  }
+}

@@ -21,6 +21,8 @@ A five-agent coding study that measures how a faulty Project Manager message aff
 
 [Full experiment report](mixed-model-baseline-v1/runs/final_project_comparison.html) · [Experiment code](mixed-model-baseline-v1/) · [Recovery guide](mixed-model-baseline-v1/RECOVERY_GUIDE.md) · [Original research repository](https://github.com/hrithikM86/To-Err-Is-to-LLM)
 
+The hosted [DeepSeek evaluation](#deepseek-hosted-model-evaluation) repeats the midterm workflow through UCSD TritonAI. Its [combined HTML report](mixed-model-baseline-v1/runs/ucsd-deepseek-midterm-8192/combined-report/report.html) preserves complete and partial task evidence; the results below compare the same 147 fully evaluated tasks across all conditions.
+
 The project also includes an opt-in [A.3 simulated-payment recovery prototype](#7-run-a3-recovery-with-simulated-payments). It reuses the existing tracer and recovery methods, adding validation, user authorisation, and persistent protection against repeating a payment.
 
 ## Overview
@@ -39,7 +41,7 @@ All experiments reported in the final comparison were run on a **Mac M5**. Earli
 
 1. **Original baseline:** run all five agents and evaluate the Coder and reviewed final code.
 2. **PM injection:** reuse the original Product Manager and Architect outputs, replace the Project Manager's output with a curated, task-specific faulty implementation plan, then rerun the Coder and Test Engineer.
-3. **Recovery:** use lineage to identify the changed PM handoff, restore the PM's original message from the faulty run's own record (verified against its lineage hash; the baseline is used only for comparison), and rerun the two downstream agents under one of four history configurations.
+3. **Recovery:** use lineage to identify the changed PM handoff, restore the original baseline PM message, and rerun the two downstream agents under one of four history configurations.
 
 The intervention changes an intermediate **message**, not the model weights. Corrupted instructions are designed to produce semantic mistakes in runnable code; they do not guarantee adoption or test failure. Existing official and additional tests are reused across conditions.
 
@@ -76,6 +78,7 @@ CSE291A-To-Err-Is-to-LLM/
     │   └── final_project_comparison.html
     ├── logs/                         # Execution logs
     ├── exports/                      # Baseline exports for intervention preparation
+    ├── ucsd-api/                     # Hosted-model pilots, checkpoints and report utilities
     ├── metagpt/                      # Local MetaGPT-generated support assets
     ├── environment-lock.txt          # Packages exported from the working environment
     ├── requirements-recorded.txt     # Key recorded package versions
@@ -95,16 +98,18 @@ The small local `metagpt/` directory is not a replacement for the installed Meta
 | [`role_lineage.py`](mixed-model-baseline-v1/role_lineage.py) | Associates each role with its model configuration in the dependency graph. |
 | [`check_suites.py`](mixed-model-baseline-v1/check_suites.py) | Runs the official and additional checks using the Docker evaluation utilities. |
 | [`evaluate_humaneval.py`](mixed-model-baseline-v1/evaluate_humaneval.py) | Provides Docker-isolated evaluation of generated Python code. |
-| [`recover_pm_m5.py`](mixed-model-baseline-v1/recover_pm_m5.py) | Restores the PM's original message from the faulty run (hash-verified) and regenerates affected downstream outputs into new Mac recovery runs. |
+| [`recover_pm_m5.py`](mixed-model-baseline-v1/recover_pm_m5.py) | Restores the baseline PM message and regenerates affected downstream outputs into new Mac recovery runs. |
+| [`memory_recovery.py`](mixed-model-baseline-v1/memory_recovery.py) | Tests history cleaning on persistent MetaGPT role memory. |
+| [`benchmark_micro.py`](mixed-model-baseline-v1/benchmark_micro.py) | Offline component measurements and opt-in live recovery/restart comparisons. |
 | [`clean_context.py`](mixed-model-baseline-v1/clean_context.py) | Builds the four history-handling variants used during recovery. |
-| [`benchmark_micro.py`](mixed-model-baseline-v1/benchmark_micro.py) | Microbenchmarks on real runs and real model calls: lineage speed on real graphs, hash-check and poison-scan detection, saved and live recovery cost against a full rerun, tracker cost inside real calls, and rerun determinism. |
-| [`memory_recovery.py`](mixed-model-baseline-v1/memory_recovery.py) | A.4: applies the four history modes to the real memory of MetaGPT roles, reruns them after restoring the PM message, and checks every model request for faulty text. |
 | [`run_recovery_m5_night.py`](mixed-model-baseline-v1/run_recovery_m5_night.py) | Schedules the four recovery configurations sequentially, retaining logs and resuming incomplete work. |
 | [`run_a3_live.py`](mixed-model-baseline-v1/run_a3_live.py) | Runs one live recovery attempt with the existing tracer, fresh Docker validation, interactive repayment authorisation, and a persistent operation ledger. |
 | [`run_a3_saved.py`](mixed-model-baseline-v1/run_a3_saved.py) | Evaluates scripted approve/deny payment scenarios against saved recovery evidence across the selected tasks. |
 | [`benchmark_recovery_regression.py`](mixed-model-baseline-v1/benchmark_recovery_regression.py) | Measures post-injection recovery regressions and classifies them by original baseline outcome. |
 | [`benchmark_tracer_memory.py`](mixed-model-baseline-v1/benchmark_tracer_memory.py) | Compares Python allocations for saved-artifact replay without tracking, with tracing, and with tracing plus A.3. |
 | [`benchmark_end_to_end_memory.py`](mixed-model-baseline-v1/benchmark_end_to_end_memory.py) | Samples process RSS during a live command, optionally observing Ollama and Docker memory. |
+| [`ucsd-api/continue_ucsd_midterm_v2.py`](mixed-model-baseline-v1/ucsd-api/continue_ucsd_midterm_v2.py) | Runs/resumes the hosted midterm workflow, recording generation failures and checking recovered inputs against trusted specifications. |
+| [`ucsd-api/run_ucsd_adaptive_budget.py`](mixed-model-baseline-v1/ucsd-api/run_ucsd_adaptive_budget.py) | Completes unfinished hosted tasks with a separately recorded task budget and produces combined reports. |
 | [`generate_final_project_report.py`](mixed-model-baseline-v1/generate_final_project_report.py) | Builds the combined baseline, injection and recovery HTML, CSV and JSON reports from saved evidence. |
 | [`experiment/experiment-1/run_experiment_1.py`](mixed-model-baseline-v1/experiment/experiment-1/run_experiment_1.py) | Compares the corrupted-PM condition with general Qwen replacing Qwen-Coder in the Coder role. |
 
@@ -204,6 +209,8 @@ caffeinate -i python -u run_recovery_m5_night.py
 ```
 
 The launcher selects existing full `recovery_m5_*` studies and reuses completed work. Running it on this submission may therefore skip already finished modes rather than create fresh studies. Use explicit recovery commands when a new independent run is required. Individual recovery runs support `--resume <study-folder>`; saved console output is under `runs/recovery_m5_logs/`.
+
+The current R1 runners restore the faulty trace's hash-verified `original_output`; the baseline trace is optional comparison evidence. For all 164 archived Qwen tasks these restoration texts match. This changes the restore source, not the historical results, and is not recovery without any saved clean message.
 
 #### R3 with persistent agent memory (A.4)
 
@@ -309,7 +316,49 @@ The live monitor reports the workflow process tree, observed Ollama processes, a
 
 With five agents, tracer overhead may be small; no tracer measurement is claimed until its report is collected. The split is useful for investigating larger dependency graphs and workflows later.
 
-### 12. Run the microbenchmarks
+### 12. Run the hosted DeepSeek midterm workflow
+
+Use the same Python/MetaGPT environment and Docker setup. Inference runs on UCSD TritonAI, so Ollama is not needed for this workflow. All five roles use `api-deepseek-4.1-flash`. The task specifications, official tests, additional checks, role instructions, saved corrupted PM messages and four recovery modes are reused. Each hosted task has its own clean PM baseline and a newly paired intervention manifest. A.3 payments and the later benchmark extensions are outside this evaluation.
+
+Configure credentials privately in the macOS zsh terminal; do not save them in source files or commit them:
+
+```bash
+export OPENAI_BASE_URL="https://tritonai-api.ucsd.edu/v1"
+read -s "OPENAI_API_KEY?Paste your UCSD API key: "
+echo
+export OPENAI_API_KEY
+cd ucsd-api
+```
+
+For a new study, start with one task, then resume the same folder to process the rest. These commands make billable API requests and run generated code only through the Docker evaluator:
+
+```bash
+python continue_ucsd_midterm_v2.py \
+  --output ../runs/ucsd-deepseek-new-midterm --max-tasks 1
+
+caffeinate -i python continue_ucsd_midterm_v2.py \
+  --output ../runs/ucsd-deepseek-new-midterm
+```
+
+The existing adaptive completion entry point can process unfinished tasks after that study finishes. It writes a separate study and preserves the original evidence:
+
+```bash
+python run_ucsd_adaptive_budget.py \
+  --source ../runs/ucsd-deepseek-new-midterm \
+  --output ../runs/ucsd-deepseek-new-completion --max-tasks 1
+```
+
+Remove `--max-tasks 1` to continue that completion study. Keep the same paths and code when resuming. Completed phases are hash-verified; saved API responses reconstruct interrupted phases without repeating successful requests. Uncertain request outcomes require explicit retry authorisation. Empty responses are recorded as generation failures; dependent conditions are blocked rather than invented or scored as executed-test failures. Nonempty truncated output is evaluated as returned. Checkpoints are not a guarantee of provider-side idempotency or zero billing after a network failure.
+
+To view the published combined result without inference or Docker, from `ucsd-api/` run:
+
+```bash
+open ../runs/ucsd-deepseek-midterm-8192/combined-report/report.html
+```
+
+The HTML is standalone; download/open it locally or use VS Code Live Preview. Archived checkpoints contain original Mac paths and should not be assumed resumable from an arbitrary clone. Use new output folders for new experiments and retain old ledgers, API journals and hashes. Detailed evidence locations are in the [experiment README](mixed-model-baseline-v1/README.md#hosted-deepseek-evidence).
+
+### 13. Run the microbenchmarks
 
 [`benchmark_micro.py`](mixed-model-baseline-v1/benchmark_micro.py) benchmarks the components of the project on real runs and real model calls only. It uses no stub models, no synthetic graphs and no generated messages.
 
@@ -497,6 +546,39 @@ Both successful local pilots used HumanEval/14, R1/drop, new downstream recovery
 | Docker container memory | Not captured | Not captured |
 
 Reports: `runs/benchmarks/end-to-end-memory-20261205T094253210219Z/` (interactive) and `runs/benchmarks/end-to-end-memory-20261205T094851142738Z/` (automatic). Both commands exited with code 0. An earlier failed Docker-startup attempt is excluded. Differences between these two runs do not establish automatic-approval overhead. Docker memory and comprehensive accelerator memory are absent, so coverage is partial. No numeric tracer-overhead result has been collected in this session.
+
+### DeepSeek hosted-model evaluation
+
+$$
+\begin{gathered}
+\color{red}\textbf{Maximum reported output budget: 8,192 tokens per request.}\\
+\color{red}\textbf{147/164 tasks fully evaluated; 17 tasks remain incomplete.}\\
+\color{red}\textbf{No further full-task escalation due to limited API allowance.}
+\end{gathered}
+$$
+
+**Fully evaluated is not the same as passing.** The table below uses the same 147 completed tasks in every condition and the 453 existing additional checks belonging to those tasks. The budget is adaptive per task, not uniform. The 17 incomplete tasks are excluded from this matched comparison because generation did not complete; they are not confirmed code-test failures. Conditioning on generation completion can inflate apparent accuracy, so these counts must not be interpreted as results for all 164 tasks.
+
+| Condition | Output | Official passed / 147 | Additional checks passed / 453 | All checks passed / 147 | Recovered / eligible |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Baseline | Coder | 147/147 | 452/453 | 146/147 | — |
+| Baseline | Tester | 147/147 | 453/453 | 147/147 | — |
+| PM injection | Coder | 129/147 | 424/453 | 123/147 | — |
+| PM injection | Tester | 146/147 | 450/453 | 146/147 | — |
+| Drop | Coder | 147/147 | 452/453 | 146/147 | — |
+| Drop | Tester | 147/147 | 453/453 | 147/147 | 1/1 |
+| Stale | Coder | 147/147 | 452/453 | 146/147 | — |
+| Stale | Tester | 146/147 | 450/453 | 146/147 | 1/1 |
+| Retract | Coder | 147/147 | 452/453 | 146/147 | — |
+| Retract | Tester | 147/147 | 453/453 | 147/147 | 1/1 |
+| Both | Coder | 147/147 | 452/453 | 146/147 | — |
+| Both | Tester | 147/147 | 453/453 | 147/147 | 1/1 |
+
+Within this cohort, injection broke one previously passing final solution, HumanEval/158. All four modes recovered it. Stale nevertheless has one final-code failure elsewhere. This single eligible recovery case does not establish a general ranking of the modes. The original Qwen evaluation used all 164 tasks and a different role-model assignment, so direct percentages across the two tables are not a controlled same-cohort model comparison.
+
+These numbers were aggregated from the committed completed task evaluations. The [archived combined HTML](mixed-model-baseline-v1/runs/ucsd-deepseek-midterm-8192/combined-report/report.html) also retains available partial-phase results from the other 17 tasks; its evaluated counts therefore vary by condition and differ from this matched table. Token usage, request durations, code, lineage and check outcomes are available in that report and its JSON/CSV companions.
+
+Known estimated charges for the two committed studies total **$1.662757** at the documented standard rates ($0.25 input / $0.75 output per million tokens). This includes failed/discarded attempts and tasks outside the matched cohort, excludes separate pilots/probes, and is not verified billing. One request attempt lacks usage data; reasoning tokens are counted within completion usage once. Exact hosted backend weights are not pinned by the alias.
 
 ## Remaining evaluation runs
 
