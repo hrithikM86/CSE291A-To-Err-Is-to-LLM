@@ -97,6 +97,7 @@ The small local `metagpt/` directory is not a replacement for the installed Meta
 | [`evaluate_humaneval.py`](mixed-model-baseline-v1/evaluate_humaneval.py) | Provides Docker-isolated evaluation of generated Python code. |
 | [`recover_pm_m5.py`](mixed-model-baseline-v1/recover_pm_m5.py) | Restores the PM's original message from the faulty run (hash-verified) and regenerates affected downstream outputs into new Mac recovery runs. |
 | [`clean_context.py`](mixed-model-baseline-v1/clean_context.py) | Builds the four history-handling variants used during recovery. |
+| [`benchmark_micro.py`](mixed-model-baseline-v1/benchmark_micro.py) | Microbenchmarks on real runs and real model calls: lineage speed on real graphs, hash-check and poison-scan detection, saved and live recovery cost against a full rerun, tracker cost inside real calls, and rerun determinism. |
 | [`memory_recovery.py`](mixed-model-baseline-v1/memory_recovery.py) | A.4: applies the four history modes to the real memory of MetaGPT roles, reruns them after restoring the PM message, and checks every model request for faulty text. |
 | [`run_recovery_m5_night.py`](mixed-model-baseline-v1/run_recovery_m5_night.py) | Schedules the four recovery configurations sequentially, retaining logs and resuming incomplete work. |
 | [`run_a3_live.py`](mixed-model-baseline-v1/run_a3_live.py) | Runs one live recovery attempt with the existing tracer, fresh Docker validation, interactive repayment authorisation, and a persistent operation ledger. |
@@ -307,6 +308,79 @@ The tracer script compares common workflow data without tracking, with tracing, 
 The live monitor reports the workflow process tree, observed Ollama processes, and their simultaneous summed RSS, with Docker container memory separately where captured. RSS can count shared pages more than once, and GPU/Metal memory is not comprehensively measured. Sampling can miss brief peaks or short-lived containers. Independent component peaks must not be added together. Close unrelated Ollama work when measuring. A previously completed output skips recovery, so use a new output directory only when intentionally collecting a fresh simulation.
 
 With five agents, tracer overhead may be small; no tracer measurement is claimed until its report is collected. The split is useful for investigating larger dependency graphs and workflows later.
+
+### 12. Run the microbenchmarks
+
+[`benchmark_micro.py`](mixed-model-baseline-v1/benchmark_micro.py) benchmarks the components of the project on real runs and real model calls only. It uses no stub models, no synthetic graphs and no generated messages.
+
+| Benchmark | What it measures | Data | Needs |
+| --- | --- | --- | --- |
+| `lineage` | Time to load each real `lineage.json` and find the work to redo (`CallGraph.from_json`, `affected`, `lineage_suspects`), plus graph sizes. | The real injection and baseline lineage graphs of every task, plus graphs recorded by `tracker` in the same output folder | nothing |
+| `detection` | **Hash check:** how often lineage localises the PM fault in the injected runs, and how often it flags the clean baseline runs (false alarms). **Poison scan:** reruns `find_poison` on every real rerun input of the saved recovery runs, by mode. | The saved PM-injection replay and the four saved recovery runs (`drop`, `stale`, `retract`, `both`) | nothing |
+| `cost` | Calls, tokens and model time of the five-agent baseline against R1 recovery, per task. | The saved baseline traces and the saved R1 run | nothing |
+| `tracker` | Real R1 recoveries with the lineage tracker recording every model call. Times the tracker's own work inside each real call (hashing, edge checks, recording nodes) against that call's model time. | Live real calls | Ollama, MetaGPT |
+| `savings` | On the same tasks, R1 recovery (2 calls) against rerunning all five agents (5 calls): calls, tokens, model time and wall time. `grade` adds whether each final code passes. | Live real calls | Ollama, MetaGPT, Docker for `grade` |
+| `determinism` | Repeats identical Coder and Test Engineer calls at temperature 0, and reports how often the text, the code (ignoring formatting) and the test result stay the same. | Live real calls, using the inputs of the R1 run | Ollama, MetaGPT, Docker for `grade` |
+
+Each live benchmark first makes one untimed warm-up call per model, so model loading is not counted.
+
+**Offline benchmarks** (no model calls; a few minutes in full):
+
+```bash
+pip install matplotlib                  # optional: plots; CSV and JSON are written either way
+python benchmark_micro.py offline --quick --output runs/benchmarks/micro-check   # 20 tasks, to check it works
+python benchmark_micro.py offline --output runs/benchmarks/micro                 # all 164 tasks
+```
+
+**Live benchmarks** (real model calls). In full, 20 tasks are spread over the dataset:
+- `tracker`: 2 calls per task
+- `savings`: 7 calls per task
+- `determinism`: 2 roles × 5 repeats per task
+
+That's about 380 calls, which takes many hours. `--quick` uses 1 task and 2 repeats, about 20 calls.
+
+```bash
+python benchmark_micro.py live --quick --output runs/benchmarks/micro-live-check
+python benchmark_micro.py live --output runs/benchmarks/micro
+python benchmark_micro.py grade runs/benchmarks/micro     # grades savings and determinism code in Docker
+```
+
+Run any benchmark on its own by name, for example `python benchmark_micro.py savings --output runs/benchmarks/micro`.
+
+A few more options:
+- **Continuing:** live benchmarks save every task as it finishes, so if one stops, rerun the same command with the same `--output`.
+- **Choosing tasks:** use `--tasks 0,14,82` (and `--repeats 10` for `determinism`).
+- **One folder for everything:** use the same `--output` for offline, live and grade. Then `lineage` also covers the graphs that `tracker` recorded.
+
+On Windows, run the live benchmarks through Docker as in [`RECOVERY_GUIDE.md`](mixed-model-baseline-v1/RECOVERY_GUIDE.md), and grade on the host:
+
+```powershell
+Docker-Py benchmark_micro.py live --config config/config2.docker.yaml --output runs/benchmarks/micro
+python benchmark_micro.py grade runs/benchmarks/micro
+```
+
+**Using your own runs.** By default, the benchmarks read these saved runs:
+- the PM-injection replay `runs/pm-replay-20261030T190256124954Z`
+- the Mac R1 run `runs/recovery_m5_r1_20261103T141211230438Z`
+- the four Mac recovery runs, for `detection`
+
+To use runs you generated, pass their folders:
+
+```bash
+python benchmark_micro.py offline --source runs/<pm-replay-folder> --r1-run runs/<r1-drop-folder> \
+  --recovery-runs runs/<drop>,runs/<stale>,runs/<retract>,runs/<both>
+```
+
+**Reading the results.** Results go to the `--output` folder:
+- one CSV and JSON per benchmark, and a PNG plot when matplotlib is installed
+- `machine.json`, with the platform, CPU, Python version, git commit and the runs used
+- the live benchmarks also keep their raw outputs (`*_raw.json`), the recovery traces and the lineage graphs they recorded
+
+Timings are medians with quartiles. Close other heavy programs while measuring.
+
+Two things to keep in mind:
+- **Poison scan in `stale` mode:** it can leave some inputs unflagged. That happens in tasks where the faulty run's Coder output is identical to the recovered one, so no faulty text differs. Each such row agrees with the saved trace.
+- **Graph size:** the real graphs have 16 nodes, so `lineage` times the real system, not scaling to large graphs.
 
 ## Read the evidence
 
