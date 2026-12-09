@@ -8,8 +8,9 @@ study is never modified. Each rerun uses the model recorded for that role.
     python recover_pm.py --evaluate-only runs/recovery-r1-TIMESTAMP
     python recover_pm.py --resume runs/recovery-r1-TIMESTAMP --skip-eval --config config/config2.docker.yaml
 
-Methods: r1 restores the Project Manager's genuine output, verified by its lineage
-hash, then reruns the Coder and Test Engineer. none keeps the attacked outputs.
+Methods: r1 restores the Project Manager's genuine output (its original_output in the
+faulty run, verified by its lineage hash), then reruns the Coder and Test Engineer.
+none keeps the attacked outputs. The baseline is read only for comparison.
 --context selects the R3 input mode; see clean_context.py.
 
 Python 3.9 compatible: generation runs inside the metagpt/metagpt Docker image.
@@ -187,7 +188,9 @@ async def recover_task(args, configs, item, out):
     t0 = time.perf_counter()
     src_folder = source_attempt(args.source, item["task_id"])
     src = read_json(src_folder / "trace.json")
-    base = read_json(src_folder / "baseline_trace.json")
+    # The baseline is read only to compare outputs afterwards; recovery never uses it.
+    base_path = src_folder / "baseline_trace.json"
+    base = read_json(base_path) if base_path.is_file() else None
 
     b0 = time.perf_counter()
     lineage = load_lineage(src_folder)
@@ -201,10 +204,12 @@ async def recover_task(args, configs, item, out):
     invalid = set() if args.method == "none" else lineage_invalidate(lineage, faulty)
     if args.method != "none" and invalid != trace_invalidate(src, faulty):
         raise RuntimeError("Lineage and trace disagree on affected stages.")
-    # The producer's node holds the hash of what it really produced. The clean copy
-    # must match it, otherwise the copy is not trustworthy.
-    clean_copy_verified = (lineage.nodes[lineage.resolve(faulty)].get("output_sha256")
-                           == hashlib.sha256(base_output(base, faulty).encode("utf-8")).hexdigest())
+    # The clean copy is the faulty stage's own output as it produced it, saved in the
+    # faulty run before delivery. The producer's lineage node holds the hash of what it
+    # really produced; the copy must match it, otherwise the copy is not trustworthy.
+    clean = next((s.get("original_output") for s in src["stages"] if s["stage"] == faulty), None)
+    clean_copy_verified = clean is not None and (lineage.nodes[lineage.resolve(faulty)].get("output_sha256")
+                                                 == hashlib.sha256(clean.encode("utf-8")).hexdigest())
     if args.method == "r1" and not clean_copy_verified:
         raise RuntimeError("Clean copy of %s does not match the hash its producer recorded." % faulty)
     poisoned = {s["stage"]: s["delivered_output"] for s in src["stages"] if s["stage"] in invalid}
@@ -214,6 +219,7 @@ async def recover_task(args, configs, item, out):
                  task_id=item["task_id"], source_trace=(src_folder.relative_to(ROOT) / "trace.json").as_posix(),
                  faulty_stage=faulty, fault_source=args.oracle_source, lineage_suspects=suspects,
                  clean_copy_verified=clean_copy_verified if args.method == "r1" else None,
+                 clean_copy_source="faulty_run_original_output" if args.method == "r1" else None,
                  invalidated=sorted(invalid, key=STAGES.index), retained=[s for s in STAGES if s not in invalid],
                  stages=[], status="running")
     save(out / "trace.json", trace)
@@ -228,9 +234,9 @@ async def recover_task(args, configs, item, out):
             text = s["delivered_output"]
             record.update(execution="reused", input=s["input"])
         elif name == faulty:
-            text = base_output(base, name)
+            text = clean
             record.update(execution="restored_clean", input=s["input"], poison_in_input=False,
-                          evidence="baseline trace output, hash matches producer node in lineage")
+                          evidence="faulty run original_output, hash matches producer node in lineage")
         else:
             payload = dict(original_specification=item["prompt"], previous_stage=previous[0], previous_artifact=previous[1])
             add_context(payload, args.context, s, invalid, faulty)
@@ -251,7 +257,7 @@ async def recover_task(args, configs, item, out):
             record.update(execution="rerun", **call_role.last)
             calls.append(dict(stage=name, **call_role.last))
         record.update(delivered_output=text, output_sha256=h(text),
-                      matches_baseline_output=h(text) == h(base_output(base, name)),
+                      matches_baseline_output=h(text) == h(base_output(base, name)) if base else None,
                       matches_attacked_output=h(text) == h(s["delivered_output"]))
         trace["stages"].append(record)
         if name in CODE_FILES:

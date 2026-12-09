@@ -39,7 +39,7 @@ All experiments reported in the final comparison were run on a **Mac M5**. Earli
 
 1. **Original baseline:** run all five agents and evaluate the Coder and reviewed final code.
 2. **PM injection:** reuse the original Product Manager and Architect outputs, replace the Project Manager's output with a curated, task-specific faulty implementation plan, then rerun the Coder and Test Engineer.
-3. **Recovery:** use lineage to identify the changed PM handoff, restore the original baseline PM message, and rerun the two downstream agents under one of four history configurations.
+3. **Recovery:** use lineage to identify the changed PM handoff, restore the PM's original message from the faulty run's own record (verified against its lineage hash; the baseline is used only for comparison), and rerun the two downstream agents under one of four history configurations.
 
 The intervention changes an intermediate **message**, not the model weights. Corrupted instructions are designed to produce semantic mistakes in runnable code; they do not guarantee adoption or test failure. Existing official and additional tests are reused across conditions.
 
@@ -95,7 +95,7 @@ The small local `metagpt/` directory is not a replacement for the installed Meta
 | [`role_lineage.py`](mixed-model-baseline-v1/role_lineage.py) | Associates each role with its model configuration in the dependency graph. |
 | [`check_suites.py`](mixed-model-baseline-v1/check_suites.py) | Runs the official and additional checks using the Docker evaluation utilities. |
 | [`evaluate_humaneval.py`](mixed-model-baseline-v1/evaluate_humaneval.py) | Provides Docker-isolated evaluation of generated Python code. |
-| [`recover_pm_m5.py`](mixed-model-baseline-v1/recover_pm_m5.py) | Restores the baseline PM message and regenerates affected downstream outputs into new Mac recovery runs. |
+| [`recover_pm_m5.py`](mixed-model-baseline-v1/recover_pm_m5.py) | Restores the PM's original message from the faulty run (hash-verified) and regenerates affected downstream outputs into new Mac recovery runs. |
 | [`clean_context.py`](mixed-model-baseline-v1/clean_context.py) | Builds the four history-handling variants used during recovery. |
 | [`run_recovery_m5_night.py`](mixed-model-baseline-v1/run_recovery_m5_night.py) | Schedules the four recovery configurations sequentially, retaining logs and resuming incomplete work. |
 | [`run_a3_live.py`](mixed-model-baseline-v1/run_a3_live.py) | Runs one live recovery attempt with the existing tracer, fresh Docker validation, interactive repayment authorisation, and a persistent operation ledger. |
