@@ -294,6 +294,14 @@ All 22 unit tests passed during branch verification. They use simulated provider
 
 That verification predates the new benchmark scripts and automated decision option. The automatic-approve live pilot passed, but deny/failure/restart/conflicting-decision paths for the new option still require focused verification.
 
+The A.1/R1/R3 integration passed **33 offline tests**, including new incremental
+edit checkpoints, immutable experiment identities, interrupted-phase protection,
+task/test/image-aware grade caches and PM restoration without a baseline trace.
+Run `python -m unittest discover -v` here. These tests use fixtures/mocked services;
+no new inference or Docker grading was performed during integration. The four-task
+example added with that work has [incomplete grading evidence](runs/recovery-r1-20261205T074616072195Z/EVIDENCE_STATUS.md)
+and must not be treated as independently verified test results.
+
 ## Remaining evaluation runs
 
 Full runs are deferred; preserve current evidence and use separate folders for intentional new studies.
