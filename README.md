@@ -243,6 +243,13 @@ To check a run:
 - **`stale`:** keeps the faulty memory on purpose, so faulty text is expected in its requests. It's the comparison.
 - **Results:** `recovered_final_pass` in each mode's `summary.csv` gives the outcome after recovery.
 
+Memory runs freeze source/configuration/model/package identity before resuming.
+Completed phases are verified and reused; interrupted phases stop for inspection.
+Older unpinned memory studies require their original revision. These new live
+memory and microbenchmark runners use Ollama; they are not automatically added
+to hosted DeepSeek runs or A.3. Existing pinned A.3/DeepSeek studies may require
+their pre-merge revision to resume; archived results are unchanged.
+
 On Windows, run the same commands through Docker. See [`RECOVERY_GUIDE.md`](mixed-model-baseline-v1/RECOVERY_GUIDE.md#a4-r3-on-real-agent-memory).
 
 ### 7. Run A.3 recovery with simulated payments
@@ -286,6 +293,14 @@ python -m unittest -v \
 ```
 
 The suite has **22 tests**, covering the existing baseline behavior, payment decisions, restart protection, stale-history text restoration, and retries of unresolved grading. Model/Docker behavior is simulated in these unit tests; run the live pilot to exercise the actual services.
+
+After integrating A.1 and the new recovery experiments, the complete offline
+suite has **33 tests**. Run `python -m unittest discover -v` from the experiment
+directory to include checkpoint, grading-cache and clean-PM restoration checks.
+These checks do not run real models or Docker. The four-task
+[`recovery-r1-20261205T074616072195Z`](mixed-model-baseline-v1/runs/recovery-r1-20261205T074616072195Z/EVIDENCE_STATUS.md)
+example is an incomplete grading archive and is not used to verify correctness
+scores; its historical evaluation files still need to be supplied or reproduced.
 
 ### 10. Run the recovery-regression benchmark
 
@@ -359,6 +374,11 @@ open ../runs/ucsd-deepseek-midterm-8192/combined-report/report.html
 The HTML is standalone; download/open it locally or use VS Code Live Preview. Archived checkpoints contain original Mac paths and should not be assumed resumable from an arbitrary clone. Use new output folders for new experiments and retain old ledgers, API journals and hashes. Detailed evidence locations are in the [experiment README](mixed-model-baseline-v1/README.md#hosted-deepseek-evidence).
 
 ### 13. Run the microbenchmarks
+
+Live output folders pin their source runs and effective model settings; reusing
+a folder with changed inputs is refused. Docker grade caches include task, code,
+dataset/test contents, evaluator code and immutable image ID. Legacy code-only
+cache entries are regraded, and unresolved grading is not cached as failure.
 
 [`benchmark_micro.py`](mixed-model-baseline-v1/benchmark_micro.py) benchmarks the components of the project on real runs and real model calls only. It uses no stub models, no synthetic graphs and no generated messages.
 
