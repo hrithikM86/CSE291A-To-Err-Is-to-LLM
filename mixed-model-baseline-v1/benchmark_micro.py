@@ -43,6 +43,7 @@ import recover_pm as rp  # sets METAGPT_PROJECT_ROOT; does not import MetaGPT
 import lineage as lin
 from clean_context import find_poison, norm
 from lineage import CallGraph, CallRecorder, payload_routes, sha256_text
+from experiment_checkpoints import grade_key, package_versions, pin_inputs, sha
 
 ROOT = rp.ROOT
 SOURCE = ROOT / rp.DEFAULT_SOURCE
@@ -314,6 +315,21 @@ def load_live_configs(args):
     configs = rp.load_configs(args.config.resolve())
     models = {m: rp.model_identity(dict(model=m, base_url=configs["coder"].llm.base_url))
               for m in sorted({c.llm.model for c in configs.values()})}
+    files = [args.config.resolve(), Path(__file__), ROOT / "recover_pm.py", ROOT / "lineage.py",
+             ROOT / "role_lineage.py", ROOT / "metagpt_clean.py", ROOT / "clean_context.py",
+             ROOT / "runtime_utils.py", ROOT / "experiment_checkpoints.py", ROOT / "data/HumanEval.jsonl",
+             SOURCE / "study.json", R1_RUN / "study.json"]
+    for item in rp.load_items():
+        folder = rp.source_attempt(SOURCE, item["task_id"])
+        files += [folder / name for name in ("trace.json", "lineage.json", "baseline_trace.json")]
+    files += sorted(R1_RUN.glob("task-*/trace.json"))
+    output = args.output.resolve()
+    pin_inputs(output / "live_identity.json", dict(
+        models=models, packages=package_versions(),
+        settings={r: json.loads(lin.model_settings_text(c.llm)) for r, c in configs.items()},
+        source=str(SOURCE), r1_run=str(R1_RUN), files={str(path.resolve()): sha(path) for path in files}),
+        existing=any((output / name).exists() for name in
+                     ("tracker_raw.json", "savings_raw.json", "determinism_raw.json")))
     return configs, models
 
 
@@ -554,7 +570,7 @@ def analyse_savings(out, raw, grades=None):
             for k in ("calls", "tokens", "model_seconds", "wall_seconds"):
                 row["%s_%s" % (side, k)] = t[side][k]
             if grades is not None:
-                row[side + "_final_passes"] = grades.get(rp.h(t[side]["final_code"]))
+                row[side + "_final_passes"] = grades[(t["index"], rp.h(t[side]["final_code"]))]
         rows.append(row)
     summary = dict(tasks=len(rows), models=raw.get("models"))
     for k in ("calls", "tokens", "model_seconds", "wall_seconds"):
@@ -653,7 +669,7 @@ def analyse_determinism(out, raw, grades=None):
                    same_text_as_saved_run=round(sum(c["output"] == c["saved_output"] for c in calls) / len(calls), 4),
                    median_seconds=round(statistics.median(c["elapsed_seconds"] for c in calls), 3))
         if grades is not None:
-            results = [grades.get(rp.h(rp.unwrap_code(norm(c["output"])))) for c in calls]
+            results = [grades[(c["index"], rp.h(rp.unwrap_code(norm(c["output"]))))] for c in calls]
             row.update(pass_rate=round(sum(bool(x) for x in results) / len(results), 4),
                        same_pass_fail=len(set(results)) == 1)
         rows.append(row)
@@ -704,7 +720,12 @@ def grade(args):
                                     text=True).strip()
     items = rp.load_items()
     cache_path = out / "grades.json"
-    grades = rp.read_json(cache_path) if cache_path.is_file() else {}
+    saved = rp.read_json(cache_path) if cache_path.is_file() else {}
+    # Legacy code-only grades have no task/test/image provenance and are regraded.
+    cache = saved.get("results", {}) if saved.get("schema_version") == "micro-grades/v2" else {}
+    grades = {}
+    evaluator_hashes = {name: sha(ROOT / name) for name in
+                       ("check_suites.py", "evaluate_humaneval.py", "recover_pm.py")}
     work = []
     if (out / "savings_raw.json").is_file():
         savings_raw = rp.read_json(out / "savings_raw.json")
@@ -718,11 +739,16 @@ def grade(args):
     if not work:
         raise SystemExit("Nothing to grade in %s: run savings or determinism first." % out)
     for index, code, label in work:
-        key = rp.h(code)
-        if key not in grades:
-            grades[key] = rp.passes(evaluate_artifact(code, items[index], load_suite(index), image))
-            print("grade: %s -> %s" % (label, "pass" if grades[key] else "fail"), flush=True)
-            rp.save(cache_path, grades)
+        key = grade_key(items[index]["task_id"], code, image, sha(ROOT / "data/HumanEval.jsonl"),
+                        sha(ROOT / ("tests/HumanEval_%d.json" % index)), evaluator_hashes)
+        if key not in cache:
+            result = evaluate_artifact(code, items[index], load_suite(index), image)
+            if any(c["status"] not in ("passed", "failed") for c in result["checks"]):
+                raise RuntimeError("Grading unresolved; no pass/fail result was cached.")
+            cache[key] = rp.passes(result)
+            print("grade: %s -> %s" % (label, "pass" if cache[key] else "fail"), flush=True)
+            rp.save(cache_path, dict(schema_version="micro-grades/v2", results=cache))
+        grades[(index, rp.h(code))] = cache[key]
     if (out / "savings_raw.json").is_file():
         analyse_savings(out, savings_raw, grades)
     if (out / "determinism_raw.json").is_file():
@@ -763,6 +789,7 @@ def main():
     out = (args.output or ROOT / "runs/benchmarks" / ("micro-" + datetime.now(timezone.utc)
                                                        .strftime("%Y%m%dT%H%M%S%fZ"))).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    args.output = out
     meta_path = out / "machine.json"
     meta = rp.read_json(meta_path) if meta_path.is_file() else dict(machine=machine_info(), runs=[])
     meta["runs"].append(dict(command=args.command, level=args.level, source=rel(SOURCE), r1_run=rel(R1_RUN),

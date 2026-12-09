@@ -40,6 +40,8 @@ from pathlib import Path
 
 import recover_pm as rp  # sets METAGPT_PROJECT_ROOT before MetaGPT is imported
 from clean_context import RETRACTION, WITHDRAWN, norm
+from experiment_checkpoints import package_versions, phase_once, pin_inputs, sha
+from lineage import model_settings_text
 
 from metagpt.actions import Action
 from metagpt.provider.openai_api import OpenAILLM
@@ -362,6 +364,23 @@ def main():
     configs = rp.load_configs(args.config.resolve())
     models = {m: rp.model_identity(dict(model=m, base_url=configs["coder"].llm.base_url))
               for m in sorted({c.llm.model for c in configs.values()})}
+    inputs = [args.config.resolve(), Path(__file__), rp.ROOT / "recover_pm.py",
+              rp.ROOT / "clean_context.py", rp.ROOT / "metagpt_clean.py", rp.ROOT / "lineage.py",
+              rp.ROOT / "experiment_checkpoints.py", rp.ROOT / "runtime_utils.py",
+              rp.ROOT / "check_suites.py", rp.ROOT / "evaluate_humaneval.py",
+              rp.ROOT / "data/HumanEval.jsonl", source / "study.json"]
+    for index in meta["indices"]:
+        folder = rp.source_attempt(source, items[index]["task_id"])
+        inputs += [folder / name for name in ("trace.json", "lineage.json", "evaluation.json",
+                   "project_manager_original.txt", "pm_injection.diff")]
+        if (folder / "baseline_trace.json").exists():
+            inputs.append(folder / "baseline_trace.json")
+        inputs.append(rp.ROOT / ("tests/HumanEval_%d.json" % index))
+    pin_inputs(top / "identity.json", dict(
+        models=models, packages=package_versions(),
+        settings={r: json.loads(model_settings_text(c.llm)) for r, c in configs.items()},
+        source=str(source), image=args.image, indices=meta["indices"], modes=meta["modes"],
+        files={str(path.resolve()): sha(path) for path in inputs}), existing=bool(args.resume))
     for mode, state in studies.items():
         state["models"] = models
         rp.save(top / mode / "study.json", state)
@@ -379,11 +398,9 @@ def main():
             try:
                 task = load_task(source, item)
                 fpath = top / "faulty" / name / "faulty.json"
-                if fpath.is_file():
-                    faulty_run = rp.read_json(fpath)
-                else:
-                    fpath.parent.mkdir(exist_ok=True)
-                    faulty_run = loop.run_until_complete(faulty_phase(configs, item, task, fpath.parent))
+                fpath.parent.mkdir(exist_ok=True)
+                faulty_run = loop.run_until_complete(phase_once(
+                    fpath.parent, "faulty.json", lambda: faulty_phase(configs, item, task, fpath.parent)))
             except Exception as exc:
                 for mode in todo:
                     studies[mode]["tasks"][item["task_id"]] = dict(index=i, folder=name, status="error",
@@ -397,7 +414,8 @@ def main():
                 entry = dict(index=i, folder=name, status="running")
                 studies[mode]["tasks"][item["task_id"]] = entry
                 try:
-                    t = loop.run_until_complete(recover_mode(configs, item, task, faulty_run, mode, out))
+                    t = loop.run_until_complete(phase_once(
+                        out, "trace.json", lambda: recover_mode(configs, item, task, faulty_run, mode, out)))
                     entry.update(status=t["status"], metrics=t["metrics"])
                     print(item["task_id"], mode, t["status"], t["metrics"], flush=True)
                 except Exception as exc:

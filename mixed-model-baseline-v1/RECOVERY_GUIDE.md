@@ -167,6 +167,19 @@ minutes for all four modes. Continue a stopped run with
 Output goes to `runs/memory-<timestamp>/`: `faulty/` holds the faulty run and each role's
 memory, and there is one folder per mode in the R1 format above.
 
+The memory runner freezes source files, model settings/digests, package versions,
+and selected modes in `identity.json`. A changed configuration is refused before
+saved model metadata is overwritten. Complete model phases are hash-verified and
+reused; partial phases stop for inspection instead of silently repeating calls.
+Legacy memory studies without these fingerprints must be preserved and run from
+their original revision, or replaced by a new independently named study.
+
+These entry points use Ollama model identity discovery; merging them does not
+automatically run A.1 or persistent-memory experiments through the hosted DeepSeek
+runner. Existing A.3 and hosted checkpoints pin changed recovery/replay files and
+therefore require the original revision to resume. Their saved results remain
+readable. Never update saved hashes to bypass a mismatch.
+
 To check a run: in `drop`, `retract` and `both`, every task should be `completed`,
 with `stages_with_poison_in_input` and `rule_lines_in_requests` at `0`. A leak
 stops the task with status `poison_leaked`. `stale` keeps the faulty memory on
