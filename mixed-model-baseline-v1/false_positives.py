@@ -65,7 +65,9 @@ def parse_edits(value):
     """--harmless value: empty, 'all' or a comma-separated list."""
     if not value:
         return []
-    names = list(EDITS) if value == "all" else value.split(",")
+    names = list(EDITS) if value == "all" else [name.strip() for name in value.split(",")]
+    if len(names) != len(set(names)):
+        raise ValueError("Harmless edit names must not be repeated.")
     unknown = set(names) - set(EDITS)
     if unknown:
         raise ValueError("Unknown harmless edit: " + ", ".join(sorted(unknown)))

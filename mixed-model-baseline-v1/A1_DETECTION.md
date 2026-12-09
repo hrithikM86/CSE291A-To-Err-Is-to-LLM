@@ -60,6 +60,13 @@ python run_pm_replay.py --baseline runs/baseline-20261030T082523974587Z --inject
 
 Use `--limit 164` for all tasks. Resume a stopped run with `--resume runs/<folder>`; the chosen edits are remembered.
 
+The checkpoint fingerprints `false_positives.py` as well as the replay runner.
+Completed harmless edits are saved incrementally and reused on resume. If grading
+is unresolved, resume repeats grading without regenerating the artifact. An
+interrupted model call stops for inspection; it is not silently repeated.
+Existing studies made with an older fingerprint require their original code to
+resume. Do not edit their saved hashes to bypass this check.
+
 Without `--harmless` the replay does what it did before and also records the clean and fault cases.
 
 Each harmless edit adds a Coder and a Test Engineer call per task, so two edits make the run about three times as long.
