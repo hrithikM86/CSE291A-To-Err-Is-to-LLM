@@ -32,7 +32,7 @@ REPORT = json.dumps(dict(verdict='faults_found', faults=[dict(
     failing_tests=[SUITE['cases'][0]['name']], symptom='wrong result', cause='bug', location='return')]))
 PASS_REPORT = json.dumps(dict(verdict='no_faults_found', faults=[],
     summary='All tests passed; no further action is needed.'))
-GOOD, BAD = 'def has_close_elements(numbers, threshold):\n    return "good"\n', \
+GOOD, BAD = 'def has_close_elements(numbers, threshold):\n    x = 1  # keep\n    return "good"\n', \
             'def has_close_elements(numbers, threshold):\n    return "bad"\n'
 
 
@@ -91,13 +91,27 @@ def fake_runtime():
 
 def fake_tests(code, fail_first_case_only=True):
     """Docker stand-in: 'good' code passes everything; otherwise the first hand-written case and official fail."""
-    good = '"good"' in code
+    good = '"good"' in code and 'x = 2' not in code   # the only mutation of GOOD breaks it
     checks = [dict(name=c['name'], kind='additional', expected_literal=c['expected_literal'],
                    status='passed' if good or (fail_first_case_only and i) else 'failed',
                    actual_repr='True' if good else "'bad'") for i, c in enumerate(SUITE['cases'])]
     checks.append(dict(name='official_humaneval', kind='official', status='passed' if good else 'failed',
-                       error=None if good else 'AssertionError: SECRET_OFFICIAL_DETAIL'))
+                       error=None if good else 'AssertionError: '))
     return dict(checks=checks, official_status=checks[-1]['status'])
+
+
+OFFICIAL_DETAIL = dict(name='official_humaneval', kind='official', status='failed', error='AssertionError',
+    test_location=dict(file='official_test.py', line=12, function='check',
+                       code='assert candidate([1.0, 2.0, 3.9, 4.0, 5.0, 2.2], 0.3) == True'),
+    assertion='assert candidate([1.0, 2.0, 3.9, 4.0, 5.0, 2.2], 0.3) == True',
+    expected='True', received="'bad'")
+
+
+def fake_run_tests(code, details=True):
+    """Docker stand-in returning (grading result, terminal-style failure details)."""
+    result = fake_tests(code)
+    found = {} if result['official_status'] == 'passed' or not details else {'official_humaneval': OFFICIAL_DETAIL}
+    return result, found
 
 
 class LoopTests(unittest.TestCase):
@@ -109,11 +123,12 @@ class LoopTests(unittest.TestCase):
     def tearDown(self):
         self.directory.cleanup()
 
-    def run_loop(self, condition, recovery='lineage', max_rounds=3, max_restores=1):
+    def run_loop(self, condition, recovery='lineage', max_rounds=3, max_restores=1, inject_round=None):
         rt = fake_runtime()
         configs = base.load_configs(base.ROOT / 'config/config2.yaml', rt)
         run = run_loop.LoopRun(configs, ITEM, ENTRY, run_loop.DEFAULT_BASELINE, run_loop.DEFAULT_INJECTIONS,
-                               self.out, rt, SUITE, fake_tests, condition, recovery, max_rounds, max_restores)
+                               self.out, rt, SUITE, fake_run_tests, condition, recovery, max_rounds, max_restores,
+                               inject_round)
         with asyncio.Runner() as loop:
             summary = loop.run(run.run())
         evaluation = run_loop.grade(run, summary, self.out)
@@ -126,11 +141,18 @@ class LoopTests(unittest.TestCase):
     def edge(self, nodes, target, source):
         return next(e for e in nodes[target]['inputs'] if e['node'] == source)
 
-    def assert_official_hidden(self):
-        for prompt, _, _ in FakeProvider.requests:
-            self.assertNotIn('SECRET_OFFICIAL_DETAIL', prompt)
-            self.assertNotIn('official_humaneval', prompt)
-            self.assertNotIn(ITEM['test'].strip()[:60], prompt)
+    def assert_failure_details_reach_the_coder(self):
+        """Every revision sees official and hand-written failures: expected, received, where."""
+        revisions = [p for _, p, _ in FakeProvider.requests if 'previous_code' in p]
+        self.assertTrue(revisions)
+        for payload in revisions:
+            results = json.loads(payload['test_results'])
+            official = next(f for f in results['failures'] if f['test'] == 'official_humaneval')
+            self.assertEqual((official['expected'], official['received']), ('True', "'bad'"))
+            self.assertEqual(official['failed_at']['line'], 12)
+            case = next(f for f in results['failures'] if f['test'] == SUITE['cases'][0]['name'])
+            self.assertEqual(case['expected'], SUITE['cases'][0]['expected_literal'])
+            self.assertIn('call', case)
 
     def test_case_b_coder_mistake_loops_back_to_coder(self):
         FakeProvider.coder = lambda p: GOOD if 'previous_code' in p else BAD
@@ -162,8 +184,8 @@ class LoopTests(unittest.TestCase):
         coder_systems = [s for _, p, s in FakeProvider.requests if 'previous_stage' in p and p['previous_stage'] == 'project_manager']
         self.assertTrue(coder_systems and all(s == CODER_SYSTEM for s in coder_systems))
         tester = next(p for _, p, s in FakeProvider.requests if s[1] == DIAGNOSE_GUIDANCE)
-        self.assertNotIn('official_humaneval', json.loads(tester['test_results']))
-        self.assert_official_hidden()
+        self.assertIn('official_humaneval', [f['test'] for f in json.loads(tester['test_results'])['failures']])
+        self.assert_failure_details_reach_the_coder()
         self.assertTrue((self.out / 'tests/tests-1.json').is_file())
         self.assertEqual((self.out / 'final.py').read_text(), GOOD)
 
@@ -191,7 +213,6 @@ class LoopTests(unittest.TestCase):
         self.assertNotIn('coder#1', {e['node'] for e in nodes['coder#2']['inputs']})
         self.assertEqual((self.out / 'restored_project_manager-1.txt').read_text(), CLEAN_PM)
         self.assertEqual(evaluation['final']['official_status'], 'passed')
-        self.assert_official_hidden()
 
     def test_loop_without_lineage_recovery_keeps_the_corrupted_checklist(self):
         FakeProvider.coder = lambda p: GOOD if p['previous_artifact'] == CLEAN_PM else BAD
@@ -217,7 +238,7 @@ class LoopTests(unittest.TestCase):
         FakeProvider.coder = lambda p: GOOD
         run, summary, _, _ = self.run_loop('injected')
         self.assertEqual(self.decisions(run), ['stop_passed'])
-        self.assertTrue(summary['mismatch_without_visible_harm'])
+        self.assertTrue(summary['mismatch_without_test_failure'])
         self.assertEqual((summary['restores'], summary['coder_calls'], summary['tester_calls']), (0, 1, 1))
 
     def test_no_loop_is_a_single_coder_call(self):
@@ -225,6 +246,54 @@ class LoopTests(unittest.TestCase):
         run, summary, _, _ = self.run_loop('clean', max_rounds=0)
         self.assertEqual(self.decisions(run), ['stop_max_rounds'])
         self.assertEqual((summary['coder_calls'], summary['tester_calls']), (1, 0))
+
+    def test_code_fault_restores_the_coders_output_and_reruns_only_the_tests(self):
+        FakeProvider.coder = lambda p: GOOD if 'previous_code' in p else BAD
+        run, summary, evaluation, nodes = self.run_loop('code_fault', inject_round=2)
+        self.assertEqual(self.decisions(run), ['loop', 'restore', 'stop_passed'])
+        restore = run.events[1]
+        self.assertEqual((restore['case'], restore['restore_kind'], restore['restored_node']),
+                         ('A', 'coder_output', 'coder#2'))
+        self.assertEqual(restore['mismatches'][0]['consumer_node'], 'tests#2')
+        self.assertEqual(set(restore['discarded_nodes']), {'tests#2', 'test_engineer#2'})
+        # The Coder is not called again: the restored output is tested again.
+        self.assertEqual((summary['coder_calls'], summary['test_runs'], summary['tester_calls']), (2, 3, 3))
+        self.assertEqual(self.edge(nodes, 'tests#2', 'coder#2')['status'], 'mismatch')
+        self.assertEqual(self.edge(nodes, 'test_engineer#2', 'coder#2')['status'], 'mismatch')
+        self.assertEqual(self.edge(nodes, 'tests#3', 'coder#2')['status'], 'verified')
+        self.assertEqual(self.edge(nodes, 'project_manager#1', 'architect#1')['status'], 'verified')
+        self.assertEqual(summary['outcome'], 'passed_after_restore')
+        self.assertEqual(summary['code_fault'], 'delivered')
+        fault = json.loads((self.out / 'code_fault.json').read_text())
+        self.assertEqual(fault['mutation'], 'line 2: constant 1 -> 2')
+        self.assertIn('x = 2  # keep', (self.out / 'coder-2_delivered.py').read_text())
+        self.assertEqual((self.out / 'final.py').read_text(), GOOD)
+        self.assertEqual(evaluation['final']['official_status'], 'passed')
+
+    def test_code_fault_without_recovery_loops_on_the_altered_code(self):
+        FakeProvider.coder = lambda p: GOOD if 'previous_code' in p else BAD
+        run, summary, _, nodes = self.run_loop('code_fault', recovery='none', inject_round=2)
+        self.assertEqual(self.decisions(run), ['loop', 'loop', 'stop_passed'])
+        self.assertEqual(run.events[1]['case'], 'A_not_restored')
+        # The altered code went on to the next Coder as its previous code.
+        self.assertEqual(self.edge(nodes, 'coder#3', 'coder#2')['status'], 'mismatch')
+        self.assertEqual(summary['outcome'], 'passed_after_loop')
+
+    def test_code_fault_not_reached_when_the_first_code_passes(self):
+        FakeProvider.coder = lambda p: GOOD
+        run, summary, _, _ = self.run_loop('code_fault', inject_round=2)
+        self.assertEqual(self.decisions(run), ['stop_passed'])
+        self.assertEqual(summary['code_fault'], 'not_reached')
+
+    def test_mutants_change_one_node_only(self):
+        import code_faults
+        code = 'def f(a, b):\n    # compare\n    if a <= b and not a:\n        return a + 1\n    return b\n'
+        found = dict(code_faults.mutants(code, 'seed'))
+        self.assertEqual(found['line 3: comparison LtE -> Lt'],
+                         'def f(a, b):\n    # compare\n    if (a < b) and not a:\n        return a + 1\n    return b\n')
+        self.assertIn('line 3: boolean And -> Or', found)
+        self.assertIn('line 4: constant 1 -> 2', found)
+        self.assertEqual(code_faults.mutants(code, 'seed'), code_faults.mutants(code, 'seed'))
 
     def test_reports(self):
         FakeProvider.coder = lambda p: GOOD if 'previous_code' in p else BAD
@@ -250,18 +319,75 @@ class LoopTests(unittest.TestCase):
                  patch.object(run_loop, 'loop_runtime', fake_runtime), \
                  patch.object(run_loop, 'study_fingerprint', lambda *a: dict(fixed=True, loop=a[-1])), \
                  patch('subprocess.run'), patch('subprocess.check_output', return_value='sha256:image\n'), \
-                 patch('check_suites.evaluate_artifact', lambda code, item, suite, image: fake_tests(code)):
+                 patch('check_suites.evaluate_artifact', lambda code, item, suite, image: fake_tests(code)), \
+                 patch('test_feedback.failure_details', lambda code, item, suite, result, image: {}):
                 run_loop.main()
         main('--condition', 'clean', '--max-rounds', '2')
         study = next((self.out / 'runs').iterdir())
         self.assertTrue(study.name.startswith('loop-clean-lineage-r2-'))
         state = json.loads((study / 'study.json').read_text())
         self.assertEqual(state['status'], 'completed')
-        self.assertEqual(state['settings'], dict(condition='clean', recovery='lineage', max_rounds=2, max_restores=1))
+        self.assertEqual(state['settings'], dict(condition='clean', recovery='lineage', max_rounds=2, max_restores=1,
+                                                 inject_round=None))
         self.assertIn('passed_after_loop', (study / 'results.csv').read_text())
         main('--resume', str(study))   # nothing left to do
         with self.assertRaises(SystemExit):
             main('--resume', str(study), '--recovery', 'none')
+
+
+
+def local_run_check(code, body, image, timeout):
+    """Host stand-in for evaluate_humaneval.run_check, ONLY for the trusted fixture programs below."""
+    import subprocess
+    import uuid
+    with tempfile.TemporaryDirectory() as directory:
+        folder = Path(directory)
+        (folder / 'candidate.py').write_text(code)
+        (folder / 'check.py').write_text("import runpy\nnamespace = runpy.run_path(%r)\n" % str(folder / 'candidate.py') + body)
+        done = subprocess.run([sys.executable, '-I', str(folder / 'check.py')], capture_output=True, text=True,
+                              timeout=timeout)
+    return dict(status='passed' if done.returncode == 0 else 'failed', stdout=done.stdout, stderr=done.stderr,
+                run=uuid.uuid4().hex)
+
+
+class FeedbackScriptTests(unittest.TestCase):
+    """The in-container script, run on the host against hand-written fixture programs."""
+
+    def details(self, index, code, failing):
+        import test_feedback
+        item, suite = ITEMS[index], load_suite(index)
+        result = dict(checks=[dict(name=n, kind='official' if n == 'official_humaneval' else 'additional',
+                                   status='failed') for n in failing])
+        with patch.object(test_feedback, 'run_check', local_run_check):
+            return test_feedback.failure_details(code, item, suite, result, image='unused'), item, suite, result
+
+    def test_wrong_value_reports_assertion_expected_and_received(self):
+        code = 'def has_close_elements(numbers, threshold):\n    return False\n'
+        details, item, suite, result = self.details(0, code, ['official_humaneval'])
+        official = details['official_humaneval']
+        self.assertEqual(official['assertion'], 'assert candidate([1.0, 2.0, 3.9, 4.0, 5.0, 2.2], 0.3) == True')
+        self.assertEqual((official['expected'], official['received']), ('True', 'False'))
+        self.assertEqual(official['test_location']['function'], 'check')
+        import test_feedback
+        text = json.loads(test_feedback.format_feedback(result, details, item, suite))
+        self.assertEqual(text['failures'][0]['failed_at']['code'], official['assertion'])
+
+    def test_crash_reports_the_line_in_the_coders_code(self):
+        code = ('def has_close_elements(numbers, threshold):\n    if threshold <= 0:\n'
+                '        raise ValueError("Threshold must be positive")\n    return True\n')
+        details, *_ = self.details(0, code, ['zero_duplicates'])
+        row = details['zero_duplicates']
+        self.assertEqual(row['error'], 'ValueError: Threshold must be positive')
+        self.assertEqual(row['candidate_location']['line'], 3)
+        self.assertIn('raise ValueError', row['candidate_location']['code'])
+
+    def test_failure_inside_a_loop_shows_the_loop_variables(self):
+        code = 'def add(x, y):\n    return x + y if x < 500 else x - y\n'
+        details, *_ = self.details(53, code, ['official_humaneval'])
+        official = details['official_humaneval']
+        self.assertEqual(official['assertion'], 'assert candidate(x, y) == x + y')
+        self.assertEqual(set(official['test_variables']) >= {'x', 'y'}, True)
+        self.assertNotEqual(official['expected'], official['received'])
 
 
 if __name__ == '__main__':

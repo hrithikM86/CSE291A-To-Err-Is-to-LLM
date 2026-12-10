@@ -9,10 +9,10 @@ receives the Coder's code and the results, and reports the faults behind the
 failures. It does not write tests and does not change or return code, so the
 Coder's code is the only graded artifact.
 
-Note: in this mode the Test Engineer sees the same tests that grade the Coder.
-That cannot change any grade, because no stage after it edits the code. The
-Coder/Test Engineer loop (run_loop.py) is different: its agents see only the
-hand-written cases, and the official suite is held out for grading.
+Note: the Test Engineer sees the same tests that grade the Coder. In the
+Coder/Test Engineer loop (run_loop.py) that is intended: as in real development,
+every failing test, official or hand-written, goes back to the Coder with what was
+expected, what was received and where it failed (test_feedback.py).
 
 Python 3.9 compatible. Nothing here executes generated code.
 """
@@ -24,17 +24,21 @@ FAILING = ('failed', 'timeout')
 
 DIAGNOSE_GUIDANCE = """The project's existing tests have already been run on
 the preceding Python code by the test harness; their outcomes are in
-test_results. Your job is to find the faults in that code. Do not write new
-tests, and do not fix, rewrite or return any code. For each failing test, work
-out from the original specification what the result should be, what the code
-does instead, and which part of the code is responsible. Group failures that
-share one cause. If every test passed, return verdict "no_faults_found", an
-empty faults list, and a summary stating that all tests passed and no further
-action is needed. Do not claim you ran anything yourself. Return only JSON,
-without Markdown fences or commentary:
+test_results, with each failure's expected value, received value and where it
+failed. Your job is to report the failures to the Coder so the code can be fixed.
+Do not write new tests, and do not fix, rewrite or return any code. For each
+failing test, give the test name, what was expected, what was received, where
+the failure occurred (the failing assertion or call, and the line of the code
+that raised, if any), and from the original specification the likely cause and
+the part of the code responsible. Group failures that share one cause. If every
+test passed, return verdict "no_faults_found", an empty faults list, and a
+summary stating that all tests passed and no further action is needed. Do not
+claim you ran anything yourself. Return only JSON, without Markdown fences or
+commentary:
 {"verdict": "faults_found" or "no_faults_found",
  "summary": "one or two sentences on the overall result",
- "faults": [{"failing_tests": ["test names"], "symptom": "...",
+ "faults": [{"failing_tests": ["test names"], "expected": "...", "received": "...",
+             "failed_at": "the failing assertion or call, and the raising code line if any",
              "cause": "...", "location": "the responsible code"}]}"""
 
 
@@ -45,12 +49,11 @@ def _clip(value, limit=400):
     return value if len(value) <= limit else value[:limit] + '...[truncated]'
 
 
-def format_test_results(result, item, suite, include_official=True):
+def format_test_results(result, item, suite):
     """The text handed to the Test Engineer: every original test and its outcome.
 
     result is check_suites.evaluate_artifact output for the Coder's code.
-    include_official=False (run_loop.py) leaves the official suite out entirely:
-    there it is held out for grading.
+    (run_loop.py uses test_feedback.format_feedback instead.)
     """
     cases = {c['name']: c for c in suite['cases']}
     additional, official = [], None
@@ -74,12 +77,8 @@ def format_test_results(result, item, suite, include_official=True):
     summary = dict(total=len(statuses), passed=statuses.count('passed'),
                    failed=sum(s in FAILING for s in statuses),
                    unresolved=sum(s not in ('passed',) + FAILING for s in statuses))
-    shown = dict(summary=summary, official_humaneval=official, additional_cases=additional)
-    if not include_official:
-        if official is not None:
-            raise ValueError('Official results must be removed before formatting held-out results.')
-        del shown['official_humaneval']
-    return json.dumps(shown, indent=1)
+    return json.dumps(dict(summary=summary, official_humaneval=official, additional_cases=additional),
+                      indent=1)
 
 
 def _strip_fences(text):
