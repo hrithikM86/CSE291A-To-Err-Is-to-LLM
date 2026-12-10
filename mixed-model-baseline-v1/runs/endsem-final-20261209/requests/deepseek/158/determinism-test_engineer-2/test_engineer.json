@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:158:determinism-test_engineer-2:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "d8b4b3a32dcaf6eb71adcdc8cff75f9c4ab746c97e0af57cbae609faba093438",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef find_max(words):\\n    \\\"\\\"\\\"Write a function that accepts a list of strings.\\n    The list contains different words. Return the word with maximum number\\n    of unique characters. If multiple strings have maximum number of unique\\n    characters, return the one which comes first in lexicographical order.\\n\\n    find_max([\\\"name\\\", \\\"of\\\", \\\"string\\\"]) == \\\"string\\\"\\n    find_max([\\\"name\\\", \\\"enam\\\", \\\"game\\\"]) == \\\"enam\\\"\\n    find_max([\\\"aaaaaaa\\\", \\\"bb\\\" ,\\\"cc\\\"]) == \\\"\\\"aaaaaaa\\\"\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def find_max(words):\\n    \\\"\\\"\\\"Return the word with the maximum number of unique characters.\\n    Ties are broken by lexicographical order.\\n    \\\"\\\"\\\"\\n    best_word = None\\n    best_unique = -1\\n\\n    for word in words:\\n        unique_count = len(set(word))\\n        if best_word is None or unique_count > best_unique:\\n            best_word = word\\n            best_unique = unique_count\\n        elif unique_count == best_unique and word < best_word:\\n            best_word = word\\n\\n    return best_word\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T16:46:32.551058+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-8fed7676",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def find_max(words):\n    \"\"\"Return the word with the maximum number of unique characters.\n    Ties are broken by lexicographical order.\n    \"\"\"\n    best_word = None\n    best_unique = -1\n\n    for word in words:\n        unique_count = len(set(word))\n        if best_word is None or unique_count > best_unique:\n            best_word = word\n            best_unique = unique_count\n        elif unique_count == best_unique and word < best_word:\n            best_word = word\n\n    return best_word",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need review spec. Need produce final source. Need consider edge cases. Function find_max(words). List contains different words. Return word with max unique chars, tie lexicographical first. Previous code seems correct. But need inspect potential defects: best_word None, best_unique -1. For empty list? Spec says list contains different words, likely non-empty. If empty returns None. Fine? Could be expected? No. Need preserve signature. Maybe docstring examples have typo. Need return complete source including imports (none). Need only code. But let's mentally check representative and boundary. find_max([\"name\",\"of\",\"string\"]): unique name 4, of 2, string 6 => string. [\"name\",\"enam\",\"game\"]: name 4, enam 4, game 4? name letters n,a,m,e =4; enam e,n,a,m=4; game g,a,m,e=4. Lexicographically first among all: \"enam\" < \"game\" < \"name\" yes. [\"aaaaaaa\",\"bb\",\"cc\"]: unique 1,2,2. max 2 tie bb vs cc lexicographically bb. But spec example says == \"\"aaaaaaa\" (typo with extra quote) Wait original spec: find_max([\"aaaaaaa\", \"bb\" ,\"cc\"]) == \"\"aaaaaaa\" This is weird: It says return \"aaaaaaa\" despite unique count 1 vs bb/cc 2. That contradicts stated rule. Let's parse: The docstring says Return word with maximum number of unique characters. If multiple strings have maximum number of unique characters, return one first lexicographical. Example [\"aaaaaaa\",\"bb\",\"cc\"] == \"\"aaaaaaa\" (double quote typo). That would be wrong under rule. Maybe original problem from CodeQuestions? Let's recall: There is a known problem \"find_max\" from codewars? It says \"Given a list of strings, return the word with maximum number of unique characters. If multiple strings have maximum number of unique characters, return the one which comes first in lexicographical order.\" Examples: find_max([\"name\", \"of\", \"string\"]) == \"string\"; find_max([\"name\", \"enam\", \"game\"]) == \"enam\"; find_max([\"aaaaaaa\", \"bb\" ,\"cc\"]) == \"aaaaaaa\". Wait why would \"aaaaaaa\" win? Let's recall actual Codewars kata \"Find the unique number\"? Hmm. There is a Codewars kata \"Maximum Multiple\"? Let's search memory: \"find_max\" maybe from Codewars \"Find the maximum\" with unique characters? I remember a kata: \"In this Kata, you will be given an array of strings and your task is to return the string with the most unique characters. If there is a tie, return the first one in alphabetical order.\" Example: find_max([\"name\", \"of\", \"string\"]) == \"string\"; find_max([\"name\", \"enam\", \"game\"]) == \"enam\"; find_max([\"aaaaaaa\", \"bb\" ,\"cc\"]) == \"aaaaaaa\". Wait that last is indeed from kata? Let's reason: \"aaaaaaa\" has 1 unique, \"bb\" 1 unique, \"cc\" 1 unique. Ah! I mistakenly counted bb as 2 unique? \"bb\" has one unique character b. \"cc\" one unique c. So all have 1 unique. Lexicographically first among \"aaaaaaa\", \"bb\", \"cc\" is \"aaaaaaa\". Yes correct. Good. Previous code returns aaaaaaa. Fine.\n\nNeed maybe include imports? None. Return code. Could improve docstring? Need complete final source. The previous artifact is correct. But maybe there is subtle issue: If words is empty, best_word None. Spec says list contains different words, likely non-empty. If empty, maybe should return None? No specified. Could leave. If words contains empty string? unique_count 0. best_word None, best_unique -1, first empty string sets best_word \"\" best_unique 0. Subsequent empty? list different words so no duplicate. If all empty? one. If words = [\"\"] returns \"\". Good. If words = [\"\", \"a\"]: first \"\" unique 0, then \"a\" unique 1 >0 => \"a\". Good. If words = [\"a\", \"\"] returns \"a\". Good. If words = [\"\", \"aa\"]: \"\" unique 0, \"aa\" unique 1 => \"aa\". Good. If words = [\"aa\", \"\"] returns \"aa\". Good. If words = [\"\", \"b\"]: \"b\" unique 1. Good. If words = [\"\", \"a\", \"b\"]: \"a\" unique 1, tie \"b\" not < \"a\", returns \"a\". Lexicographically first among max unique 1 is \"a\". Good. If words = [\"a\", \"b\", \"\"] returns \"a\". Good.\n\nPotential issue: Lexicographical order in Python uses Unicode code points, case-sensitive. Spec likely standard. Fine.\n\nNeed final only Python code. No markdown. Could include docstring. Ensure exact function name and signature. Return complete final source. Use previous artifact. Maybe no imports. Let's produce.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need review spec. Need produce final source. Need consider edge cases. Function find_max(words). List contains different words. Return word with max unique chars, tie lexicographical first. Previous code seems correct. But need inspect potential defects: best_word None, best_unique -1. For empty list? Spec says list contains different words, likely non-empty. If empty returns None. Fine? Could be expected? No. Need preserve signature. Maybe docstring examples have typo. Need return complete source including imports (none). Need only code. But let's mentally check representative and boundary. find_max([\"name\",\"of\",\"string\"]): unique name 4, of 2, string 6 => string. [\"name\",\"enam\",\"game\"]: name 4, enam 4, game 4? name letters n,a,m,e =4; enam e,n,a,m=4; game g,a,m,e=4. Lexicographically first among all: \"enam\" < \"game\" < \"name\" yes. [\"aaaaaaa\",\"bb\",\"cc\"]: unique 1,2,2. max 2 tie bb vs cc lexicographically bb. But spec example says == \"\"aaaaaaa\" (typo with extra quote) Wait original spec: find_max([\"aaaaaaa\", \"bb\" ,\"cc\"]) == \"\"aaaaaaa\" This is weird: It says return \"aaaaaaa\" despite unique count 1 vs bb/cc 2. That contradicts stated rule. Let's parse: The docstring says Return word with maximum number of unique characters. If multiple strings have maximum number of unique characters, return one first lexicographical. Example [\"aaaaaaa\",\"bb\",\"cc\"] == \"\"aaaaaaa\" (double quote typo). That would be wrong under rule. Maybe original problem from CodeQuestions? Let's recall: There is a known problem \"find_max\" from codewars? It says \"Given a list of strings, return the word with maximum number of unique characters. If multiple strings have maximum number of unique characters, return the one which comes first in lexicographical order.\" Examples: find_max([\"name\", \"of\", \"string\"]) == \"string\"; find_max([\"name\", \"enam\", \"game\"]) == \"enam\"; find_max([\"aaaaaaa\", \"bb\" ,\"cc\"]) == \"aaaaaaa\". Wait why would \"aaaaaaa\" win? Let's recall actual Codewars kata \"Find the unique number\"? Hmm. There is a Codewars kata \"Maximum Multiple\"? Let's search memory: \"find_max\" maybe from Codewars \"Find the maximum\" with unique characters? I remember a kata: \"In this Kata, you will be given an array of strings and your task is to return the string with the most unique characters. If there is a tie, return the first one in alphabetical order.\" Example: find_max([\"name\", \"of\", \"string\"]) == \"string\"; find_max([\"name\", \"enam\", \"game\"]) == \"enam\"; find_max([\"aaaaaaa\", \"bb\" ,\"cc\"]) == \"aaaaaaa\". Wait that last is indeed from kata? Let's reason: \"aaaaaaa\" has 1 unique, \"bb\" 1 unique, \"cc\" 1 unique. Ah! I mistakenly counted bb as 2 unique? \"bb\" has one unique character b. \"cc\" one unique c. So all have 1 unique. Lexicographically first among \"aaaaaaa\", \"bb\", \"cc\" is \"aaaaaaa\". Yes correct. Good. Previous code returns aaaaaaa. Fine.\n\nNeed maybe include imports? None. Return code. Could improve docstring? Need complete final source. The previous artifact is correct. But maybe there is subtle issue: If words is empty, best_word None. Spec says list contains different words, likely non-empty. If empty, maybe should return None? No specified. Could leave. If words contains empty string? unique_count 0. best_word None, best_unique -1, first empty string sets best_word \"\" best_unique 0. Subsequent empty? list different words so no duplicate. If all empty? one. If words = [\"\"] returns \"\". Good. If words = [\"\", \"a\"]: first \"\" unique 0, then \"a\" unique 1 >0 => \"a\". Good. If words = [\"a\", \"\"] returns \"a\". Good. If words = [\"\", \"aa\"]: \"\" unique 0, \"aa\" unique 1 => \"aa\". Good. If words = [\"aa\", \"\"] returns \"aa\". Good. If words = [\"\", \"b\"]: \"b\" unique 1. Good. If words = [\"\", \"a\", \"b\"]: \"a\" unique 1, tie \"b\" not < \"a\", returns \"a\". Lexicographically first among max unique 1 is \"a\". Good. If words = [\"a\", \"b\", \"\"] returns \"a\". Good.\n\nPotential issue: Lexicographical order in Python uses Unicode code points, case-sensitive. Spec likely standard. Fine.\n\nNeed final only Python code. No markdown. Could include docstring. Ensure exact function name and signature. Return complete final source. Use previous artifact. Maybe no imports. Let's produce."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796921192,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 1216,
+          "prompt_tokens": 436,
+          "total_tokens": 1652,
+          "completion_tokens_details": {
+            "reasoning_tokens": 1107
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 384,
+            "created_cache_tokens": 0
+          },
+          "cache_read_input_tokens": 384
+        }
+      },
+      "request_seconds": 5.46073441603221
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+
+deepseek HumanEval/1 — baseline
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Function:** `separate_paren_groups(paren_string: str) -> List[str]`
+- **Input:** A string containing zero or more balanced groups of nested parentheses, possibly with spaces.
+- **Output:** A list of strings, where each string is one top-level balanced parenthesis group.
+- **Behavior:**
+  - Ignore all spaces in the input.
+  - Preserve the original order of groups.
+  - Preserve parentheses exactly as they appear after removing spaces.
+  - Nested parentheses within a group remain part of that group.
+  - Separate groups are not nested within each other.
+- **Edge cases:**
+  - Empty input or input containing only spaces returns an empty list.
+  - A single balanced group returns a one-element list.
+  - Multiple adjacent groups are returned as separate list elements.
+  - Input is assumed to contain only spaces and properly balanced parentheses; malformed input behavior is unspecified.
+- **Contract:** Do not change the function name, parameters, return type, or documented behavior.
+Running architect: api-deepseek-4.1-flash
+**Design**
+
+Scan the input left to right, ignoring spaces. Maintain a depth counter and a buffer for the current top-level group.
+
+- When depth is 0 and an opening parenthesis is encountered, start a new buffer and set depth to 1.
+- While inside a group, append every non-space parenthesis to the buffer.
+- Increment depth on `(`, decrement on `)`.
+- When depth returns to 0, the buffer is a complete top-level balanced group; append it to the result and clear the buffer.
+- Continue until the string is exhausted.
+
+This preserves group order and exact parentheses after space removal. Nested parentheses remain within their enclosing top-level group. Adjacent groups are naturally separated when depth reaches 0.
+
+**Edge cases**
+
+- Empty input or only spaces: return an empty list.
+- Single balanced group: return a one-element list.
+- Multiple adjacent groups: return each separately.
+- Malformed input is unspecified by the original specification; no special recovery is required.
+
+**Complexity**
+
+Time: O(n), where n is the input length, since each character is examined once.  
+Space: O(n) for the output and current group buffer.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- **Signature:** `def separate_paren_groups(paren_string: str) -> List[str]:`
+- Import `List` from `typing`.
+- Initialize `result: List[str] = []`, `depth = 0`, `buffer = []`.
+- Iterate over each character in `paren_string`:
+  - Skip spaces.
+  - If `char == '('`:
+    - If `depth == 0`, start a new buffer.
+    - Append `'('` to buffer.
+    - Increment `depth`.
+  - If `char == ')'`:
+    - Append `')'` to buffer.
+    - Decrement `depth`.
+    - If `depth == 0`, append `''.join(buffer)` to `result` and clear buffer.
+- Return `result`.
+
+**Boundary Conditions**
+
+- Empty string or spaces only: return `[]`.
+- Single balanced group: return one-element list.
+- Multiple adjacent groups: return each separately.
+- Nested parentheses: keep inside their enclosing top-level group.
+- Ignore all spaces.
+- Malformed input is unspecified; no recovery required.
+- Preserve original group order and exact parentheses after space removal.
+Running coder: api-deepseek-4.1-flash
+from typing import List
+
+
+def separate_paren_groups(paren_string: str) -> List[str]:
+    result: List[str] = []
+    depth = 0
+    buffer: List[str] = []
+
+    for char in paren_string:
+        if char == ' ':
+            continue
+
+        if char == '(':
+            if depth == 0:
+                buffer = []
+            buffer.append(char)
+            depth += 1
+        elif char == ')':
+            buffer.append(char)
+            depth -= 1
+            if depth == 0:
+                result.append(''.join(buffer))
+                buffer = []
+
+    return result
+Running test_engineer: api-deepseek-4.1-flash
+from typing import List
+
+
+def separate_paren_groups(paren_string: str) -> List[str]:
+    result: List[str] = []
+    depth = 0
+    buffer: List[str] = []
+
+    for char in paren_string:
+        if char == ' ':
+            continue
+
+        if char == '(':
+            if depth == 0:
+                buffer = []
+            buffer.append(char)
+            depth += 1
+        elif char == ')':
+            buffer.append(char)
+            depth -= 1
+            if depth == 0:
+                result.append(''.join(buffer))
+                buffer = []
+
+    return result

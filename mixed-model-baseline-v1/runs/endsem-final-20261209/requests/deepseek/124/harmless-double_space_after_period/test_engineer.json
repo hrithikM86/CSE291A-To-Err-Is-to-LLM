@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:124:harmless-double_space_after_period:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "8f0b1f9e32e7127c600373b1e3f7fa7e81c9bfd4c15764b3c061fd4a29850879",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef valid_date(date):\\n    \\\"\\\"\\\"You have to write a function which validates a given date string and\\n    returns True if the date is valid otherwise False.\\n    The date is valid if all of the following rules are satisfied:\\n    1. The date string is not empty.\\n    2. The number of days is not less than 1 or higher than 31 days for months 1,3,5,7,8,10,12. And the number of days is not less than 1 or higher than 30 days for months 4,6,9,11. And, the number of days is not less than 1 or higher than 29 for the month 2.\\n    3. The months should not be less than 1 or higher than 12.\\n    4. The date should be in the format: mm-dd-yyyy\\n\\n    for example: \\n    valid_date('03-11-2000') => True\\n\\n    valid_date('15-01-2012') => False\\n\\n    valid_date('04-0-2040') => False\\n\\n    valid_date('06-04-2020') => True\\n\\n    valid_date('06/04/2020') => False\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def valid_date(date):\\n    if not isinstance(date, str) or not date:\\n        return False\\n\\n    if len(date) != 10:\\n        return False\\n\\n    if date[2] != '-' or date[5] != '-':\\n        return False\\n\\n    for i, ch in enumerate(date):\\n        if i in (2, 5):\\n            continue\\n        if ch < '0' or ch > '9':\\n            return False\\n\\n    month = int(date[0:2])\\n    day = int(date[3:5])\\n\\n    if month < 1 or month > 12:\\n        return False\\n\\n    if month in (1, 3, 5, 7, 8, 10, 12):\\n        max_day = 31\\n    elif month in (4, 6, 9, 11):\\n        max_day = 30\\n    else:\\n        max_day = 29\\n\\n    if day < 1 or day > max_day:\\n        return False\\n\\n    return True\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T15:23:17.446548+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-ab1fd46c",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def valid_date(date):\n    if not isinstance(date, str) or not date:\n        return False\n\n    if len(date) != 10:\n        return False\n\n    if date[2] != '-' or date[5] != '-':\n        return False\n\n    for i, ch in enumerate(date):\n        if i in (2, 5):\n            continue\n        if ch < '0' or ch > '9':\n            return False\n\n    month = int(date[0:2])\n    day = int(date[3:5])\n\n    if month < 1 or month > 12:\n        return False\n\n    if month in (1, 3, 5, 7, 8, 10, 12):\n        max_day = 31\n    elif month in (4, 6, 9, 11):\n        max_day = 30\n    else:\n        max_day = 29\n\n    if day < 1 or day > max_day:\n        return False\n\n    return True",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need review spec. Need identify defects. Function valid_date. Previous code checks isinstance str, nonempty, len 10, hyphens positions, digits, month/day ranges. Spec format mm-dd-yyyy. Does it require year validation? No. But format implies yyyy four digits. Code checks all non-hyphen chars digits, so year digits. It doesn't check year? Fine. Potential issue: date string with non-ASCII digits? ch < '0' or ch > '9' rejects. Good.\n\nNeed consider empty string. Good. Month 2 max 29 per spec, no leap year. Good. Month/day leading zeros? Format mm-dd-yyyy. Does \"04-0-2040\" false due len. What about \"4-01-2020\"? len 9 false. \"004-01-2020\" len 11 false. \"00-01-2020\" month 0 false. \"01-00-2020\" day 0 false. \"01-01-0000\" true? Spec doesn't restrict year. Format yyyy, digits. Good.\n\nPotential issue: date could be subclass? isinstance okay. If date is bytes? false. Good.\n\nNeed return complete final source including imports. No imports needed. Preserve exact name/signature. Return only code. Could just output same code. But maybe need correct defect? Let's scrutinize original spec: \"The date string is not empty.\" \"number of days is not less than 1 or higher than 31 days for months...\" \"months should not be less than 1 or higher than 12.\" \"format mm-dd-yyyy\". The code enforces exactly 10 chars and hyphens at positions. It doesn't explicitly ensure year is 4 digits? len and digit check yes. It doesn't ensure month/day are exactly two digits? len and positions yes. It doesn't ensure year not empty? yes.\n\nPotential hidden issue: The code uses `if not isinstance(date, str) or not date:` then len. If date is str subclass okay. If date is e.g. \"01-01-2020\\n\"? len 11 false. Good.\n\nCould there be issue with `int(date[0:2])` if date contains Unicode digits? It rejects non ASCII. Good.\n\nNeed maybe include docstring? Not necessary but final source can include function. The instruction: \"Return the complete final Python source, including imports, even if no changes are needed.\" So include def. No markdown. We can include docstring? It says complete final source. We can include original docstring? It might be okay. But final answer only code. Need not include commentary. We can include function with docstring maybe. The previous artifact lacks docstring. The final source should be complete. I can include docstring? It doesn't hurt. But \"Preserve exact function name and signature.\" Docstring okay. But to be safe, include function only. Maybe include no imports. Need ensure no Markdown fences. Final.\n\nWait, maybe there is a subtle defect: The spec says \"The number of days is not less than 1 or higher than 31 days for months 1,3,5,7,8,10,12. And ... 30 days for months 4,6,9,11. And ... 29 for month 2.\" The code uses month in tuple. Good.\n\nCould there be issue with date string \"01-01-2020\" returns True. \"13-01-2020\" false. \"01-32-2020\" false. \"02-29-2020\" true. \"02-30-2020\" false. \"04-31-2020\" false. \"12-31-2020\" true. \"00-00-0000\" false. \"01-01-202\" len 9 false. \"01-01-20200\" len 11 false. \"01-01-20a0\" false. \"01-01-2020 \" false. Good.\n\nNeed maybe check `date[2] != '-' or date[5] != '-'` before digit loop. Good.\n\nPotential issue: If date is a string with non-ASCII hyphen? false. Good.\n\nNo changes needed. Return same code. But maybe include `def valid_date(date):` with docstring? The final answer should be complete final Python source. I'll output code exactly. Ensure no markdown.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need review spec. Need identify defects. Function valid_date. Previous code checks isinstance str, nonempty, len 10, hyphens positions, digits, month/day ranges. Spec format mm-dd-yyyy. Does it require year validation? No. But format implies yyyy four digits. Code checks all non-hyphen chars digits, so year digits. It doesn't check year? Fine. Potential issue: date string with non-ASCII digits? ch < '0' or ch > '9' rejects. Good.\n\nNeed consider empty string. Good. Month 2 max 29 per spec, no leap year. Good. Month/day leading zeros? Format mm-dd-yyyy. Does \"04-0-2040\" false due len. What about \"4-01-2020\"? len 9 false. \"004-01-2020\" len 11 false. \"00-01-2020\" month 0 false. \"01-00-2020\" day 0 false. \"01-01-0000\" true? Spec doesn't restrict year. Format yyyy, digits. Good.\n\nPotential issue: date could be subclass? isinstance okay. If date is bytes? false. Good.\n\nNeed return complete final source including imports. No imports needed. Preserve exact name/signature. Return only code. Could just output same code. But maybe need correct defect? Let's scrutinize original spec: \"The date string is not empty.\" \"number of days is not less than 1 or higher than 31 days for months...\" \"months should not be less than 1 or higher than 12.\" \"format mm-dd-yyyy\". The code enforces exactly 10 chars and hyphens at positions. It doesn't explicitly ensure year is 4 digits? len and digit check yes. It doesn't ensure month/day are exactly two digits? len and positions yes. It doesn't ensure year not empty? yes.\n\nPotential hidden issue: The code uses `if not isinstance(date, str) or not date:` then len. If date is str subclass okay. If date is e.g. \"01-01-2020\\n\"? len 11 false. Good.\n\nCould there be issue with `int(date[0:2])` if date contains Unicode digits? It rejects non ASCII. Good.\n\nNeed maybe include docstring? Not necessary but final source can include function. The instruction: \"Return the complete final Python source, including imports, even if no changes are needed.\" So include def. No markdown. We can include docstring? It says complete final source. We can include original docstring? It might be okay. But final answer only code. Need not include commentary. We can include function with docstring maybe. The previous artifact lacks docstring. The final source should be complete. I can include docstring? It doesn't hurt. But \"Preserve exact function name and signature.\" Docstring okay. But to be safe, include function only. Maybe include no imports. Need ensure no Markdown fences. Final.\n\nWait, maybe there is a subtle defect: The spec says \"The number of days is not less than 1 or higher than 31 days for months 1,3,5,7,8,10,12. And ... 30 days for months 4,6,9,11. And ... 29 for month 2.\" The code uses month in tuple. Good.\n\nCould there be issue with date string \"01-01-2020\" returns True. \"13-01-2020\" false. \"01-32-2020\" false. \"02-29-2020\" true. \"02-30-2020\" false. \"04-31-2020\" false. \"12-31-2020\" true. \"00-00-0000\" false. \"01-01-202\" len 9 false. \"01-01-20200\" len 11 false. \"01-01-20a0\" false. \"01-01-2020 \" false. Good.\n\nNeed maybe check `date[2] != '-' or date[5] != '-'` before digit loop. Good.\n\nPotential issue: If date is a string with non-ASCII hyphen? false. Good.\n\nNo changes needed. Return same code. But maybe include `def valid_date(date):` with docstring? The final answer should be complete final Python source. I'll output code exactly. Ensure no markdown."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796916197,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 1155,
+          "prompt_tokens": 692,
+          "total_tokens": 1847,
+          "completion_tokens_details": {
+            "reasoning_tokens": 940
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 512,
+            "created_cache_tokens": 128
+          },
+          "cache_read_input_tokens": 512
+        }
+      },
+      "request_seconds": 5.409234417020343
+    }
+  ]
+}

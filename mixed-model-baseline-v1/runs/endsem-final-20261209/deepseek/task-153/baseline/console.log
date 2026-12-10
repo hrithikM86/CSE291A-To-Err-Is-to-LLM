@@ -1,0 +1,101 @@
+
+deepseek HumanEval/153 — baseline
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Function:** `Strongest_Extension(class_name, extensions)`
+- **Inputs:**
+  - `class_name`: a string.
+  - `extensions`: a list of extension-name strings.
+- **Output:** a string formatted as `ClassName.StrongestExtensionName`.
+
+**Required behavior**
+1. For each extension, compute its strength as:
+   - `CAP` = number of uppercase letters in the extension name.
+   - `SM` = number of lowercase letters in the extension name.
+   - Strength = `CAP - SM`.
+2. Select the extension with the highest strength.
+3. If multiple extensions have the same highest strength, select the one appearing earliest in `extensions`.
+4. Return `class_name + "." + selected_extension`.
+
+**Edge cases**
+- Non-letter characters do not affect `CAP` or `SM`.
+- Preserve the selected extension’s original spelling and casing.
+- The function contract does not define behavior for an empty `extensions` list; callers should provide at least one extension.
+- Do not change the function name, parameters, or return format.
+Running architect: api-deepseek-4.1-flash
+**Algorithm**
+
+1. Assume `extensions` is non-empty; otherwise behavior is undefined by the specification. Optionally raise an error defensively.
+2. Initialize `best_extension` to the first extension and compute its strength.
+3. For each remaining extension in list order:
+   - Scan its characters.
+   - Count uppercase letters as `CAP`.
+   - Count lowercase letters as `SM`.
+   - Compute strength as `CAP - SM`.
+   - If this strength is strictly greater than the current best strength, update `best_extension` and `best_strength`.
+   - If equal, do not update, preserving the earliest extension.
+4. Return `class_name + "." + best_extension`.
+
+**Edge cases**
+
+- Non-letter characters are ignored in both counts.
+- Preserve the selected extension’s original spelling and casing.
+- Ties are resolved by earliest occurrence in `extensions`.
+- `class_name` is returned unchanged before the dot.
+- Empty `extensions` is outside the contract; defensive handling may raise `ValueError`.
+
+**Complexity**
+
+Time: `O(N)`, where `N` is the total number of characters across all extension names.  
+Space: `O(1)` additional space.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- **Signature:** `def Strongest_Extension(class_name, extensions):`
+- **Contract:** Return `ClassName.StrongestExtensionName` using the strongest extension by strength `CAP - SM`, where `CAP` = uppercase letter count and `SM` = lowercase letter count.
+- **Assumption:** `extensions` is non-empty per specification. Optionally raise `ValueError` defensively if empty.
+- **Initialize:** Set `best_extension = extensions[0]`; compute its strength.
+- **Iterate:** For each remaining extension in original list order:
+  - Count uppercase letters and lowercase letters.
+  - Ignore non-letter characters.
+  - Compute `strength = CAP - SM`.
+  - Update `best_extension` only if `strength > best_strength`.
+  - On ties, keep the earlier extension.
+- **Return:** `class_name + "." + best_extension`.
+- **Boundary conditions:**
+  - Preserve original extension spelling/casing.
+  - Preserve `class_name` unchanged.
+  - Ties resolve to earliest occurrence.
+  - Non-letter characters do not affect strength.
+- **Complexity:** `O(N)` time over total characters; `O(1)` extra space.
+Running coder: api-deepseek-4.1-flash
+def Strongest_Extension(class_name, extensions):
+    if not extensions:
+        raise ValueError("extensions must be non-empty")
+
+    best_extension = extensions[0]
+    best_strength = sum(c.isupper() for c in best_extension) - sum(c.islower() for c in best_extension)
+
+    for extension in extensions[1:]:
+        strength = sum(c.isupper() for c in extension) - sum(c.islower() for c in extension)
+        if strength > best_strength:
+            best_extension = extension
+            best_strength = strength
+
+    return class_name + "." + best_extension
+Running test_engineer: api-deepseek-4.1-flash
+def Strongest_Extension(class_name, extensions):
+    if not extensions:
+        raise ValueError("extensions must be non-empty")
+
+    best_extension = extensions[0]
+    best_strength = sum(c.isupper() for c in best_extension) - sum(c.islower() for c in best_extension)
+
+    for extension in extensions[1:]:
+        strength = sum(c.isupper() for c in extension) - sum(c.islower() for c in extension)
+        if strength > best_strength:
+            best_extension = extension
+            best_strength = strength
+
+    return class_name + "." + best_extension

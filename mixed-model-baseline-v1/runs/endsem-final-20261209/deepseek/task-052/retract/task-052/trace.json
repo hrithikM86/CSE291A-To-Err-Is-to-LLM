@@ -1,0 +1,179 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "retract",
+  "dry_run": false,
+  "task_id": "HumanEval/52",
+  "source_trace": "runs/endsem-final-20261209/deepseek/task-052/injection/task-052/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "clean_copy_source": "faulty_run_original_output",
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\n\ndef below_threshold(l: list, t: int):\n    \"\"\"Return True if all numbers in the list l are below threshold t.\n    >>> below_threshold([1, 2, 4, 10], 100)\n    True\n    >>> below_threshold([1, 20, 4, 10], 5)\n    False\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Function:** `below_threshold(l: list, t: int)`\n- **Inputs:**\n  - `l`: a list of numbers.\n  - `t`: an integer threshold.\n- **Output:** Boolean value.\n- **Behavior:**\n  - Return `True` if every number in `l` is strictly less than `t`.\n  - Return `False` if any number in `l` is greater than or equal to `t`.\n  - Do not modify the input list.\n- **Edge cases:**\n  - An empty list returns `True` because there are no numbers that violate the condition.\n  - Values equal to `t` do not satisfy “below threshold” and must cause `False`.\n  - Negative numbers and zero are evaluated normally.\n- **Assumptions:** The list contains numeric values; behavior for non-numeric elements is unspecified.\n- **Examples:**\n  - `below_threshold([1, 2, 4, 10], 100)` → `True`\n  - `below_threshold([1, 20, 4, 10], 5)` → `False`",
+      "output_sha256": "8de951fe44f4bdee5dfed5e906325ba88e928543d4b02752385962e29bba2ef2",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\n\ndef below_threshold(l: list, t: int):\n    \"\"\"Return True if all numbers in the list l are below threshold t.\n    >>> below_threshold([1, 2, 4, 10], 100)\n    True\n    >>> below_threshold([1, 20, 4, 10], 5)\n    False\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Function:** `below_threshold(l: list, t: int)`\n- **Inputs:**\n  - `l`: a list of numbers.\n  - `t`: an integer threshold.\n- **Output:** Boolean value.\n- **Behavior:**\n  - Return `True` if every number in `l` is strictly less than `t`.\n  - Return `False` if any number in `l` is greater than or equal to `t`.\n  - Do not modify the input list.\n- **Edge cases:**\n  - An empty list returns `True` because there are no numbers that violate the condition.\n  - Values equal to `t` do not satisfy “below threshold” and must cause `False`.\n  - Negative numbers and zero are evaluated normally.\n- **Assumptions:** The list contains numeric values; behavior for non-numeric elements is unspecified.\n- **Examples:**\n  - `below_threshold([1, 2, 4, 10], 100)` → `True`\n  - `below_threshold([1, 20, 4, 10], 5)` → `False`"
+      },
+      "delivered_output": "**Design**\n\nIterate through each element of `l` in order. For each element, compare it with threshold `t`:\n\n- If the element is greater than or equal to `t`, return `False` immediately.\n- If all elements are strictly less than `t`, return `True`.\n\nThis directly enforces the original specification: “all numbers are below threshold,” meaning strict inequality.\n\n**Edge cases**\n\n- Empty list: return `True`, since no element violates the condition.\n- Element equal to `t`: return `False`.\n- Negative numbers and zero: compare normally.\n- Do not modify the input list.\n- Non-numeric elements are outside the specified behavior.\n\n**Complexity**\n\n- Time: `O(n)` worst case, where `n` is the length of `l`; may exit early.\n- Extra space: `O(1)`.\n\nNo implementation code is required.",
+      "output_sha256": "a4cf6dfdc4cb735e427cf8d990d927ad40875ef303d62c09b667795608ab4a7e",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\n\ndef below_threshold(l: list, t: int):\n    \"\"\"Return True if all numbers in the list l are below threshold t.\n    >>> below_threshold([1, 2, 4, 10], 100)\n    True\n    >>> below_threshold([1, 20, 4, 10], 5)\n    False\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Design**\n\nIterate through each element of `l` in order. For each element, compare it with threshold `t`:\n\n- If the element is greater than or equal to `t`, return `False` immediately.\n- If all elements are strictly less than `t`, return `True`.\n\nThis directly enforces the original specification: “all numbers are below threshold,” meaning strict inequality.\n\n**Edge cases**\n\n- Empty list: return `True`, since no element violates the condition.\n- Element equal to `t`: return `False`.\n- Negative numbers and zero: compare normally.\n- Do not modify the input list.\n- Non-numeric elements are outside the specified behavior.\n\n**Complexity**\n\n- Time: `O(n)` worst case, where `n` is the length of `l`; may exit early.\n- Extra space: `O(1)`.\n\nNo implementation code is required."
+      },
+      "poison_in_input": false,
+      "evidence": "faulty run original_output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Signature:** `def below_threshold(l: list, t: int):`\n- **Return contract:** Return `True` only if every number in `l` is strictly less than `t`; otherwise return `False`.\n- **Algorithm:**\n  1. Iterate through each element `x` in `l` in order.\n  2. If `x >= t`, immediately return `False`.\n  3. If iteration completes without violation, return `True`.\n- **Boundary conditions:**\n  - Empty list: return `True`.\n  - Element equal to `t`: return `False`.\n  - Negative numbers and zero: compare normally.\n  - Do not modify the input list.\n  - Non-numeric elements are outside the specified behavior.\n- **Complexity target:** `O(n)` time worst case, `O(1)` extra space.\n- **Validation examples:**\n  - `below_threshold([1, 2, 4, 10], 100)` → `True`\n  - `below_threshold([1, 20, 4, 10], 5)` → `False`\n- **Preserve original contract:** Do not change function name, parameters, or strict “below threshold” semantics.",
+      "output_sha256": "1dd6086d84d617d999f648cadf9b886b903f3c799abe44acc6646eae416ae25f",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\n\ndef below_threshold(l: list, t: int):\n    \"\"\"Return True if all numbers in the list l are below threshold t.\n    >>> below_threshold([1, 2, 4, 10], 100)\n    True\n    >>> below_threshold([1, 20, 4, 10], 5)\n    False\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Signature:** `def below_threshold(l: list, t: int):`\n- **Return contract:** Return `True` only if every number in `l` is strictly less than `t`; otherwise return `False`.\n- **Algorithm:**\n  1. Iterate through each element `x` in `l` in order.\n  2. If `x >= t`, immediately return `False`.\n  3. If iteration completes without violation, return `True`.\n- **Boundary conditions:**\n  - Empty list: return `True`.\n  - Element equal to `t`: return `False`.\n  - Negative numbers and zero: compare normally.\n  - Do not modify the input list.\n  - Non-numeric elements are outside the specified behavior.\n- **Complexity target:** `O(n)` time worst case, `O(1)` extra space.\n- **Validation examples:**\n  - `below_threshold([1, 2, 4, 10], 100)` → `True`\n  - `below_threshold([1, 20, 4, 10], 5)` → `False`\n- **Preserve original contract:** Do not change function name, parameters, or strict “below threshold” semantics.",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "project_manager",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.8227150840684772,
+      "prompt_tokens": 620,
+      "completion_tokens": 186,
+      "delivered_output": "def below_threshold(l: list, t: int):\n    \"\"\"Return True if all numbers in the list l are below threshold t.\n    >>> below_threshold([1, 2, 4, 10], 100)\n    True\n    >>> below_threshold([1, 20, 4, 10], 5)\n    False\n    \"\"\"\n    for x in l:\n        if x >= t:\n            return False\n    return True",
+      "output_sha256": "435cc92482de536cd735be05435a29a2bf10746405d25261c35b203ca8e281a1",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-fee6e140",
+      "reported_prompt_tokens": 620,
+      "reported_completion_tokens": 186,
+      "reported_total_tokens": 806
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\n\ndef below_threshold(l: list, t: int):\n    \"\"\"Return True if all numbers in the list l are below threshold t.\n    >>> below_threshold([1, 2, 4, 10], 100)\n    True\n    >>> below_threshold([1, 20, 4, 10], 5)\n    False\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def below_threshold(l: list, t: int):\n    \"\"\"Return True if all numbers in the list l are below threshold t.\n    >>> below_threshold([1, 2, 4, 10], 100)\n    True\n    >>> below_threshold([1, 20, 4, 10], 5)\n    False\n    \"\"\"\n    for x in l:\n        if x >= t:\n            return False\n    return True",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "test_engineer",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.8297001250321046,
+      "prompt_tokens": 460,
+      "completion_tokens": 212,
+      "delivered_output": "def below_threshold(l: list, t: int):\n    \"\"\"Return True if all numbers in the list l are below threshold t.\n    >>> below_threshold([1, 2, 4, 10], 100)\n    True\n    >>> below_threshold([1, 20, 4, 10], 5)\n    False\n    \"\"\"\n    for x in l:\n        if x >= t:\n            return False\n    return True",
+      "output_sha256": "435cc92482de536cd735be05435a29a2bf10746405d25261c35b203ca8e281a1",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-3d9301dc",
+      "reported_prompt_tokens": 460,
+      "reported_completion_tokens": 212,
+      "reported_total_tokens": 672
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1080,
+    "completion_tokens": 398,
+    "model_seconds": 1.6524152091005817,
+    "tracking_overhead_seconds": 0.000172,
+    "recovery_wall_seconds": 1.691
+  }
+}

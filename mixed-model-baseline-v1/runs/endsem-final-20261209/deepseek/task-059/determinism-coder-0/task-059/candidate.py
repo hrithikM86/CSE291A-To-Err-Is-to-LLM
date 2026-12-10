@@ -1,0 +1,20 @@
+def largest_prime_factor(n: int):
+    """Return the largest prime factor of n. Assume n > 1 and is not a prime."""
+    m = n
+    largest = 1
+
+    while m % 2 == 0:
+        largest = 2
+        m //= 2
+
+    d = 3
+    while d * d <= m:
+        while m % d == 0:
+            largest = d
+            m //= d
+        d += 2
+
+    if m > 1:
+        largest = m
+
+    return largest

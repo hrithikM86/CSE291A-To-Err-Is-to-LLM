@@ -1,0 +1,20 @@
+from typing import List
+
+
+def rescale_to_unit(numbers: List[float]) -> List[float]:
+    """Given a list of numbers (of at least two elements), apply a linear
+    transform such that the smallest number becomes 0 and the largest becomes 1.
+
+    >>> rescale_to_unit([1.0, 2.0, 3.0, 4.0, 5.0])
+    [0.0, 0.25, 0.5, 0.75, 1.0]
+    """
+    if len(numbers) < 2:
+        raise ValueError("At least two numbers are required")
+
+    lo = min(numbers)
+    hi = max(numbers)
+
+    if lo == hi:
+        raise ValueError("Cannot rescale: all values are equal")
+
+    return [(x - lo) / (hi - lo) for x in numbers]

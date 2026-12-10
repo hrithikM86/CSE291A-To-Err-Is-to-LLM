@@ -1,0 +1,94 @@
+
+deepseek HumanEval/130 — full-restart
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Input:** A non-negative integer `n`.
+- **Output:** A list containing the first `n + 1` numbers of the Tribonacci sequence, in order.
+- **Sequence definition:**
+  - The returned list begins with `1`, then `3`, then `2`, then `8`, matching `tri(3) = [1, 3, 2, 8]`.
+  - `tri(1) = 3`.
+  - For even `n`, `tri(n) = 1 + n / 2`.
+  - For odd `n`, `tri(n) = tri(n - 1) + tri(n - 2) + tri(n + 1)`.
+- **Required behavior:** Return exactly `n + 1` terms. The odd-index recurrence references a later term, so all returned terms must be consistent with the recurrence.
+- **Edge cases:**
+  - `n = 0` must return `[1]`.
+  - `n = 1` must return `[1, 3]`.
+  - `n = 2` must return `[1, 3, 2]`.
+  - Negative inputs are outside the contract.
+- Do not change the function contract.
+Running architect: api-deepseek-4.1-flash
+**Algorithm Design**
+
+Treat the sequence as indexed from `0`, since `tri(3) = [1, 3, 2, 8]` implies `tri(0) = 1`.
+
+1. If `n = 0`, return `[1]`.
+2. If `n = 1`, return `[1, 3]`.
+3. If `n = 2`, return `[1, 3, 2]`.
+4. Otherwise initialize the result with `[1, 3, 2]`.
+5. For each index `k` from `3` through `n`:
+   - If `k` is even, compute `tri(k) = 1 + k/2`.
+   - If `k` is odd, compute `tri(k) = tri(k-1) + tri(k-2) + tri(k+1)`. Since `k+1` is even, substitute `tri(k+1) = 1 + (k+1)/2`, avoiding forward dependency.
+6. Append each computed value to the result.
+7. Return the list containing exactly `n + 1` terms.
+
+**Edge Cases**
+
+- `n = 0`, `1`, or `2` use the explicit base lists.
+- Negative inputs are outside the contract.
+- Use exact integer division for even-index formulas.
+
+**Complexity**
+
+Time: `O(n)`. Space: `O(n)` for the required output list.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- **Signature:** `def tri(n):`
+- **Contract:** Given non-negative integer `n`, return a list of the first `n + 1` Tribonacci-sequence values.
+- **Indexing:** Use 0-based sequence indexing:
+  - `tri(0) = 1`
+  - `tri(1) = 3`
+  - `tri(2) = 2`
+- **Boundary conditions:**
+  - If `n == 0`, return `[1]`.
+  - If `n == 1`, return `[1, 3]`.
+  - If `n == 2`, return `[1, 3, 2]`.
+  - Negative `n` is outside the contract; no special handling required.
+- **Algorithm steps:**
+  1. Initialize `result = [1, 3, 2]`.
+  2. For each `k` from `3` through `n` inclusive:
+     - If `k` is even, append `1 + k // 2`.
+     - If `k` is odd, append `result[k - 1] + result[k - 2] + (1 + (k + 1) // 2)`.
+  3. Return `result`.
+- **Implementation notes:**
+  - Use integer division `//` for exact integer results.
+  - Avoid recursion; build the list iteratively.
+  - Ensure the returned list length is exactly `n + 1`.
+- **Complexity:** `O(n)` time and `O(n)` space for the output list.
+Running coder: api-deepseek-4.1-flash
+def tri(n):
+    if n < 0:
+        return []
+    result = [1, 3, 2]
+    if n < 3:
+        return result[:n + 1]
+    for k in range(3, n + 1):
+        if k % 2 == 0:
+            result.append(1 + k // 2)
+        else:
+            result.append(result[k - 1] + result[k - 2] + (1 + (k + 1) // 2))
+    return result
+Running test_engineer: api-deepseek-4.1-flash
+def tri(n):
+    if n < 0:
+        return []
+    result = [1, 3, 2]
+    if n < 3:
+        return result[:n + 1]
+    for k in range(3, n + 1):
+        if k % 2 == 0:
+            result.append(1 + k // 2)
+        else:
+            result.append(result[k - 1] + result[k - 2] + (1 + (k + 1) // 2))
+    return result

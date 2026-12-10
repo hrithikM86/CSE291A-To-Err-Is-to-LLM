@@ -1,0 +1,80 @@
+
+deepseek HumanEval/91 — full-restart
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Input:** A string `S` containing zero or more words and sentence delimiters.
+- **Output:** A nonnegative integer representing the number of “boredoms.”
+- **Behavior:**
+  - Split `S` into sentences using `.`, `?`, or `!` as delimiters.
+  - Ignore leading whitespace at the start of each sentence.
+  - Count a sentence as a boredom if its first word is exactly `"I"`.
+  - Matching is case-sensitive and requires `"I"` as a standalone word.
+  - The final sentence counts even if it has no trailing delimiter.
+- **Edge cases:**
+  - Empty or whitespace-only input returns `0`.
+  - Consecutive delimiters create empty sentences, which are ignored.
+  - A sentence containing only `"I"` counts as `1`.
+  - `"i"`, `"I'm"`, or words merely beginning with `I` do not count unless the first word is exactly `"I"`.
+  - Delimiters may appear with or without surrounding spaces.
+
+Do not alter the function contract.
+Running architect: api-deepseek-4.1-flash
+**Design**
+
+Scan the input once, splitting it into sentence segments at any occurrence of `.`, `?`, or `!`. Include the final segment even without a trailing delimiter. For each segment:
+
+1. Remove leading whitespace.
+2. If the segment is empty, ignore it.
+3. Extract the first whitespace-delimited token.
+4. Increment the boredom count only if that token is exactly `"I"`.
+
+This preserves case sensitivity and avoids counting `"i"`, `"I'm"`, or words beginning with `I`. Consecutive delimiters produce empty segments, which are ignored. A segment containing only `"I"` counts. Empty or whitespace-only input returns `0`. Delimiters may appear with or without surrounding spaces.
+
+**Complexity**
+
+Time: `O(n)`, where `n` is the length of `S`, since each character is examined a constant number of times. Space: `O(1)` beyond the input if processed with a single scan; `O(n)` if sentence substrings are materialized. Prefer the single-scan approach.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- **Signature:** `def is_bored(S):` — preserve name, parameter, and return type (`int`).
+- **Initialize:** `count = 0`; process `S` in one left-to-right scan.
+- **Sentence start handling:** At the beginning of input and immediately after any `.`, `?`, or `!`, skip leading whitespace.
+- **Empty segments:** If the next character is a delimiter or end-of-string, ignore the segment and continue.
+- **First token extraction:** From the first non-whitespace character, read until whitespace or a delimiter. This token is the sentence’s first word.
+- **Count condition:** Increment `count` only when the extracted token is exactly `"I"` (case-sensitive).
+- **Skip remainder:** Advance through the rest of the sentence until a delimiter or end-of-string.
+- **Delimiter handling:** Treat `.`, `?`, and `!` as sentence boundaries; consecutive delimiters create empty segments and must not affect the count.
+- **Final segment:** Process the last segment even if no trailing delimiter exists.
+- **Boundary cases:** Empty/whitespace-only input returns `0`; `"I"` alone counts; `"I'm"`, `"i"`, and words beginning with `I` do not count; delimiters may appear with or without spaces.
+- **Return:** Return the final boredom count.
+Running coder: api-deepseek-4.1-flash
+def is_bored(S):
+    count = 0
+    i = 0
+    n = len(S)
+
+    while i < n:
+        while i < n and S[i].isspace():
+            i += 1
+
+        if i >= n:
+            break
+
+        if S[i] in '.?!':
+            i += 1
+            continue
+
+        start = i
+        while i < n and not S[i].isspace() and S[i] not in '.?!':
+            i += 1
+
+        if S[start:i] == "I":
+            count += 1
+
+        while i < n and S[i] not in '.?!':
+            i += 1
+
+    return count
+Running test_engineer: api-deepseek-4.1-flash
+deepseek:91:full-restart:test_engineer: no visible generated output

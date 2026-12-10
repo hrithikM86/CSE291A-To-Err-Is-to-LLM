@@ -1,0 +1,72 @@
+
+deepseek HumanEval/21 — full-restart
+Running product_manager: api-deepseek-4.1-flash
+Requirements for `rescale_to_unit(numbers: List[float]) -> List[float]`:
+
+- Input: a list of at least two numeric values (`float`).
+- Output: a list of floats of the same length and order as the input.
+- Behavior: apply a linear transformation so the input minimum maps to `0.0` and the input maximum maps to `1.0`; intermediate values are scaled proportionally.
+- Preserve duplicates and relative ordering.
+- Example: `[1.0, 2.0, 3.0, 4.0, 5.0]` → `[0.0, 0.25, 0.5, 0.75, 1.0]`.
+- Edge cases: negative values and repeated values must be handled by the same min/max scaling. If all values are equal, the min and max coincide and the linear transform is undefined by the specification; behavior is unspecified. Inputs with fewer than two elements are outside the contract.
+Running architect: api-deepseek-4.1-flash
+Design: Compute the minimum `m` and maximum `M` of the input list in one pass. If `M > m`, map each value `x` to `(x - m) / (M - m)`, preserving input order and length. This maps the minimum to `0.0`, the maximum to `1.0`, and scales intermediate values proportionally. Duplicates remain duplicates after transformation. Negative values are handled naturally by the same formula.
+
+Edge cases:
+- Fewer than two elements: outside the contract; no required behavior.
+- All values equal: `m == M`, so the required linear transform is undefined because one value would need to map to both `0.0` and `1.0`. The original specification does not define this case; treat it as invalid/undefined rather than inventing a conflicting result.
+- Floating-point inputs: use standard float arithmetic; exact equality is not guaranteed for arbitrary decimals.
+
+Complexity: `O(n)` time for min/max and transformation, and `O(n)` space for the returned list. The input need not be mutated.
+Running project_manager: api-deepseek-4.1-flash
+Implementation Checklist
+
+- Signature: `def rescale_to_unit(numbers: List[float]) -> List[float]:`
+- Assume contract precondition: `len(numbers) >= 2`; do not add behavior for shorter lists.
+- Compute `m = min(numbers)` and `M = max(numbers)`.
+- If `M == m`, the contract is undefined because the same value cannot map to both `0.0` and `1.0`. Raise `ValueError("Cannot rescale a constant list")`; do not invent a conflicting mapping.
+- Otherwise compute `span = M - m`.
+- Return a new list in input order: `[(x - m) / span for x in numbers]`.
+- Do not mutate `numbers`; preserve input length and order.
+- Duplicates remain duplicates after transformation.
+- Negative values are handled naturally by the formula.
+- Use standard float arithmetic; exact equality for arbitrary decimals is not guaranteed.
+- Complexity: `O(n)` time and `O(n)` space.
+Running coder: api-deepseek-4.1-flash
+from typing import List
+
+
+def rescale_to_unit(numbers: List[float]) -> List[float]:
+    """Given list of numbers (of at least two elements), apply a linear transform to that list,
+    such that the smallest number will become 0 and the largest will become 1.
+
+    >>> rescale_to_unit([1.0, 2.0, 3.0, 4.0, 5.0])
+    [0.0, 0.25, 0.5, 0.75, 1.0]
+    """
+    minimum = min(numbers)
+    maximum = max(numbers)
+
+    if maximum == minimum:
+        raise ValueError("Cannot rescale a constant list")
+
+    span = maximum - minimum
+    return [(number - minimum) / span for number in numbers]
+Running test_engineer: api-deepseek-4.1-flash
+from typing import List
+
+
+def rescale_to_unit(numbers: List[float]) -> List[float]:
+    """Given list of numbers (of at least two elements), apply a linear transform to that list,
+    such that the smallest number will become 0 and the largest will become 1.
+
+    >>> rescale_to_unit([1.0, 2.0, 3.0, 4.0, 5.0])
+    [0.0, 0.25, 0.5, 0.75, 1.0]
+    """
+    minimum = min(numbers)
+    maximum = max(numbers)
+
+    if maximum == minimum:
+        raise ValueError("Cannot rescale a constant list")
+
+    span = maximum - minimum
+    return [(number - minimum) / span for number in numbers]

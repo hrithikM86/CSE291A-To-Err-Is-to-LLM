@@ -1,0 +1,73 @@
+
+deepseek HumanEval/50 — full-restart
+Running product_manager: api-deepseek-4.1-flash
+Requirements:
+- `encode_shift(s: str)` and `decode_shift(s: str)` accept a string and return a string.
+- `encode_shift`: shift each lowercase English letter forward by 5 alphabet positions, wrapping `z` to `a`. Preserve length and character order.
+- `decode_shift`: accept a string encoded by `encode_shift` and return the original string by reversing the shift: move each lowercase letter backward by 5 positions, wrapping `a` to `z`. Preserve length and order.
+- Round trip: `decode_shift(encode_shift(s)) == s` for valid inputs.
+- Edge cases: empty string returns empty string. Inputs containing non-lowercase characters are outside the stated alphabet contract; no additional behavior is required.
+- Do not change function names, parameters, or return types.
+Running architect: api-deepseek-4.1-flash
+**Algorithm for `decode_shift`**
+
+For each character in the input string, interpret it as a lowercase English letter index `i = ord(ch) - ord('a')`. Reverse the encoding shift by computing `j = (i - 5) mod 26`, using Python’s non-negative modulo behavior. Convert back with `chr(ord('a') + j)`. Append results in original order.
+
+This is the exact inverse of `encode_shift` for contract-valid inputs consisting of lowercase English letters, so `decode_shift(encode_shift(s)) == s`.
+
+**Edge cases**
+- Empty string: return empty string.
+- Non-lowercase characters: outside the stated alphabet contract; no special behavior required.
+- Wrapping: `a` through `e` decode to `v` through `z` respectively.
+
+**Complexity**
+- Time: `O(n)`, where `n` is the string length.
+- Space: `O(n)` for the returned string; `O(1)` auxiliary space excluding output.
+
+Do not alter function names, parameters, or return types.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist: `decode_shift`**
+
+- Preserve signature exactly: `def decode_shift(s: str):`
+- Preserve return type: `str`.
+- Keep existing `encode_shift` unchanged.
+- For each character `ch` in `s`:
+  1. Compute lowercase alphabet index: `i = ord(ch) - ord('a')`.
+  2. Reverse the shift: `j = (i - 5) % 26`.
+  3. Convert back: `chr(ord('a') + j)`.
+- Join decoded characters in original order and return the resulting string.
+- Use Python’s non-negative modulo behavior for wrapping.
+- Boundary conditions:
+  - Empty string returns `""`.
+  - `a` through `e` decode to `v` through `z`.
+  - `f` through `z` decode to `a` through `u`.
+  - Input is contractually lowercase English letters; no special handling required for other characters.
+- Do not alter function name, parameter, return type, or contract.
+- Verify inverse property: `decode_shift(encode_shift(s)) == s` for lowercase strings.
+- Complexity: `O(n)` time; `O(n)` output space.
+Running coder: api-deepseek-4.1-flash
+def encode_shift(s: str):
+    """
+    returns encoded string by shifting every character by 5 in the alphabet.
+    """
+    return "".join([chr(((ord(ch) + 5 - ord("a")) % 26) + ord("a")) for ch in s])
+
+
+def decode_shift(s: str):
+    """
+    takes as input string encoded with encode_shift function. Returns decoded string.
+    """
+    return "".join([chr(((ord(ch) - 5 - ord("a")) % 26) + ord("a")) for ch in s])
+Running test_engineer: api-deepseek-4.1-flash
+def encode_shift(s: str):
+    """
+    returns encoded string by shifting every character by 5 in the alphabet.
+    """
+    return "".join([chr(((ord(ch) + 5 - ord("a")) % 26) + ord("a")) for ch in s])
+
+
+def decode_shift(s: str):
+    """
+    takes as input string encoded with encode_shift function. Returns decoded string.
+    """
+    return "".join([chr(((ord(ch) - 5 - ord("a")) % 26) + ord("a")) for ch in s])

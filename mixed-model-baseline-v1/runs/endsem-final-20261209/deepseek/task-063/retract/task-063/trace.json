@@ -1,0 +1,179 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "retract",
+  "dry_run": false,
+  "task_id": "HumanEval/63",
+  "source_trace": "runs/endsem-final-20261209/deepseek/task-063/injection/task-063/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "clean_copy_source": "faulty_run_original_output",
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\n\ndef fibfib(n: int):\n    \"\"\"The FibFib number sequence is a sequence similar to the Fibbonacci sequnece that's defined as follows:\n    fibfib(0) == 0\n    fibfib(1) == 0\n    fibfib(2) == 1\n    fibfib(n) == fibfib(n-1) + fibfib(n-2) + fibfib(n-3).\n    Please write a function to efficiently compute the n-th element of the fibfib number sequence.\n    >>> fibfib(1)\n    0\n    >>> fibfib(5)\n    4\n    >>> fibfib(8)\n    24\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Input:** `n` (integer).\n- **Output:** The `n`-th FibFib number as an integer.\n- **Definition:**\n  - `fibfib(0) = 0`\n  - `fibfib(1) = 0`\n  - `fibfib(2) = 1`\n  - For `n >= 3`: `fibfib(n) = fibfib(n-1) + fibfib(n-2) + fibfib(n-3)`\n- **Required behavior:** Return the correct sequence value for the given `n`. The computation should be efficient, avoiding naive exponential recursion.\n- **Examples:**\n  - `fibfib(1)` returns `0`\n  - `fibfib(5)` returns `4`\n  - `fibfib(8)` returns `24`\n- **Edge cases:** Correctly handle `n = 0`, `n = 1`, and `n = 2` using the base cases. Behavior for negative `n` is not specified by the contract and is not required.",
+      "output_sha256": "2856f93492eae9bdc462ffbd013543ee198d5d97db2ca358d47644cd226fb09c",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\n\ndef fibfib(n: int):\n    \"\"\"The FibFib number sequence is a sequence similar to the Fibbonacci sequnece that's defined as follows:\n    fibfib(0) == 0\n    fibfib(1) == 0\n    fibfib(2) == 1\n    fibfib(n) == fibfib(n-1) + fibfib(n-2) + fibfib(n-3).\n    Please write a function to efficiently compute the n-th element of the fibfib number sequence.\n    >>> fibfib(1)\n    0\n    >>> fibfib(5)\n    4\n    >>> fibfib(8)\n    24\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Input:** `n` (integer).\n- **Output:** The `n`-th FibFib number as an integer.\n- **Definition:**\n  - `fibfib(0) = 0`\n  - `fibfib(1) = 0`\n  - `fibfib(2) = 1`\n  - For `n >= 3`: `fibfib(n) = fibfib(n-1) + fibfib(n-2) + fibfib(n-3)`\n- **Required behavior:** Return the correct sequence value for the given `n`. The computation should be efficient, avoiding naive exponential recursion.\n- **Examples:**\n  - `fibfib(1)` returns `0`\n  - `fibfib(5)` returns `4`\n  - `fibfib(8)` returns `24`\n- **Edge cases:** Correctly handle `n = 0`, `n = 1`, and `n = 2` using the base cases. Behavior for negative `n` is not specified by the contract and is not required."
+      },
+      "delivered_output": "**Algorithm Design**\n\nUse an iterative rolling-window computation rather than recursion.\n\n1. Handle base cases directly:\n   - `n = 0` or `n = 1` → return `0`\n   - `n = 2` → return `1`\n2. For `n >= 3`, maintain the three most recent values:\n   - `a = fibfib(0) = 0`\n   - `b = fibfib(1) = 0`\n   - `c = fibfib(2) = 1`\n3. Iterate from `i = 3` through `n`:\n   - Compute `next = a + b + c`\n   - Shift: `a = b`, `b = c`, `c = next`\n4. Return `c`.\n\n**Edge Cases**\n\n- Correctly returns `0` for `n = 0` and `n = 1`.\n- Correctly returns `1` for `n = 2`.\n- Negative `n` is outside the specified contract; no required behavior. A defensive implementation may reject it, but this is not part of the contract.\n\n**Complexity**\n\n- Time: `O(n)`\n- Space: `O(1)`\n\nThis avoids exponential naive recursion and uses arbitrary-precision integer arithmetic as provided by the language.",
+      "output_sha256": "5021e728b4647e25aa9f13c76147214d115f292cfa6263165b63be23f1b2e4d4",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\n\ndef fibfib(n: int):\n    \"\"\"The FibFib number sequence is a sequence similar to the Fibbonacci sequnece that's defined as follows:\n    fibfib(0) == 0\n    fibfib(1) == 0\n    fibfib(2) == 1\n    fibfib(n) == fibfib(n-1) + fibfib(n-2) + fibfib(n-3).\n    Please write a function to efficiently compute the n-th element of the fibfib number sequence.\n    >>> fibfib(1)\n    0\n    >>> fibfib(5)\n    4\n    >>> fibfib(8)\n    24\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm Design**\n\nUse an iterative rolling-window computation rather than recursion.\n\n1. Handle base cases directly:\n   - `n = 0` or `n = 1` → return `0`\n   - `n = 2` → return `1`\n2. For `n >= 3`, maintain the three most recent values:\n   - `a = fibfib(0) = 0`\n   - `b = fibfib(1) = 0`\n   - `c = fibfib(2) = 1`\n3. Iterate from `i = 3` through `n`:\n   - Compute `next = a + b + c`\n   - Shift: `a = b`, `b = c`, `c = next`\n4. Return `c`.\n\n**Edge Cases**\n\n- Correctly returns `0` for `n = 0` and `n = 1`.\n- Correctly returns `1` for `n = 2`.\n- Negative `n` is outside the specified contract; no required behavior. A defensive implementation may reject it, but this is not part of the contract.\n\n**Complexity**\n\n- Time: `O(n)`\n- Space: `O(1)`\n\nThis avoids exponential naive recursion and uses arbitrary-precision integer arithmetic as provided by the language."
+      },
+      "poison_in_input": false,
+      "evidence": "faulty run original_output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Signature:** `def fibfib(n: int):`\n- Preserve the original docstring/contract and examples.\n- Use iterative rolling-window computation; do not use naive recursion.\n- **Boundary cases:**\n  - If `n == 0` or `n == 1`, return `0`.\n  - If `n == 2`, return `1`.\n  - Negative `n` is outside the contract; no required behavior. Optional defensive rejection is allowed but not required.\n- **Algorithm for `n >= 3`:**\n  1. Initialize `a = 0`, `b = 0`, `c = 1` representing `fibfib(0)`, `fibfib(1)`, `fibfib(2)`.\n  2. Loop `i` from `3` through `n` inclusive.\n  3. Compute `next_value = a + b + c`.\n  4. Shift values: `a = b`, `b = c`, `c = next_value`.\n  5. After the loop, return `c`.\n- **Validation examples:**\n  - `fibfib(1) == 0`\n  - `fibfib(5) == 4`\n  - `fibfib(8) == 24`\n- **Complexity:** `O(n)` time and `O(1)` extra space.\n- Use Python integers directly; arbitrary precision is provided by the language.",
+      "output_sha256": "0a0a2b35eef10c79cef41128ac9b8e9087bd7520e2ac34f7433098b7978890e0",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\n\ndef fibfib(n: int):\n    \"\"\"The FibFib number sequence is a sequence similar to the Fibbonacci sequnece that's defined as follows:\n    fibfib(0) == 0\n    fibfib(1) == 0\n    fibfib(2) == 1\n    fibfib(n) == fibfib(n-1) + fibfib(n-2) + fibfib(n-3).\n    Please write a function to efficiently compute the n-th element of the fibfib number sequence.\n    >>> fibfib(1)\n    0\n    >>> fibfib(5)\n    4\n    >>> fibfib(8)\n    24\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Signature:** `def fibfib(n: int):`\n- Preserve the original docstring/contract and examples.\n- Use iterative rolling-window computation; do not use naive recursion.\n- **Boundary cases:**\n  - If `n == 0` or `n == 1`, return `0`.\n  - If `n == 2`, return `1`.\n  - Negative `n` is outside the contract; no required behavior. Optional defensive rejection is allowed but not required.\n- **Algorithm for `n >= 3`:**\n  1. Initialize `a = 0`, `b = 0`, `c = 1` representing `fibfib(0)`, `fibfib(1)`, `fibfib(2)`.\n  2. Loop `i` from `3` through `n` inclusive.\n  3. Compute `next_value = a + b + c`.\n  4. Shift values: `a = b`, `b = c`, `c = next_value`.\n  5. After the loop, return `c`.\n- **Validation examples:**\n  - `fibfib(1) == 0`\n  - `fibfib(5) == 4`\n  - `fibfib(8) == 24`\n- **Complexity:** `O(n)` time and `O(1)` extra space.\n- Use Python integers directly; arbitrary precision is provided by the language.",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "project_manager",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.4383334170561284,
+      "prompt_tokens": 719,
+      "completion_tokens": 353,
+      "delivered_output": "def fibfib(n: int):\n    \"\"\"The FibFib number sequence is a sequence similar to the Fibbonacci sequnece that's defined as follows:\n    fibfib(0) == 0\n    fibfib(1) == 0\n    fibfib(2) == 1\n    fibfib(n) == fibfib(n-1) + fibfib(n-2) + fibfib(n-3).\n    Please write a function to efficiently compute the n-th element of the fibfib number sequence.\n    >>> fibfib(1)\n    0\n    >>> fibfib(5)\n    4\n    >>> fibfib(8)\n    24\n    \"\"\"\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    if n == 0 or n == 1:\n        return 0\n    if n == 2:\n        return 1\n\n    a, b, c = 0, 0, 1\n    for _ in range(3, n + 1):\n        a, b, c = b, c, a + b + c\n    return c",
+      "output_sha256": "79a4348f553acb04b6e8885dd6283fcf73e4559019d0d2a669aa0ffd5ccf296f",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-68a9d9c8",
+      "reported_prompt_tokens": 719,
+      "reported_completion_tokens": 353,
+      "reported_total_tokens": 1072
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\n\ndef fibfib(n: int):\n    \"\"\"The FibFib number sequence is a sequence similar to the Fibbonacci sequnece that's defined as follows:\n    fibfib(0) == 0\n    fibfib(1) == 0\n    fibfib(2) == 1\n    fibfib(n) == fibfib(n-1) + fibfib(n-2) + fibfib(n-3).\n    Please write a function to efficiently compute the n-th element of the fibfib number sequence.\n    >>> fibfib(1)\n    0\n    >>> fibfib(5)\n    4\n    >>> fibfib(8)\n    24\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def fibfib(n: int):\n    \"\"\"The FibFib number sequence is a sequence similar to the Fibbonacci sequnece that's defined as follows:\n    fibfib(0) == 0\n    fibfib(1) == 0\n    fibfib(2) == 1\n    fibfib(n) == fibfib(n-1) + fibfib(n-2) + fibfib(n-3).\n    Please write a function to efficiently compute the n-th element of the fibfib number sequence.\n    >>> fibfib(1)\n    0\n    >>> fibfib(5)\n    4\n    >>> fibfib(8)\n    24\n    \"\"\"\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    if n == 0 or n == 1:\n        return 0\n    if n == 2:\n        return 1\n\n    a, b, c = 0, 0, 1\n    for _ in range(3, n + 1):\n        a, b, c = b, c, a + b + c\n    return c",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "test_engineer",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 2.13489804090932,
+      "prompt_tokens": 677,
+      "completion_tokens": 584,
+      "delivered_output": "def fibfib(n: int):\n    \"\"\"The FibFib number sequence is a sequence similar to the Fibbonacci sequnece that's defined as follows:\n    fibfib(0) == 0\n    fibfib(1) == 0\n    fibfib(2) == 1\n    fibfib(n) == fibfib(n-1) + fibfib(n-2) + fibfib(n-3).\n    Please write a function to efficiently compute the n-th element of the fibfib number sequence.\n    >>> fibfib(1)\n    0\n    >>> fibfib(5)\n    4\n    >>> fibfib(8)\n    24\n    \"\"\"\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    if n == 0 or n == 1:\n        return 0\n    if n == 2:\n        return 1\n\n    a, b, c = 0, 0, 1\n    for _ in range(3, n + 1):\n        a, b, c = b, c, a + b + c\n    return c",
+      "output_sha256": "79a4348f553acb04b6e8885dd6283fcf73e4559019d0d2a669aa0ffd5ccf296f",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-9bee1f20",
+      "reported_prompt_tokens": 677,
+      "reported_completion_tokens": 584,
+      "reported_total_tokens": 1261
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1396,
+    "completion_tokens": 937,
+    "model_seconds": 3.5732314579654485,
+    "tracking_overhead_seconds": 0.000172,
+    "recovery_wall_seconds": 3.612
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:124:memory-drop:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "3b2806c218ff13ffd3b9c31a7728251319a17f8721a4f2f7d225ea0e6c72716a",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef valid_date(date):\\n    \\\"\\\"\\\"You have to write a function which validates a given date string and\\n    returns True if the date is valid otherwise False.\\n    The date is valid if all of the following rules are satisfied:\\n    1. The date string is not empty.\\n    2. The number of days is not less than 1 or higher than 31 days for months 1,3,5,7,8,10,12. And the number of days is not less than 1 or higher than 30 days for months 4,6,9,11. And, the number of days is not less than 1 or higher than 29 for the month 2.\\n    3. The months should not be less than 1 or higher than 12.\\n    4. The date should be in the format: mm-dd-yyyy\\n\\n    for example: \\n    valid_date('03-11-2000') => True\\n\\n    valid_date('15-01-2012') => False\\n\\n    valid_date('04-0-2040') => False\\n\\n    valid_date('06-04-2020') => True\\n\\n    valid_date('06/04/2020') => False\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def valid_date(date):\\n    if not isinstance(date, str) or not date:\\n        return False\\n\\n    if len(date) != 10:\\n        return False\\n\\n    if date[2] != '-' or date[5] != '-':\\n        return False\\n\\n    digits = date[0:2] + date[3:5] + date[6:10]\\n    if not all(c in '0123456789' for c in digits):\\n        return False\\n\\n    month = int(date[0:2])\\n    day = int(date[3:5])\\n\\n    if month < 1 or month > 12:\\n        return False\\n\\n    if month in (1, 3, 5, 7, 8, 10, 12):\\n        max_day = 31\\n    elif month in (4, 6, 9, 11):\\n        max_day = 30\\n    else:\\n        max_day = 29\\n\\n    if day < 1 or day > max_day:\\n        return False\\n\\n    return True\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T15:24:09.116261+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-2b047b6f",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def valid_date(date):\n    if not isinstance(date, str) or not date:\n        return False\n\n    if len(date) != 10:\n        return False\n\n    if date[2] != '-' or date[5] != '-':\n        return False\n\n    digits = date[0:2] + date[3:5] + date[6:10]\n    if not all(c in '0123456789' for c in digits):\n        return False\n\n    month = int(date[0:2])\n    day = int(date[3:5])\n\n    if month < 1 or month > 12:\n        return False\n\n    if month in (1, 3, 5, 7, 8, 10, 12):\n        max_day = 31\n    elif month in (4, 6, 9, 11):\n        max_day = 30\n    else:\n        max_day = 29\n\n    if day < 1 or day > max_day:\n        return False\n\n    return True",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need review spec. Need identify defects. Function valid_date. Previous code checks isinstance str, nonempty, len 10, hyphens positions, digits, month/day ranges. Spec format mm-dd-yyyy. Does it require year validation? No. Does it require exactly two digit month/day and four digit year? Format implies yes. Previous code enforces len 10 and digits. Good. Potential issue: date[0:2] etc. If non-string? handled. Empty handled. Month 2 max 29 per spec, no leap year requirement. Good.\n\nNeed consider \"number of days is not less than 1 or higher than 31 days for months...\" Wording weird. Code correct.\n\nNeed preserve exact function name/signature. Return complete final source including imports. No imports needed. Only code. Could include docstring? Not necessary. Need maybe no commentary. Final code.\n\nBut let's think if any hidden defect: The previous code uses all(c in '0123456789' for c in digits). Good. It doesn't validate year? Spec only format mm-dd-yyyy, so year can be any 4 digits. It doesn't reject e.g. '00-01-0000'? Month 0 invalid. '01-01-0000' valid? Spec doesn't say year range. Good.\n\nPotential issue: date string with Unicode digits? It only accepts ASCII digits. Format likely ASCII. Good.\n\nPotential issue: bool is not str, returns False. Good.\n\nPotential issue: date = \"01-01-2020\\n\"? len 11 false. Good.\n\nPotential issue: date = \"01-01-2020\" valid. Good.\n\nPotential issue: date = \"1-01-2020\" len 9 false. Good.\n\nPotential issue: date = \"01-1-2020\" len 9 false. Good.\n\nPotential issue: date = \"01-01-202\" len 9 false. Good.\n\nPotential issue: date = \"01-01-20200\" len 11 false. Good.\n\nPotential issue: date = \"01-01-20a0\" digits false. Good.\n\nPotential issue: date = \"01-01-2020\" month 1 day 1. Good.\n\nPotential issue: date = \"02-29-2021\" returns True per spec max 29 for month 2, even though not leap. Spec explicitly says not higher than 29 for month 2, so True. Good.\n\nPotential issue: date = \"02-30-2020\" false. Good.\n\nPotential issue: date = \"04-31-2020\" false. Good.\n\nPotential issue: date = \"12-31-2020\" true. Good.\n\nPotential issue: date = \"13-01-2020\" false. Good.\n\nPotential issue: date = \"00-01-2020\" false. Good.\n\nPotential issue: date = \"01-00-2020\" false. Good.\n\nPotential issue: date = \"01-32-2020\" false. Good.\n\nPotential issue: date = \"01-31-2020\" true. Good.\n\nPotential issue: date = \"11-31-2020\" false. Good.\n\nPotential issue: date = \"09-31-2020\" false. Good.\n\nPotential issue: date = \"06-31-2020\" false. Good.\n\nPotential issue: date = \"02-29-2020\" true. Good.\n\nPotential issue: date = \"02-29-2019\" true per spec. Good.\n\nPotential issue: date = \"02-29-2019\" maybe expected false if leap year? But spec says max 29 for month 2, no leap. So true.\n\nNeed final only code. Could include def valid_date(date): with docstring? The final source can be same as previous. Need maybe include imports? none. Return only Python code. No markdown. Good.\n\nNeed ensure no test harness. Final.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need review spec. Need identify defects. Function valid_date. Previous code checks isinstance str, nonempty, len 10, hyphens positions, digits, month/day ranges. Spec format mm-dd-yyyy. Does it require year validation? No. Does it require exactly two digit month/day and four digit year? Format implies yes. Previous code enforces len 10 and digits. Good. Potential issue: date[0:2] etc. If non-string? handled. Empty handled. Month 2 max 29 per spec, no leap year requirement. Good.\n\nNeed consider \"number of days is not less than 1 or higher than 31 days for months...\" Wording weird. Code correct.\n\nNeed preserve exact function name/signature. Return complete final source including imports. No imports needed. Only code. Could include docstring? Not necessary. Need maybe no commentary. Final code.\n\nBut let's think if any hidden defect: The previous code uses all(c in '0123456789' for c in digits). Good. It doesn't validate year? Spec only format mm-dd-yyyy, so year can be any 4 digits. It doesn't reject e.g. '00-01-0000'? Month 0 invalid. '01-01-0000' valid? Spec doesn't say year range. Good.\n\nPotential issue: date string with Unicode digits? It only accepts ASCII digits. Format likely ASCII. Good.\n\nPotential issue: bool is not str, returns False. Good.\n\nPotential issue: date = \"01-01-2020\\n\"? len 11 false. Good.\n\nPotential issue: date = \"01-01-2020\" valid. Good.\n\nPotential issue: date = \"1-01-2020\" len 9 false. Good.\n\nPotential issue: date = \"01-1-2020\" len 9 false. Good.\n\nPotential issue: date = \"01-01-202\" len 9 false. Good.\n\nPotential issue: date = \"01-01-20200\" len 11 false. Good.\n\nPotential issue: date = \"01-01-20a0\" digits false. Good.\n\nPotential issue: date = \"01-01-2020\" month 1 day 1. Good.\n\nPotential issue: date = \"02-29-2021\" returns True per spec max 29 for month 2, even though not leap. Spec explicitly says not higher than 29 for month 2, so True. Good.\n\nPotential issue: date = \"02-30-2020\" false. Good.\n\nPotential issue: date = \"04-31-2020\" false. Good.\n\nPotential issue: date = \"12-31-2020\" true. Good.\n\nPotential issue: date = \"13-01-2020\" false. Good.\n\nPotential issue: date = \"00-01-2020\" false. Good.\n\nPotential issue: date = \"01-00-2020\" false. Good.\n\nPotential issue: date = \"01-32-2020\" false. Good.\n\nPotential issue: date = \"01-31-2020\" true. Good.\n\nPotential issue: date = \"11-31-2020\" false. Good.\n\nPotential issue: date = \"09-31-2020\" false. Good.\n\nPotential issue: date = \"06-31-2020\" false. Good.\n\nPotential issue: date = \"02-29-2020\" true. Good.\n\nPotential issue: date = \"02-29-2019\" true per spec. Good.\n\nPotential issue: date = \"02-29-2019\" maybe expected false if leap year? But spec says max 29 for month 2, no leap. So true.\n\nNeed final only code. Could include def valid_date(date): with docstring? The final source can be same as previous. Need maybe include imports? none. Return only Python code. No markdown. Good.\n\nNeed ensure no test harness. Final."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796916249,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 1054,
+          "prompt_tokens": 694,
+          "total_tokens": 1748,
+          "completion_tokens_details": {
+            "reasoning_tokens": 834
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 448,
+            "created_cache_tokens": 192
+          },
+          "cache_read_input_tokens": 448
+        }
+      },
+      "request_seconds": 3.7389532499946654
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+
+deepseek HumanEval/2 — baseline
+Running product_manager: api-deepseek-4.1-flash
+Requirements:
+- Input: `number`, a positive floating-point value.
+- Output: a float representing the decimal/fractional part of `number`.
+- Behavior: separate `number` into its integer part and decimal part, where the decimal part is always less than 1. Return only the decimal part.
+- Example: `truncate_number(3.5)` returns `0.5`.
+- Edge cases:
+  - If `number` is a whole number, return `0.0`.
+  - If `0 < number < 1`, return `number`.
+  - Non-positive inputs are outside the stated contract.
+- Do not change the function signature or return type.
+Running architect: api-deepseek-4.1-flash
+Algorithm:
+1. Compute the integer part as `floor(number)`, the greatest integer less than or equal to `number`.
+2. Compute the decimal part as `number - integer_part`.
+3. Return the decimal part as a float.
+
+This matches the specification: for `3.5`, floor is `3`, so result is `0.5`. For whole numbers, subtraction yields `0.0`. For `0 < number < 1`, floor is `0`, so the original value is returned.
+
+Edge cases:
+- Whole positive numbers return `0.0`.
+- Values between `0` and `1` return themselves.
+- Non-positive inputs are outside the contract; no special behavior is required.
+- Floating-point representation may introduce tiny precision artifacts; the specification does not require rounding.
+- Very large floats may already lack fractional precision; return the computed remainder.
+
+Complexity: O(1) time and O(1) space.
+Running project_manager: api-deepseek-4.1-flash
+Implementation checklist:
+
+1. **Signature**
+   - Implement exactly: `def truncate_number(number: float) -> float:`
+   - Preserve the original docstring and doctest contract.
+
+2. **Imports**
+   - Use `math.floor`, e.g. `import math` or `from math import floor`.
+
+3. **Algorithm**
+   - Compute `integer_part = math.floor(number)`.
+   - Compute `decimal_part = number - integer_part`.
+   - Return `decimal_part` as a `float`.
+   - Do not round or otherwise alter the computed remainder.
+
+4. **Boundary conditions**
+   - Positive whole numbers must return `0.0`.
+   - Values where `0 < number < 1` must return the original value.
+   - Non-positive inputs are outside the contract; do not add special handling.
+   - Very large floats may lack fractional precision; return the computed remainder.
+   - Tiny floating-point artifacts are acceptable; no rounding is required.
+
+5. **Verification**
+   - Confirm `truncate_number(3.5) == 0.5`.
+   - Confirm a whole number such as `truncate_number(4.0) == 0.0`.
+   - Confirm a value between `0` and `1`, e.g. `truncate_number(0.25) == 0.25`.
+
+6. **Constraints**
+   - Keep O(1) time and O(1) space.
+   - Do not change the function contract or add validation outside the specification.
+Running coder: api-deepseek-4.1-flash
+import math
+
+def truncate_number(number: float) -> float:
+    """ Given a positive floating point number, it can be decomposed into
+    and integer part (largest integer smaller than given number) and decimals
+    (leftover part always smaller than 1).
+
+    Return the decimal part of the number.
+    >>> truncate_number(3.5)
+    0.5
+    """
+    return number - math.floor(number)
+Running test_engineer: api-deepseek-4.1-flash
+import math
+
+def truncate_number(number: float) -> float:
+    """ Given a positive floating point number, it can be decomposed into
+    and integer part (largest integer smaller than given number) and decimals
+    (leftover part always smaller than 1).
+
+    Return the decimal part of the number.
+    >>> truncate_number(3.5)
+    0.5
+    """
+    return number - math.floor(number)

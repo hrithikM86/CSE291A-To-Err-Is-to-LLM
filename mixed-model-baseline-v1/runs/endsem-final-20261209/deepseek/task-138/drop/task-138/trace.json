@@ -1,0 +1,155 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/138",
+  "source_trace": "runs/endsem-final-20261209/deepseek/task-138/injection/task-138/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "clean_copy_source": "faulty_run_original_output",
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef is_equal_to_sum_even(n):\n    \"\"\"Evaluate whether the given number n can be written as the sum of exactly 4 positive even numbers\n    Example\n    is_equal_to_sum_even(4) == False\n    is_equal_to_sum_even(6) == False\n    is_equal_to_sum_even(8) == True\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "Requirements for `is_equal_to_sum_even(n)`:\n\n- **Input:** An integer `n`.\n- **Output:** Boolean `True` if `n` can be expressed as the sum of exactly four positive even numbers; otherwise `False`.\n- **Behavior:** The four even numbers must each be greater than zero, divisible by 2, and repetitions are allowed. Order does not matter.\n- **Required cases:**\n  - `n = 4` → `False`\n  - `n = 6` → `False`\n  - `n = 8` → `True`\n  - Any even `n >= 8` → `True`\n  - Any odd `n` → `False`\n  - Any `n < 8` → `False`\n- **Edge cases:** Non-positive inputs return `False`. The minimum valid sum is `2 + 2 + 2 + 2 = 8`. Do not alter the function contract.",
+      "output_sha256": "bce38e7af2c7d4653cf4de2b0aa53b978125cecc4e56efdf7660e67c0426bb2b",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef is_equal_to_sum_even(n):\n    \"\"\"Evaluate whether the given number n can be written as the sum of exactly 4 positive even numbers\n    Example\n    is_equal_to_sum_even(4) == False\n    is_equal_to_sum_even(6) == False\n    is_equal_to_sum_even(8) == True\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "Requirements for `is_equal_to_sum_even(n)`:\n\n- **Input:** An integer `n`.\n- **Output:** Boolean `True` if `n` can be expressed as the sum of exactly four positive even numbers; otherwise `False`.\n- **Behavior:** The four even numbers must each be greater than zero, divisible by 2, and repetitions are allowed. Order does not matter.\n- **Required cases:**\n  - `n = 4` → `False`\n  - `n = 6` → `False`\n  - `n = 8` → `True`\n  - Any even `n >= 8` → `True`\n  - Any odd `n` → `False`\n  - Any `n < 8` → `False`\n- **Edge cases:** Non-positive inputs return `False`. The minimum valid sum is `2 + 2 + 2 + 2 = 8`. Do not alter the function contract."
+      },
+      "delivered_output": "**Algorithm Design**\n\nGiven integer `n`, determine whether it can be written as the sum of exactly four positive even numbers.\n\nLet each even number be `2a_i`, where each `a_i` is a positive integer. Then:\n\n`n = 2a_1 + 2a_2 + 2a_3 + 2a_4 = 2(a_1 + a_2 + a_3 + a_4)`\n\nThus `n` must be even, and `n/2` must be expressible as the sum of exactly four positive integers. The minimum such sum is `1+1+1+1 = 4`, so `n/2 >= 4`, meaning `n >= 8`.\n\nConversely, for any even `n >= 8`, let `m = n/2 >= 4`. Then:\n\n`m = 1 + 1 + 1 + (m - 3)`\n\nwhere `m - 3 >= 1`. Multiplying by 2 gives:\n\n`n = 2 + 2 + 2 + 2(m - 3)`\n\nwhich is a sum of exactly four positive even numbers.\n\nTherefore, the result is `True` exactly when `n` is an even integer and `n >= 8`; otherwise `False`.\n\n**Edge Cases**\n- `n < 8`: `False`\n- Odd `n`: `False`\n- Non-positive `n`: `False`\n- `n = 8`: `True`\n- Non-integer input: `False` if allowed by the contract\n\n**Complexity:** `O(1)` time and `O(1)` space.",
+      "output_sha256": "ca0a5148f0c4079479d5d9f6343ad01356a209f52449458b1f106c040ed15196",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef is_equal_to_sum_even(n):\n    \"\"\"Evaluate whether the given number n can be written as the sum of exactly 4 positive even numbers\n    Example\n    is_equal_to_sum_even(4) == False\n    is_equal_to_sum_even(6) == False\n    is_equal_to_sum_even(8) == True\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm Design**\n\nGiven integer `n`, determine whether it can be written as the sum of exactly four positive even numbers.\n\nLet each even number be `2a_i`, where each `a_i` is a positive integer. Then:\n\n`n = 2a_1 + 2a_2 + 2a_3 + 2a_4 = 2(a_1 + a_2 + a_3 + a_4)`\n\nThus `n` must be even, and `n/2` must be expressible as the sum of exactly four positive integers. The minimum such sum is `1+1+1+1 = 4`, so `n/2 >= 4`, meaning `n >= 8`.\n\nConversely, for any even `n >= 8`, let `m = n/2 >= 4`. Then:\n\n`m = 1 + 1 + 1 + (m - 3)`\n\nwhere `m - 3 >= 1`. Multiplying by 2 gives:\n\n`n = 2 + 2 + 2 + 2(m - 3)`\n\nwhich is a sum of exactly four positive even numbers.\n\nTherefore, the result is `True` exactly when `n` is an even integer and `n >= 8`; otherwise `False`.\n\n**Edge Cases**\n- `n < 8`: `False`\n- Odd `n`: `False`\n- Non-positive `n`: `False`\n- `n = 8`: `True`\n- Non-integer input: `False` if allowed by the contract\n\n**Complexity:** `O(1)` time and `O(1)` space."
+      },
+      "poison_in_input": false,
+      "evidence": "faulty run original_output, hash matches producer node in lineage",
+      "delivered_output": "Implementation Checklist — `is_equal_to_sum_even(n)`\n\n1. **Signature:** `def is_equal_to_sum_even(n):`\n2. **Contract:** Return `True` iff `n` can be written as the sum of exactly four positive even numbers; otherwise return `False`.\n3. **Algorithm:**\n   - If non-integer inputs are possible, return `False` for non-integers.\n   - Return `n % 2 == 0 and n >= 8`.\n4. **Rationale:** The minimum sum of four positive evens is `2+2+2+2=8`. Any even `n >= 8` can be written as `2+2+2+(n-6)`, where `n-6` is positive and even.\n5. **Boundary conditions:**\n   - `n < 8` → `False`\n   - Odd `n` → `False`\n   - `n = 8` → `True`\n   - `n = 10, 12, 14, ...` → `True`\n   - Zero/negative `n` → `False`\n   - Non-integer `n` → `False` if guarded\n6. **Complexity:** `O(1)` time and `O(1)` space.\n7. **Preserve contract:** Do not change the function name, parameters, or return type.",
+      "output_sha256": "86b9d96b331164ff4f4850e2b4e1bd55dc7fd53deb5dcae8dd55443344aa0992",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef is_equal_to_sum_even(n):\n    \"\"\"Evaluate whether the given number n can be written as the sum of exactly 4 positive even numbers\n    Example\n    is_equal_to_sum_even(4) == False\n    is_equal_to_sum_even(6) == False\n    is_equal_to_sum_even(8) == True\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "Implementation Checklist — `is_equal_to_sum_even(n)`\n\n1. **Signature:** `def is_equal_to_sum_even(n):`\n2. **Contract:** Return `True` iff `n` can be written as the sum of exactly four positive even numbers; otherwise return `False`.\n3. **Algorithm:**\n   - If non-integer inputs are possible, return `False` for non-integers.\n   - Return `n % 2 == 0 and n >= 8`.\n4. **Rationale:** The minimum sum of four positive evens is `2+2+2+2=8`. Any even `n >= 8` can be written as `2+2+2+(n-6)`, where `n-6` is positive and even.\n5. **Boundary conditions:**\n   - `n < 8` → `False`\n   - Odd `n` → `False`\n   - `n = 8` → `True`\n   - `n = 10, 12, 14, ...` → `True`\n   - Zero/negative `n` → `False`\n   - Non-integer `n` → `False` if guarded\n6. **Complexity:** `O(1)` time and `O(1)` space.\n7. **Preserve contract:** Do not change the function name, parameters, or return type."
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.4705034999642521,
+      "prompt_tokens": 565,
+      "completion_tokens": 330,
+      "delivered_output": "def is_equal_to_sum_even(n):\n    if not isinstance(n, int):\n        return False\n    return n % 2 == 0 and n >= 8",
+      "output_sha256": "5a65bfc7795f9e5b0d7f639380795d7c92bf7ad5fd3a638f0dde7cda80e6a3f8",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-7e5db119",
+      "reported_prompt_tokens": 565,
+      "reported_completion_tokens": 330,
+      "reported_total_tokens": 895
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef is_equal_to_sum_even(n):\n    \"\"\"Evaluate whether the given number n can be written as the sum of exactly 4 positive even numbers\n    Example\n    is_equal_to_sum_even(4) == False\n    is_equal_to_sum_even(6) == False\n    is_equal_to_sum_even(8) == True\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def is_equal_to_sum_even(n):\n    if not isinstance(n, int):\n        return False\n    return n % 2 == 0 and n >= 8"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 8.570871209027246,
+      "prompt_tokens": 296,
+      "completion_tokens": 2094,
+      "delivered_output": "def is_equal_to_sum_even(n):\n    if not isinstance(n, int):\n        return False\n    return n % 2 == 0 and n >= 8",
+      "output_sha256": "5a65bfc7795f9e5b0d7f639380795d7c92bf7ad5fd3a638f0dde7cda80e6a3f8",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-8520c0ae",
+      "reported_prompt_tokens": 296,
+      "reported_completion_tokens": 2094,
+      "reported_total_tokens": 2390
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 861,
+    "completion_tokens": 2424,
+    "model_seconds": 10.041374708991498,
+    "tracking_overhead_seconds": 0.000238,
+    "recovery_wall_seconds": 10.093
+  }
+}

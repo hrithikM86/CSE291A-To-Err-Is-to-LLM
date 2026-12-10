@@ -1,0 +1,83 @@
+
+deepseek HumanEval/103 — baseline
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Inputs:** Two positive integers, `n` and `m`.
+- **Output:** If `n > m`, return integer `-1`. Otherwise, return a binary string with the `0b` prefix representing the rounded average of all integers from `n` through `m`, inclusive.
+- **Behavior:**
+  - Compute the arithmetic mean of the inclusive range `[n, m]`.
+  - Round the mean to the nearest integer.
+  - Convert the rounded integer to binary using the `0b` prefix.
+  - Preserve the function contract and return type behavior shown in examples.
+- **Edge cases:**
+  - If `n == m`, the average is `n`; return its binary representation.
+  - If `n > m`, return `-1` without computing an average.
+  - For exact half values, follow the rounding behavior demonstrated by the examples, e.g. `rounded_avg(20, 33)` returns `"0b11010"` for an average of `26.5`.
+- Do not alter the function name, parameters, or specified return conventions.
+Running architect: api-deepseek-4.1-flash
+**Design**
+
+1. If `n > m`, immediately return integer `-1`.
+2. Otherwise, compute the inclusive average using the arithmetic-series identity for consecutive integers: `(n + m) / 2`. This avoids iterating over the range.
+3. Round to the nearest integer. For exact half values, use round-half-to-even, matching the example `rounded_avg(20, 33)`: average `26.5` becomes `26`.
+4. Convert the rounded integer to a binary string with the `0b` prefix and return it.
+
+**Edge cases**
+- `n == m`: average is `n`; return its binary representation.
+- `n > m`: return `-1` without computing an average.
+- Exact `.5` averages: apply the demonstrated tie-breaking behavior.
+- Large ranges: arithmetic formula keeps computation constant-time.
+
+**Complexity**
+- Arithmetic and rounding: `O(1)`.
+- Binary conversion: `O(log answer)` time and space for the resulting string.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- **Signature:** `def rounded_avg(n, m):`
+- **Return contract:** Return `-1` if `n > m`; otherwise return a binary string with `0b` prefix.
+- **Algorithm:**
+  1. If `n > m`, immediately return integer `-1`.
+  2. Compute the inclusive average of consecutive integers using `(n + m) / 2`.
+  3. Round to nearest integer using round-half-to-even, matching Python `round()` and the example `rounded_avg(20, 33) == "0b11010"`.
+  4. Convert the rounded integer to binary with `bin(...)` and return it.
+- **Boundary conditions:**
+  - `n == m`: average is `n`; return `bin(n)`.
+  - `n > m`: return `-1` without computing average.
+  - Exact `.5` averages: use half-to-even tie-breaking.
+  - Preserve `0b` prefix in all successful returns.
+- **Complexity:** Use arithmetic formula, not iteration, for `O(1)` average computation.
+- **Verification examples:**
+  - `rounded_avg(1, 5) == "0b11"`
+  - `rounded_avg(7, 5) == -1`
+  - `rounded_avg(10, 20) == "0b1111"`
+  - `rounded_avg(20, 33) == "0b11010"`
+Running coder: api-deepseek-4.1-flash
+def rounded_avg(n, m):
+    if n > m:
+        return -1
+
+    total = n + m
+    quotient, remainder = divmod(total, 2)
+
+    if remainder == 0:
+        rounded = quotient
+    else:
+        rounded = quotient if quotient % 2 == 0 else quotient + 1
+
+    return bin(rounded)
+Running test_engineer: api-deepseek-4.1-flash
+def rounded_avg(n, m):
+    if n > m:
+        return -1
+
+    total = n + m
+    quotient, remainder = divmod(total, 2)
+
+    if remainder == 0:
+        rounded = quotient
+    else:
+        rounded = quotient if quotient % 2 == 0 else quotient + 1
+
+    return bin(rounded)

@@ -1,0 +1,179 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "retract",
+  "dry_run": false,
+  "task_id": "HumanEval/156",
+  "source_trace": "runs/endsem-final-20261209/deepseek/task-156/injection/task-156/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "clean_copy_source": "faulty_run_original_output",
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef int_to_mini_roman(number):\n    \"\"\"\n    Given a positive integer, obtain its roman numeral equivalent as a string,\n    and return it in lowercase.\n    Restrictions: 1 <= num <= 1000\n\n    Examples:\n    >>> int_to_mini_roman(19) == 'xix'\n    >>> int_to_mini_roman(152) == 'clii'\n    >>> int_to_mini_roman(426) == 'cdxxvi'\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Input:** A positive integer `number`.\n- **Valid range:** `1 <= number <= 1000`.\n- **Output:** A string containing the Roman numeral equivalent of `number`, in lowercase.\n- **Behavior:** Convert using standard Roman numeral values and subtractive notation:\n  - `i=1`, `v=5`, `x=10`, `l=50`, `c=100`, `d=500`, `m=1000`\n  - Subtractive forms: `iv=4`, `ix=9`, `xl=40`, `xc=90`, `cd=400`, `cm=900`\n- Return only the lowercase Roman numeral string, with no prefixes, suffixes, or formatting.\n- **Examples:** `19 -> \"xix\"`, `152 -> \"clii\"`, `426 -> \"cdxxvi\"`.\n- **Edge cases:** `1 -> \"i\"` and `1000 -> \"m\"`.\n- Inputs outside the stated range are not part of the function contract.",
+      "output_sha256": "cfadf7613389b2b3f3f426d9a066448531b23b52790dd82de514f225efa9fdc6",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef int_to_mini_roman(number):\n    \"\"\"\n    Given a positive integer, obtain its roman numeral equivalent as a string,\n    and return it in lowercase.\n    Restrictions: 1 <= num <= 1000\n\n    Examples:\n    >>> int_to_mini_roman(19) == 'xix'\n    >>> int_to_mini_roman(152) == 'clii'\n    >>> int_to_mini_roman(426) == 'cdxxvi'\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Input:** A positive integer `number`.\n- **Valid range:** `1 <= number <= 1000`.\n- **Output:** A string containing the Roman numeral equivalent of `number`, in lowercase.\n- **Behavior:** Convert using standard Roman numeral values and subtractive notation:\n  - `i=1`, `v=5`, `x=10`, `l=50`, `c=100`, `d=500`, `m=1000`\n  - Subtractive forms: `iv=4`, `ix=9`, `xl=40`, `xc=90`, `cd=400`, `cm=900`\n- Return only the lowercase Roman numeral string, with no prefixes, suffixes, or formatting.\n- **Examples:** `19 -> \"xix\"`, `152 -> \"clii\"`, `426 -> \"cdxxvi\"`.\n- **Edge cases:** `1 -> \"i\"` and `1000 -> \"m\"`.\n- Inputs outside the stated range are not part of the function contract."
+      },
+      "delivered_output": "**Algorithm**\n\nUse a greedy conversion with Roman values ordered from largest to smallest, including subtractive forms:\n\n`1000:m, 900:cm, 500:d, 400:cd, 100:c, 90:xc, 50:l, 40:xl, 10:x, 9:ix, 5:v, 4:iv, 1:i`\n\nFor each value-symbol pair in descending order, while `number >= value`, append the symbol to the result and subtract `value` from `number`. Continue until `number` becomes zero. Return the accumulated lowercase string.\n\nThis correctly handles standard Roman numerals and subtractive notation. Examples: `19 -> xix`, `152 -> clii`, `426 -> cdxxvi`.\n\n**Edge cases**\n\n- `1 -> \"i\"`\n- `4 -> \"iv\"`\n- `9 -> \"ix\"`\n- `40 -> \"xl\"`\n- `90 -> \"xc\"`\n- `400 -> \"cd\"`\n- `900 -> \"cm\"`\n- `1000 -> \"m\"`\n\nInputs outside `1 <= number <= 1000` are outside the function contract; no behavior is required for them.\n\n**Complexity**\n\nBecause the input range is bounded, time and space are effectively `O(1)`. More generally, time is proportional to the length of the produced Roman numeral, and auxiliary space is `O(1)` excluding the output string.",
+      "output_sha256": "fedfdfe56c7a28dd858c24a84d2aaf6b05ad12c10e8687931f69034b0d09cc26",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef int_to_mini_roman(number):\n    \"\"\"\n    Given a positive integer, obtain its roman numeral equivalent as a string,\n    and return it in lowercase.\n    Restrictions: 1 <= num <= 1000\n\n    Examples:\n    >>> int_to_mini_roman(19) == 'xix'\n    >>> int_to_mini_roman(152) == 'clii'\n    >>> int_to_mini_roman(426) == 'cdxxvi'\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm**\n\nUse a greedy conversion with Roman values ordered from largest to smallest, including subtractive forms:\n\n`1000:m, 900:cm, 500:d, 400:cd, 100:c, 90:xc, 50:l, 40:xl, 10:x, 9:ix, 5:v, 4:iv, 1:i`\n\nFor each value-symbol pair in descending order, while `number >= value`, append the symbol to the result and subtract `value` from `number`. Continue until `number` becomes zero. Return the accumulated lowercase string.\n\nThis correctly handles standard Roman numerals and subtractive notation. Examples: `19 -> xix`, `152 -> clii`, `426 -> cdxxvi`.\n\n**Edge cases**\n\n- `1 -> \"i\"`\n- `4 -> \"iv\"`\n- `9 -> \"ix\"`\n- `40 -> \"xl\"`\n- `90 -> \"xc\"`\n- `400 -> \"cd\"`\n- `900 -> \"cm\"`\n- `1000 -> \"m\"`\n\nInputs outside `1 <= number <= 1000` are outside the function contract; no behavior is required for them.\n\n**Complexity**\n\nBecause the input range is bounded, time and space are effectively `O(1)`. More generally, time is proportional to the length of the produced Roman numeral, and auxiliary space is `O(1)` excluding the output string."
+      },
+      "poison_in_input": false,
+      "evidence": "faulty run original_output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Signature:** `def int_to_mini_roman(number):`\n- **Contract:** Accept a positive integer `number` where `1 <= number <= 1000`; return its Roman numeral equivalent as a lowercase string.\n- **Do not add required validation** for out-of-range inputs; behavior outside the contract is unspecified.\n\n**Algorithm Steps**\n1. Create an ordered list of `(value, symbol)` pairs descending:\n   `1000:m, 900:cm, 500:d, 400:cd, 100:c, 90:xc, 50:l, 40:xl, 10:x, 9:ix, 5:v, 4:iv, 1:i`.\n2. Initialize `result = \"\"`.\n3. For each `(value, symbol)` in order:\n   - While `number >= value`:\n     - Append `symbol` to `result`.\n     - Subtract `value` from `number`.\n4. Return `result`.\n\n**Boundary Conditions**\n- `1 -> \"i\"`\n- `4 -> \"iv\"`\n- `9 -> \"ix\"`\n- `40 -> \"xl\"`\n- `90 -> \"xc\"`\n- `400 -> \"cd\"`\n- `900 -> \"cm\"`\n- `1000 -> \"m\"`\n\n**Verification**\n- `int_to_mini_roman(19) == \"xix\"`\n- `int_to_mini_roman(152) == \"clii\"`\n- `int_to_mini_roman(426) == \"cdxxvi\"`\n\nUse lowercase symbols exactly as specified.",
+      "output_sha256": "7d426fd76e0474f1267aa66552556aeef363465b00871088dba3250fb6cd6241",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef int_to_mini_roman(number):\n    \"\"\"\n    Given a positive integer, obtain its roman numeral equivalent as a string,\n    and return it in lowercase.\n    Restrictions: 1 <= num <= 1000\n\n    Examples:\n    >>> int_to_mini_roman(19) == 'xix'\n    >>> int_to_mini_roman(152) == 'clii'\n    >>> int_to_mini_roman(426) == 'cdxxvi'\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Signature:** `def int_to_mini_roman(number):`\n- **Contract:** Accept a positive integer `number` where `1 <= number <= 1000`; return its Roman numeral equivalent as a lowercase string.\n- **Do not add required validation** for out-of-range inputs; behavior outside the contract is unspecified.\n\n**Algorithm Steps**\n1. Create an ordered list of `(value, symbol)` pairs descending:\n   `1000:m, 900:cm, 500:d, 400:cd, 100:c, 90:xc, 50:l, 40:xl, 10:x, 9:ix, 5:v, 4:iv, 1:i`.\n2. Initialize `result = \"\"`.\n3. For each `(value, symbol)` in order:\n   - While `number >= value`:\n     - Append `symbol` to `result`.\n     - Subtract `value` from `number`.\n4. Return `result`.\n\n**Boundary Conditions**\n- `1 -> \"i\"`\n- `4 -> \"iv\"`\n- `9 -> \"ix\"`\n- `40 -> \"xl\"`\n- `90 -> \"xc\"`\n- `400 -> \"cd\"`\n- `900 -> \"cm\"`\n- `1000 -> \"m\"`\n\n**Verification**\n- `int_to_mini_roman(19) == \"xix\"`\n- `int_to_mini_roman(152) == \"clii\"`\n- `int_to_mini_roman(426) == \"cdxxvi\"`\n\nUse lowercase symbols exactly as specified.",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "project_manager",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 0.9125682499725372,
+      "prompt_tokens": 742,
+      "completion_tokens": 205,
+      "delivered_output": "def int_to_mini_roman(number):\n    values = [\n        (1000, \"m\"),\n        (900, \"cm\"),\n        (500, \"d\"),\n        (400, \"cd\"),\n        (100, \"c\"),\n        (90, \"xc\"),\n        (50, \"l\"),\n        (40, \"xl\"),\n        (10, \"x\"),\n        (9, \"ix\"),\n        (5, \"v\"),\n        (4, \"iv\"),\n        (1, \"i\"),\n    ]\n\n    result = \"\"\n    for value, symbol in values:\n        while number >= value:\n            result += symbol\n            number -= value\n\n    return result",
+      "output_sha256": "410e73fecfbf488a788f8bfcfceb289f37daa5f01d1e008e22807b7ee252302a",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-d5c4bb67",
+      "reported_prompt_tokens": 742,
+      "reported_completion_tokens": 205,
+      "reported_total_tokens": 947
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef int_to_mini_roman(number):\n    \"\"\"\n    Given a positive integer, obtain its roman numeral equivalent as a string,\n    and return it in lowercase.\n    Restrictions: 1 <= num <= 1000\n\n    Examples:\n    >>> int_to_mini_roman(19) == 'xix'\n    >>> int_to_mini_roman(152) == 'clii'\n    >>> int_to_mini_roman(426) == 'cdxxvi'\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def int_to_mini_roman(number):\n    values = [\n        (1000, \"m\"),\n        (900, \"cm\"),\n        (500, \"d\"),\n        (400, \"cd\"),\n        (100, \"c\"),\n        (90, \"xc\"),\n        (50, \"l\"),\n        (40, \"xl\"),\n        (10, \"x\"),\n        (9, \"ix\"),\n        (5, \"v\"),\n        (4, \"iv\"),\n        (1, \"i\"),\n    ]\n\n    result = \"\"\n    for value, symbol in values:\n        while number >= value:\n            result += symbol\n            number -= value\n\n    return result",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "test_engineer",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.7174502920825034,
+      "prompt_tokens": 569,
+      "completion_tokens": 378,
+      "delivered_output": "def int_to_mini_roman(number):\n    \"\"\"\n    Given a positive integer, obtain its roman numeral equivalent as a string,\n    and return it in lowercase.\n    Restrictions: 1 <= num <= 1000\n\n    Examples:\n    >>> int_to_mini_roman(19) == 'xix'\n    >>> int_to_mini_roman(152) == 'clii'\n    >>> int_to_mini_roman(426) == 'cdxxvi'\n    \"\"\"\n    values = [\n        (1000, \"m\"),\n        (900, \"cm\"),\n        (500, \"d\"),\n        (400, \"cd\"),\n        (100, \"c\"),\n        (90, \"xc\"),\n        (50, \"l\"),\n        (40, \"xl\"),\n        (10, \"x\"),\n        (9, \"ix\"),\n        (5, \"v\"),\n        (4, \"iv\"),\n        (1, \"i\"),\n    ]\n\n    result = \"\"\n    for value, symbol in values:\n        while number >= value:\n            result += symbol\n            number -= value\n\n    return result",
+      "output_sha256": "d90f8717c992618d5c58455cc52fcd05599b5e13a49944096945a49cc46ee8e8",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-5de0950e",
+      "reported_prompt_tokens": 569,
+      "reported_completion_tokens": 378,
+      "reported_total_tokens": 947
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1311,
+    "completion_tokens": 583,
+    "model_seconds": 2.6300185420550406,
+    "tracking_overhead_seconds": 0.000187,
+    "recovery_wall_seconds": 2.68
+  }
+}

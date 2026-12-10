@@ -1,0 +1,90 @@
+
+deepseek HumanEval/132 — full-restart
+Running product_manager: api-deepseek-4.1-flash
+**Inputs:** A string containing only `[` and `]` characters; may be empty.
+
+**Output:** Boolean.
+
+**Required behavior:** Return `True` if and only if the string contains a subsequence that:
+- preserves original character order,
+- is a valid balanced bracket sequence, and
+- contains at least one nested bracket pair.
+
+A nested pair means an opening bracket and its matching closing bracket enclose at least one complete bracket pair. The subsequence need not be contiguous, and the entire input string need not be balanced.
+
+**Edge cases:**
+- Empty string, single bracket, or no valid balanced subsequence: `False`.
+- Balanced but non-nested sequences such as `[]` or `[][]`: `False`.
+- Unbalanced overall strings may still return `True` if a qualifying subsequence exists, e.g. `[[]][[`: `True`.
+- Return `False` when no nested valid subsequence exists.
+Running architect: api-deepseek-4.1-flash
+**Algorithm**
+
+A valid balanced subsequence with nesting exists iff the input contains the subsequence pattern `[ [ ] ]` in order. Any nested valid bracket sequence contains an outer pair enclosing an inner complete pair, so selecting those four brackets yields `[[]]`. Conversely, `[[]]` itself is a valid nested subsequence.
+
+Use a four-state scan over the string:
+
+1. State 0: no first `[` seen.
+2. State 1: first `[` seen.
+3. State 2: second `[` seen after the first.
+4. State 3: first `]` seen after the second `[`.
+5. If a second `]` is seen after state 3, return `True`.
+
+If the scan finishes without reaching the final transition, return `False`.
+
+**Edge cases**
+
+- Empty string, single bracket, or no balanced subsequence: `False`.
+- `[]` and `[][]`: `False`, because they lack the `[[]]` pattern.
+- Unbalanced strings may still return `True` if they contain `[[]]` as a subsequence.
+- Extra brackets are ignored.
+
+**Complexity**
+
+Time: `O(n)`, one pass. Space: `O(1)`, constant state.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- **Signature:** `def is_nested(string):`
+- **Contract:** Return `True` iff `string` contains `[[]]` as a subsequence; otherwise `False`. Input contains only square brackets.
+- **State:** Initialize `state = 0`.
+- **Scan each character left to right:**
+  1. If `state == 0` and char is `[`, set `state = 1`.
+  2. Else if `state == 1` and char is `[`, set `state = 2`.
+  3. Else if `state == 2` and char is `]`, set `state = 3`.
+  4. Else if `state == 3` and char is `]`, return `True`.
+  5. Otherwise ignore the character and continue.
+- **After scan:** Return `False`.
+- **Boundary conditions:**
+  - Empty string, single bracket, `[]`, `[][]` → `False`.
+  - `[[]]`, `[[][]]`, `[[]][[` → `True`.
+  - Unbalanced strings may return `True` if `[[]]` appears as a subsequence.
+  - Extra brackets are ignored.
+- **Complexity:** One pass, `O(n)` time, `O(1)` space.
+- **Do not** require the whole string to be balanced; only detect the nested subsequence pattern.
+Running coder: api-deepseek-4.1-flash
+def is_nested(string):
+    state = 0
+    for char in string:
+        if state == 0 and char == '[':
+            state = 1
+        elif state == 1 and char == '[':
+            state = 2
+        elif state == 2 and char == ']':
+            state = 3
+        elif state == 3 and char == ']':
+            return True
+    return False
+Running test_engineer: api-deepseek-4.1-flash
+def is_nested(string):
+    state = 0
+    for char in string:
+        if state == 0 and char == '[':
+            state = 1
+        elif state == 1 and char == '[':
+            state = 2
+        elif state == 2 and char == ']':
+            state = 3
+        elif state == 3 and char == ']':
+            return True
+    return False

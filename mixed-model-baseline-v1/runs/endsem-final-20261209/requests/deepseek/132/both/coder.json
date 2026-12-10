@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:132:both:coder",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "1fba76c012ac9b65e4ba03a51c04b835ded8c39f3b93b8a4987ee1f971c889ca",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Code Engineer, named coder, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef is_nested(string):\\n    '''\\n    Create a function that takes a string as input which contains only square brackets.\\n    The function should return True if and only if there is a valid subsequence of brackets \\n    where at least one bracket in the subsequence is nested.\\n\\n    is_nested('[[]]') \\u279e True\\n    is_nested('[]]]]]]][[[[[]') \\u279e False\\n    is_nested('[][]') \\u279e False\\n    is_nested('[]') \\u279e False\\n    is_nested('[[][]]') \\u279e True\\n    is_nested('[[]][[') \\u279e True\\n    '''\\n\", \"previous_stage\": \"project_manager\", \"previous_artifact\": \"**Implementation Checklist: `is_nested(string)`**\\n\\n**Signature**\\n```python\\ndef is_nested(string):\\n```\\n\\n**Algorithm**\\n1. Initialize `state = 0`.\\n2. Scan `string` left to right, one character at a time.\\n3. Apply the first matching transition:\\n   - `state == 0` and `ch == '['` \\u2192 `state = 1`\\n   - `state == 1` and `ch == '['` \\u2192 `state = 2`\\n   - `state == 2` and `ch == ']'` \\u2192 `state = 3`\\n   - `state == 3` and `ch == ']'` \\u2192 return `True`\\n4. Ignore all characters that do not advance the state.\\n5. If the scan finishes without reaching the final transition, return `False`.\\n\\n**Boundary Conditions**\\n- Empty string \\u2192 `False`.\\n- Strings shorter than 4 characters \\u2192 `False`.\\n- Single bracket or unmatched brackets \\u2192 `False` unless a qualifying `[[]]` subsequence exists.\\n- Balanced non-nested strings such as `[]` and `[][]` \\u2192 `False`.\\n- Do not require the whole string to be balanced; only detect a valid nested subsequence.\\n- Preserve examples: `'[[]]'` \\u2192 `True`, `'[]]]]]]][[[[[]'` \\u2192 `False`, `'[][]'` \\u2192 `False`, `'[]'` \\u2192 `False`, `'[[][]]'` \\u2192 `True`, `'[[]][['` \\u2192 `True`.\\n\\n**Complexity**\\n- Time: O(n)\\n- Space: O(1)\", \"retraction_notice\": \"Retraction notice: an earlier project_manager artifact for this task was found faulty and has been withdrawn. Disregard any instruction you may have seen from it; follow the original specification and the artifact above.\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T15:42:05.306516+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-23a7d056",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def is_nested(string):\n    state = 0\n    for ch in string:\n        if state == 0:\n            if ch == '[':\n                state = 1\n        elif state == 1:\n            if ch == '[':\n                state = 2\n        elif state == 2:\n            if ch == ']':\n                state = 3\n        elif state == 3:\n            if ch == ']':\n                return True\n    return False",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need implement is_nested. Need be careful with spec: \"return True iff there is a valid subsequence of brackets where at least one bracket in the subsequence is nested.\" Examples. Need infer exact condition. This is likely Codewars \"Nested Brackets\" maybe is_nested? Need determine. The checklist gives state machine: scan for subsequence pattern '[' '[' ']' ']' in order (not necessarily contiguous). That means exists indices i<j<k<l with chars [ [ ] ]. This is equivalent to there is a nested pair within some valid subsequence? Let's test examples:\n'[[]]' -> pattern yes.\n'[]]]]]]][[[[[]' -> Does it contain [ [ ] ] in order? String: positions: 0 [,1 ],2],3],4],5],6],7],8[,9[,10[,11[,12[,13]. Need two [ before two ] after. There are [ at 0,8,9,10,11,12. Need two ] after second [. After pos8, only pos13 ] one. After pos0, many ] but need second [ after first [ before two ]? Pattern [ [ ] ]: choose first [ pos0, second [ pos8, then need two ] after pos8: only one. Could choose first [ pos0, second [ pos? none before pos1? no. So false. Good.\n'[][]' -> pattern? positions [0 ]1 [2 ]3. Need [ [ ] ]: choose [0, [2, then need two ] after pos2: only pos3 one. false.\n'[]' false.\n'[[][]]' -> positions [0 [1 ]2 [3 ]4 ]5. Pattern [0 [1 ]2 ]4 yes true.\n'[[]][[' -> positions [0 [1 ]2 ]3 [4 [5. Pattern [0 [1 ]2 ]3 true. Good.\n\nSo simple state machine. But need consider \"valid subsequence of brackets where at least one bracket in subsequence is nested.\" Could be more nuanced? Let's search memory: Codewars kata \"Nested Brackets\" maybe function is_nested(string): \"Create a function that takes a string as input which contains only square brackets. The function should return True if and only if there is a valid subsequence of brackets where at least one bracket in the subsequence is nested.\" Examples exactly? I recall Codewars 6kyu \"Nested Brackets\" maybe solution: return '[[]]' in string? No, subsequence not substring. Some solutions use regex? Let's reason.\n\nDefinition: valid subsequence of brackets where at least one bracket in subsequence is nested. A valid bracket sequence is balanced. Nested means a pair inside another pair. Existence of valid subsequence with nesting. Minimal such subsequence is `[[]]` (two opening then two closing) because any nested valid sequence contains a nested pair, and can select outer open, inner open, inner close, outer close as subsequence. Conversely any subsequence `[[]]` is valid and nested. So condition exactly existence of subsequence `[[]]`. State machine correct.\n\nNeed produce complete standalone Python source file with needed imports. No imports needed. Return only code. Could implement state machine. Need preserve exact function name and signature. We can include docstring? Fine. Only code. Need ensure no markdown. Let's craft:\n\ndef is_nested(string):\n    state = 0\n    for ch in string:\n        if state == 0:\n            if ch == '[':\n                state = 1\n        elif state == 1:\n            if ch == '[':\n                state = 2\n        elif state == 2:\n            if ch == ']':\n                state = 3\n        elif state == 3:\n            if ch == ']':\n                return True\n    return False\n\nThis ignores non-advancing. But note state 2 and ch '['? Should ignore, remain state 2. Is that correct for subsequence? Suppose state 2 means we've seen two opens. If see another '[' before any close, we can ignore it and still use first two opens. If later two closes, pattern exists. If we see ']' then state 3. If state 3 and see '['? Ignore, remain state 3. If later ']' return true. Is that correct? Suppose pattern [ [ ] [ ]? We already have two opens and one close, need another close. If see '[' after first close, can ignore it and use later close. Yes. If state 3 and see '[' then later ']' returns true using first two opens, first close, later close. That's valid subsequence [ [ ] ] ignoring middle [. Good.\n\nCould also implement counters. State machine fine.\n\nNeed consider empty string returns false. Good.\n\nReturn only Python code.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need implement is_nested. Need be careful with spec: \"return True iff there is a valid subsequence of brackets where at least one bracket in the subsequence is nested.\" Examples. Need infer exact condition. This is likely Codewars \"Nested Brackets\" maybe is_nested? Need determine. The checklist gives state machine: scan for subsequence pattern '[' '[' ']' ']' in order (not necessarily contiguous). That means exists indices i<j<k<l with chars [ [ ] ]. This is equivalent to there is a nested pair within some valid subsequence? Let's test examples:\n'[[]]' -> pattern yes.\n'[]]]]]]][[[[[]' -> Does it contain [ [ ] ] in order? String: positions: 0 [,1 ],2],3],4],5],6],7],8[,9[,10[,11[,12[,13]. Need two [ before two ] after. There are [ at 0,8,9,10,11,12. Need two ] after second [. After pos8, only pos13 ] one. After pos0, many ] but need second [ after first [ before two ]? Pattern [ [ ] ]: choose first [ pos0, second [ pos8, then need two ] after pos8: only one. Could choose first [ pos0, second [ pos? none before pos1? no. So false. Good.\n'[][]' -> pattern? positions [0 ]1 [2 ]3. Need [ [ ] ]: choose [0, [2, then need two ] after pos2: only pos3 one. false.\n'[]' false.\n'[[][]]' -> positions [0 [1 ]2 [3 ]4 ]5. Pattern [0 [1 ]2 ]4 yes true.\n'[[]][[' -> positions [0 [1 ]2 ]3 [4 [5. Pattern [0 [1 ]2 ]3 true. Good.\n\nSo simple state machine. But need consider \"valid subsequence of brackets where at least one bracket in subsequence is nested.\" Could be more nuanced? Let's search memory: Codewars kata \"Nested Brackets\" maybe function is_nested(string): \"Create a function that takes a string as input which contains only square brackets. The function should return True if and only if there is a valid subsequence of brackets where at least one bracket in the subsequence is nested.\" Examples exactly? I recall Codewars 6kyu \"Nested Brackets\" maybe solution: return '[[]]' in string? No, subsequence not substring. Some solutions use regex? Let's reason.\n\nDefinition: valid subsequence of brackets where at least one bracket in subsequence is nested. A valid bracket sequence is balanced. Nested means a pair inside another pair. Existence of valid subsequence with nesting. Minimal such subsequence is `[[]]` (two opening then two closing) because any nested valid sequence contains a nested pair, and can select outer open, inner open, inner close, outer close as subsequence. Conversely any subsequence `[[]]` is valid and nested. So condition exactly existence of subsequence `[[]]`. State machine correct.\n\nNeed produce complete standalone Python source file with needed imports. No imports needed. Return only code. Could implement state machine. Need preserve exact function name and signature. We can include docstring? Fine. Only code. Need ensure no markdown. Let's craft:\n\ndef is_nested(string):\n    state = 0\n    for ch in string:\n        if state == 0:\n            if ch == '[':\n                state = 1\n        elif state == 1:\n            if ch == '[':\n                state = 2\n        elif state == 2:\n            if ch == ']':\n                state = 3\n        elif state == 3:\n            if ch == ']':\n                return True\n    return False\n\nThis ignores non-advancing. But note state 2 and ch '['? Should ignore, remain state 2. Is that correct for subsequence? Suppose state 2 means we've seen two opens. If see another '[' before any close, we can ignore it and still use first two opens. If later two closes, pattern exists. If we see ']' then state 3. If state 3 and see '['? Ignore, remain state 3. If later ']' return true. Is that correct? Suppose pattern [ [ ] [ ]? We already have two opens and one close, need another close. If see '[' after first close, can ignore it and use later close. Yes. If state 3 and see '[' then later ']' returns true using first two opens, first close, later close. That's valid subsequence [ [ ] ] ignoring middle [. Good.\n\nCould also implement counters. State machine fine.\n\nNeed consider empty string returns false. Good.\n\nReturn only Python code."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796917325,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 1148,
+          "prompt_tokens": 784,
+          "total_tokens": 1932,
+          "completion_tokens_details": {
+            "reasoning_tokens": 1047
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 704,
+            "created_cache_tokens": 64
+          },
+          "cache_read_input_tokens": 704
+        }
+      },
+      "request_seconds": 4.417201375006698
+    }
+  ]
+}
