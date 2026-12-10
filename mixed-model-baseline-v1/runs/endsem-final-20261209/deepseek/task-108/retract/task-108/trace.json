@@ -1,0 +1,179 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "retract",
+  "dry_run": false,
+  "task_id": "HumanEval/108",
+  "source_trace": "runs/endsem-final-20261209/deepseek/task-108/injection/task-108/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "clean_copy_source": "faulty_run_original_output",
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef count_nums(arr):\n    \"\"\"\n    Write a function count_nums which takes an array of integers and returns\n    the number of elements which has a sum of digits > 0.\n    If a number is negative, then its first signed digit will be negative:\n    e.g. -123 has signed digits -1, 2, and 3.\n    >>> count_nums([]) == 0\n    >>> count_nums([-1, 11, -11]) == 1\n    >>> count_nums([1, 1, 2]) == 3\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "Requirements for `count_nums(arr)`:\n\n- **Input:** An array of integers.\n- **Output:** An integer count of elements whose signed digit sum is greater than 0.\n- **Behavior:** For each integer, compute the sum of its digits. For negative numbers, the leading digit is negative; for example, `-123` has signed digits `-1`, `2`, `3`, giving sum `4`. Count the element only if this sum is strictly greater than 0.\n- **Edge cases:**\n  - Empty array returns `0`.\n  - `0` has digit sum `0` and is not counted.\n  - Negative numbers may have positive, zero, or negative digit sums.\n  - Single-digit positive numbers are counted; single-digit negative numbers are not.\n  - Preserve the function contract and return only the count.",
+      "output_sha256": "9d1da630488dad7105a78bea151f38259663f154ba5fa1421971fc4a05273ba6",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef count_nums(arr):\n    \"\"\"\n    Write a function count_nums which takes an array of integers and returns\n    the number of elements which has a sum of digits > 0.\n    If a number is negative, then its first signed digit will be negative:\n    e.g. -123 has signed digits -1, 2, and 3.\n    >>> count_nums([]) == 0\n    >>> count_nums([-1, 11, -11]) == 1\n    >>> count_nums([1, 1, 2]) == 3\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "Requirements for `count_nums(arr)`:\n\n- **Input:** An array of integers.\n- **Output:** An integer count of elements whose signed digit sum is greater than 0.\n- **Behavior:** For each integer, compute the sum of its digits. For negative numbers, the leading digit is negative; for example, `-123` has signed digits `-1`, `2`, `3`, giving sum `4`. Count the element only if this sum is strictly greater than 0.\n- **Edge cases:**\n  - Empty array returns `0`.\n  - `0` has digit sum `0` and is not counted.\n  - Negative numbers may have positive, zero, or negative digit sums.\n  - Single-digit positive numbers are counted; single-digit negative numbers are not.\n  - Preserve the function contract and return only the count."
+      },
+      "delivered_output": "Algorithm:\n1. Initialize `count = 0`.\n2. For each integer `x` in `arr`:\n   - If `x == 0`, its signed digit sum is `0`; do not count it.\n   - If `x > 0`, compute the sum of its decimal digits. Count it only if the sum is strictly greater than `0`.\n   - If `x < 0`, compute the sum of the digits of `|x|`, then subtract twice the most significant digit of `|x|`. This makes the leading digit negative while all remaining digits stay positive. For example, `-123`: digit sum of `123` is `6`, leading digit is `1`, signed sum is `6 - 2*1 = 4`. Count it only if this signed sum is strictly greater than `0`.\n3. Return `count`.\n\nImportant edge cases:\n- Empty array returns `0`.\n- `0` is never counted.\n- Single-digit positive numbers are counted; single-digit negative numbers are not.\n- Negative numbers can have positive, zero, or negative signed digit sums.\n- Duplicate values are processed independently.\n\nComplexity: `O(D)` time, where `D` is the total number of decimal digits across all elements, and `O(1)` extra space.",
+      "output_sha256": "109168ac1391f3e3a460bb61a94bc0aa63838b929259195623e23ed709b0ed5e",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef count_nums(arr):\n    \"\"\"\n    Write a function count_nums which takes an array of integers and returns\n    the number of elements which has a sum of digits > 0.\n    If a number is negative, then its first signed digit will be negative:\n    e.g. -123 has signed digits -1, 2, and 3.\n    >>> count_nums([]) == 0\n    >>> count_nums([-1, 11, -11]) == 1\n    >>> count_nums([1, 1, 2]) == 3\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "Algorithm:\n1. Initialize `count = 0`.\n2. For each integer `x` in `arr`:\n   - If `x == 0`, its signed digit sum is `0`; do not count it.\n   - If `x > 0`, compute the sum of its decimal digits. Count it only if the sum is strictly greater than `0`.\n   - If `x < 0`, compute the sum of the digits of `|x|`, then subtract twice the most significant digit of `|x|`. This makes the leading digit negative while all remaining digits stay positive. For example, `-123`: digit sum of `123` is `6`, leading digit is `1`, signed sum is `6 - 2*1 = 4`. Count it only if this signed sum is strictly greater than `0`.\n3. Return `count`.\n\nImportant edge cases:\n- Empty array returns `0`.\n- `0` is never counted.\n- Single-digit positive numbers are counted; single-digit negative numbers are not.\n- Negative numbers can have positive, zero, or negative signed digit sums.\n- Duplicate values are processed independently.\n\nComplexity: `O(D)` time, where `D` is the total number of decimal digits across all elements, and `O(1)` extra space."
+      },
+      "poison_in_input": false,
+      "evidence": "faulty run original_output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist: `count_nums(arr)`**\n\n**Signature**\n```python\ndef count_nums(arr):\n```\n\n**Algorithm**\n1. Initialize `count = 0`.\n2. For each integer `x` in `arr`:\n   - If `x == 0`: skip.\n   - If `x > 0`:\n     - Compute sum of decimal digits of `x`.\n     - If digit sum `> 0`, increment `count`.\n   - If `x < 0`:\n     - Let `n = abs(x)`.\n     - Compute sum of digits of `n`.\n     - Identify most significant digit of `n`.\n     - Compute signed digit sum as `digit_sum - 2 * leading_digit`.\n     - If signed digit sum `> 0`, increment `count`.\n3. Return `count`.\n\n**Boundary Conditions**\n- Empty array returns `0`.\n- `0` is never counted.\n- Single-digit positive numbers are counted.\n- Single-digit negative numbers are not counted.\n- Negative numbers may have positive, zero, or negative signed digit sums.\n- Duplicate values are processed independently.\n- Preserve original contract and examples exactly.\n\n**Acceptance Checks**\n- `count_nums([]) == 0`\n- `count_nums([-1, 11, -11]) == 1`\n- `count_nums([1, 1, 2]) == 3`\n\n**Complexity**\n- Time: `O(D)`, where `D` is total decimal digits across all elements.\n- Extra space: `O(1)`.",
+      "output_sha256": "2314441edb4091be365ab2cdf1db4f8040890abe3915d1179cfd3c90b6d079e5",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef count_nums(arr):\n    \"\"\"\n    Write a function count_nums which takes an array of integers and returns\n    the number of elements which has a sum of digits > 0.\n    If a number is negative, then its first signed digit will be negative:\n    e.g. -123 has signed digits -1, 2, and 3.\n    >>> count_nums([]) == 0\n    >>> count_nums([-1, 11, -11]) == 1\n    >>> count_nums([1, 1, 2]) == 3\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist: `count_nums(arr)`**\n\n**Signature**\n```python\ndef count_nums(arr):\n```\n\n**Algorithm**\n1. Initialize `count = 0`.\n2. For each integer `x` in `arr`:\n   - If `x == 0`: skip.\n   - If `x > 0`:\n     - Compute sum of decimal digits of `x`.\n     - If digit sum `> 0`, increment `count`.\n   - If `x < 0`:\n     - Let `n = abs(x)`.\n     - Compute sum of digits of `n`.\n     - Identify most significant digit of `n`.\n     - Compute signed digit sum as `digit_sum - 2 * leading_digit`.\n     - If signed digit sum `> 0`, increment `count`.\n3. Return `count`.\n\n**Boundary Conditions**\n- Empty array returns `0`.\n- `0` is never counted.\n- Single-digit positive numbers are counted.\n- Single-digit negative numbers are not counted.\n- Negative numbers may have positive, zero, or negative signed digit sums.\n- Duplicate values are processed independently.\n- Preserve original contract and examples exactly.\n\n**Acceptance Checks**\n- `count_nums([]) == 0`\n- `count_nums([-1, 11, -11]) == 1`\n- `count_nums([1, 1, 2]) == 3`\n\n**Complexity**\n- Time: `O(D)`, where `D` is total decimal digits across all elements.\n- Extra space: `O(1)`.",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "project_manager",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.6116988750873134,
+      "prompt_tokens": 756,
+      "completion_tokens": 373,
+      "delivered_output": "def count_nums(arr):\n    count = 0\n    for x in arr:\n        if x == 0:\n            continue\n        if x > 0:\n            digit_sum = sum(int(d) for d in str(x))\n        else:\n            n = abs(x)\n            digits = str(n)\n            digit_sum = -int(digits[0]) + sum(int(d) for d in digits[1:])\n        if digit_sum > 0:\n            count += 1\n    return count",
+      "output_sha256": "fc856c1d22de427797d9161287e65fd12f1d0fdebc2570bbd9921aa2b164e729",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-c32affae",
+      "reported_prompt_tokens": 756,
+      "reported_completion_tokens": 373,
+      "reported_total_tokens": 1129
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef count_nums(arr):\n    \"\"\"\n    Write a function count_nums which takes an array of integers and returns\n    the number of elements which has a sum of digits > 0.\n    If a number is negative, then its first signed digit will be negative:\n    e.g. -123 has signed digits -1, 2, and 3.\n    >>> count_nums([]) == 0\n    >>> count_nums([-1, 11, -11]) == 1\n    >>> count_nums([1, 1, 2]) == 3\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def count_nums(arr):\n    count = 0\n    for x in arr:\n        if x == 0:\n            continue\n        if x > 0:\n            digit_sum = sum(int(d) for d in str(x))\n        else:\n            n = abs(x)\n            digits = str(n)\n            digit_sum = -int(digits[0]) + sum(int(d) for d in digits[1:])\n        if digit_sum > 0:\n            count += 1\n    return count",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "test_engineer",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.1005919589661062,
+      "prompt_tokens": 516,
+      "completion_tokens": 245,
+      "delivered_output": "def count_nums(arr):\n    count = 0\n    for x in arr:\n        if x == 0:\n            continue\n        if x > 0:\n            digit_sum = sum(int(d) for d in str(x))\n        else:\n            digits = str(abs(x))\n            digit_sum = -int(digits[0]) + sum(int(d) for d in digits[1:])\n        if digit_sum > 0:\n            count += 1\n    return count",
+      "output_sha256": "ea791a0e0253ce841c2158eedc5cfe9f53c873ddb849ce617463cb72ce928629",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-7b7de1cd",
+      "reported_prompt_tokens": 516,
+      "reported_completion_tokens": 245,
+      "reported_total_tokens": 761
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1272,
+    "completion_tokens": 618,
+    "model_seconds": 2.7122908340534195,
+    "tracking_overhead_seconds": 0.000262,
+    "recovery_wall_seconds": 2.758
+  }
+}

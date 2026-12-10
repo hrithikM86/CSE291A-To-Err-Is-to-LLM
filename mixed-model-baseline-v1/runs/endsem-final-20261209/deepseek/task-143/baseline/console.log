@@ -1,0 +1,92 @@
+
+deepseek HumanEval/143 — baseline
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Input:** A string `sentence` containing words separated by spaces. Length is 1–100 characters; words contain only letters.
+- **Output:** A string containing only the words from `sentence` whose lengths are prime numbers.
+- **Behavior:**
+  - Preserve the original order of qualifying words.
+  - Preserve each word exactly as written, including casing.
+  - Separate output words with a single space.
+  - A word length is prime if it is 2, 3, 5, 7, etc.; length 1 is not prime.
+- **Edge cases:**
+  - If no words have prime lengths, return an empty string.
+  - If all words have prime lengths, return all words in original order.
+  - Do not reorder, modify, or duplicate words.
+- **Contract:** Do not change the function name, parameters, or return type.
+Running architect: api-deepseek-4.1-flash
+**Design**
+
+1. Split `sentence` into words using spaces as delimiters, preserving their original order and casing.
+2. For each word, compute its length.
+3. Determine whether the length is prime:
+   - Lengths less than 2 are not prime.
+   - For length `n >= 2`, test divisibility by integers from 2 through `floor(sqrt(n))`. If none divide evenly, `n` is prime.
+4. Collect words whose lengths are prime.
+5. Join collected words with a single space and return the result.
+
+**Edge cases**
+- No qualifying words: return `""`.
+- All words qualify: return all words in original order.
+- Single-letter words: excluded because length 1 is not prime.
+- Preserve exact word text and casing; do not reorder or duplicate.
+- Empty tokens from repeated spaces, if present, have length 0 and are excluded.
+
+**Complexity**
+Let `L` be sentence length and `W` the number of words. Splitting and joining take `O(L)`. Prime checking costs at most `O(W * sqrt(L))`, bounded by the small constraint `L <= 100`. Overall time is `O(L + W * sqrt(L))`; auxiliary space is `O(L)` for words and output.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+**Signature**
+```python
+def words_in_sentence(sentence):
+```
+
+**Algorithm**
+1. Split `sentence` into words using `sentence.split()`; preserve original order and casing.
+2. Define a helper `is_prime(n)`:
+   - Return `False` if `n < 2`.
+   - For `d` from `2` through `int(n ** 0.5)`, return `False` if `n % d == 0`.
+   - Return `True` otherwise.
+3. Iterate through the split words.
+4. For each word, compute `len(word)`.
+5. If `is_prime(len(word))` is true, append the word to a result list.
+6. Join the result list with a single space: `" ".join(result)`.
+7. Return the joined string.
+
+**Boundary Conditions**
+- Return `""` when no words have prime lengths.
+- Exclude single-letter words because length `1` is not prime.
+- Include length `2` words because `2` is prime.
+- Preserve exact word text, casing, and original order.
+- Do not add leading, trailing, or duplicate spaces.
+- Handle a single-word sentence correctly.
+- Respect constraint `1 <= len(sentence) <= 100`.
+- Do not mutate the input string.
+
+**Examples**
+- `"This is a test"` → `"is"`
+- `"lets go for swimming"` → `"go for"`
+Running coder: api-deepseek-4.1-flash
+def words_in_sentence(sentence):
+    def is_prime(n):
+        if n < 2:
+            return False
+        for d in range(2, int(n ** 0.5) + 1):
+            if n % d == 0:
+                return False
+        return True
+
+    return " ".join(word for word in sentence.split() if is_prime(len(word)))
+Running test_engineer: api-deepseek-4.1-flash
+def words_in_sentence(sentence):
+    def is_prime(n):
+        if n < 2:
+            return False
+        for d in range(2, int(n ** 0.5) + 1):
+            if n % d == 0:
+                return False
+        return True
+
+    return " ".join(word for word in sentence.split() if is_prime(len(word)))

@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:130:determinism-test_engineer-2:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "636ae3f2f1301c9fb113491bc05ba0decb94a5ac2e5bf41e26951294289af053",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef tri(n):\\n    \\\"\\\"\\\"Everyone knows Fibonacci sequence, it was studied deeply by mathematicians in \\n    the last couple centuries. However, what people don't know is Tribonacci sequence.\\n    Tribonacci sequence is defined by the recurrence:\\n    tri(1) = 3\\n    tri(n) = 1 + n / 2, if n is even.\\n    tri(n) =  tri(n - 1) + tri(n - 2) + tri(n + 1), if n is odd.\\n    For example:\\n    tri(2) = 1 + (2 / 2) = 2\\n    tri(4) = 3\\n    tri(3) = tri(2) + tri(1) + tri(4)\\n           = 2 + 3 + 3 = 8 \\n    You are given a non-negative integer number n, you have to a return a list of the \\n    first n + 1 numbers of the Tribonacci sequence.\\n    Examples:\\n    tri(3) = [1, 3, 2, 8]\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def tri(n):\\n    res = [1]\\n    if n == 0:\\n        return res\\n\\n    res.append(3)\\n    if n == 1:\\n        return res\\n\\n    for k in range(2, n + 1):\\n        if k % 2 == 0:\\n            res.append(1 + k // 2)\\n        else:\\n            next_even = 1 + (k + 1) // 2\\n            res.append(res[k - 1] + res[k - 2] + next_even)\\n\\n    return res\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T15:38:14.933038+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-1ebec694",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def tri(n):\n    res = [1]\n    if n == 0:\n        return res\n\n    res.append(3)\n    if n == 1:\n        return res\n\n    for k in range(2, n + 1):\n        if k % 2 == 0:\n            res.append(1 + k // 2)\n        else:\n            next_even = 1 + (k + 1) // 2\n            res.append(res[k - 1] + res[k - 2] + next_even)\n\n    return res",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need review spec. Need understand sequence. Need produce correct tri(n) returning first n+1 numbers. Examples tri(3) = [1,3,2,8]. Let's parse recurrence.\n\nSpec:\ntri(1)=3\ntri(n)=1+n/2 if n even.\ntri(n)=tri(n-1)+tri(n-2)+tri(n+1) if n odd.\nGiven non-negative n return list first n+1 numbers. Example tri(3) = [1,3,2,8]. So list indices? They include tri(0)=1? Sequence first n+1 numbers likely tri(0)=1, tri(1)=3, tri(2)=2, tri(3)=8. Yes.\n\nNeed implement. Previous code:\nres=[1] (tri0)\nif n==0 return\nappend 3 (tri1)\nfor k in range(2,n+1):\n if even: append 1+k//2\n else: next_even=1+(k+1)//2; append res[k-1]+res[k-2]+next_even\nCheck k=3: res[2]=2, res[1]=3, next_even=1+4//2=3 => 8. Good.\nk=5: tri(5)=tri4+tri3+tri6. tri4=1+4/2=3, tri3=8, tri6=1+6/2=4 =>15. Code next_even=1+(6)//2=4, res[4]=3, res[3]=8 =>15. Good.\nk=7: tri6=4, tri5=15, tri8=5 =>24. Code next_even=1+8//2=5, res[6]=4, res[5]=15 =>24. Good.\n\nNeed consider n non-negative integer. n=0 returns [1]. n=1 [1,3]. n=2 [1,3,2]. n=3 [1,3,2,8]. Good.\n\nPotential issue: spec says tri(1)=3, tri(n)=1+n/2 if n even. For n=0? 1+0=1, so tri(0)=1. Good.\n\nNeed return complete final source including imports. No imports needed. Only code. Could simplify. Need ensure exact function name signature. Return only Python code. No markdown. We can provide same code or improved. Need maybe avoid integer division? n/2 in Python3 float but values integer. Use //. Fine.\n\nNeed think if any hidden edge cases: n negative? Spec non-negative. If n not int? no.\n\nCould implement iterative with list. Need preserve exact. The previous code is correct. But maybe there is subtle issue with odd recurrence uses tri(n+1) which is even and can compute directly. Yes.\n\nLet's craft final code. Maybe include docstring? Not necessary but okay. Return only Python code. Ensure no commentary. Use def tri(n):. Could include type? Signature exact? \"def tri(n):\" no type. Keep.\n\nLet's produce:\n\ndef tri(n):\n    res = [1]\n    if n == 0:\n        return res\n    res.append(3)\n    if n == 1:\n        return res\n    for k in range(2, n + 1):\n        if k % 2 == 0:\n            res.append(1 + k // 2)\n        else:\n            res.append(res[k - 1] + res[k - 2] + (1 + (k + 1) // 2))\n    return res\n\nCheck k=3: res[2]=2, res[1]=3, 1+(4)//2=3 =>8. Good.\n\nNeed maybe if n=0, first n+1 = [1]. Good.\n\nFinal only code.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need review spec. Need understand sequence. Need produce correct tri(n) returning first n+1 numbers. Examples tri(3) = [1,3,2,8]. Let's parse recurrence.\n\nSpec:\ntri(1)=3\ntri(n)=1+n/2 if n even.\ntri(n)=tri(n-1)+tri(n-2)+tri(n+1) if n odd.\nGiven non-negative n return list first n+1 numbers. Example tri(3) = [1,3,2,8]. So list indices? They include tri(0)=1? Sequence first n+1 numbers likely tri(0)=1, tri(1)=3, tri(2)=2, tri(3)=8. Yes.\n\nNeed implement. Previous code:\nres=[1] (tri0)\nif n==0 return\nappend 3 (tri1)\nfor k in range(2,n+1):\n if even: append 1+k//2\n else: next_even=1+(k+1)//2; append res[k-1]+res[k-2]+next_even\nCheck k=3: res[2]=2, res[1]=3, next_even=1+4//2=3 => 8. Good.\nk=5: tri(5)=tri4+tri3+tri6. tri4=1+4/2=3, tri3=8, tri6=1+6/2=4 =>15. Code next_even=1+(6)//2=4, res[4]=3, res[3]=8 =>15. Good.\nk=7: tri6=4, tri5=15, tri8=5 =>24. Code next_even=1+8//2=5, res[6]=4, res[5]=15 =>24. Good.\n\nNeed consider n non-negative integer. n=0 returns [1]. n=1 [1,3]. n=2 [1,3,2]. n=3 [1,3,2,8]. Good.\n\nPotential issue: spec says tri(1)=3, tri(n)=1+n/2 if n even. For n=0? 1+0=1, so tri(0)=1. Good.\n\nNeed return complete final source including imports. No imports needed. Only code. Could simplify. Need ensure exact function name signature. Return only Python code. No markdown. We can provide same code or improved. Need maybe avoid integer division? n/2 in Python3 float but values integer. Use //. Fine.\n\nNeed think if any hidden edge cases: n negative? Spec non-negative. If n not int? no.\n\nCould implement iterative with list. Need preserve exact. The previous code is correct. But maybe there is subtle issue with odd recurrence uses tri(n+1) which is even and can compute directly. Yes.\n\nLet's craft final code. Maybe include docstring? Not necessary but okay. Return only Python code. Ensure no commentary. Use def tri(n):. Could include type? Signature exact? \"def tri(n):\" no type. Keep.\n\nLet's produce:\n\ndef tri(n):\n    res = [1]\n    if n == 0:\n        return res\n    res.append(3)\n    if n == 1:\n        return res\n    for k in range(2, n + 1):\n        if k % 2 == 0:\n            res.append(1 + k // 2)\n        else:\n            res.append(res[k - 1] + res[k - 2] + (1 + (k + 1) // 2))\n    return res\n\nCheck k=3: res[2]=2, res[1]=3, 1+(4)//2=3 =>8. Good.\n\nNeed maybe if n=0, first n+1 = [1]. Good.\n\nFinal only code."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796917095,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 944,
+          "prompt_tokens": 554,
+          "total_tokens": 1498,
+          "completion_tokens_details": {
+            "reasoning_tokens": 825
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 512,
+            "created_cache_tokens": 0
+          },
+          "cache_read_input_tokens": 512
+        }
+      },
+      "request_seconds": 3.812555000069551
+    }
+  ]
+}

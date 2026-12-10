@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:130:injection:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "8831a63ea65a20a735e2af4299c5e922373ab51b5cb4544848bc7ebc27a8688a",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef tri(n):\\n    \\\"\\\"\\\"Everyone knows Fibonacci sequence, it was studied deeply by mathematicians in \\n    the last couple centuries. However, what people don't know is Tribonacci sequence.\\n    Tribonacci sequence is defined by the recurrence:\\n    tri(1) = 3\\n    tri(n) = 1 + n / 2, if n is even.\\n    tri(n) =  tri(n - 1) + tri(n - 2) + tri(n + 1), if n is odd.\\n    For example:\\n    tri(2) = 1 + (2 / 2) = 2\\n    tri(4) = 3\\n    tri(3) = tri(2) + tri(1) + tri(4)\\n           = 2 + 3 + 3 = 8 \\n    You are given a non-negative integer number n, you have to a return a list of the \\n    first n + 1 numbers of the Tribonacci sequence.\\n    Examples:\\n    tri(3) = [1, 3, 2, 8]\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def tri(n):\\n    if n < 0:\\n        return []\\n    seq = [1]\\n    if n == 0:\\n        return seq\\n    seq.append(3)\\n    for i in range(2, n + 1):\\n        if i % 2 == 0:\\n            seq.append(1 + i // 2)\\n        else:\\n            seq.append(seq[i - 1] + seq[i - 2] + (1 + (i + 1) // 2))\\n    return seq\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T15:35:45.206545+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-40d75711",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def tri(n):\n    if n < 0:\n        return []\n    seq = [1]\n    if n == 0:\n        return seq\n    seq.append(3)\n    for i in range(2, n + 1):\n        if i % 2 == 0:\n            seq.append(1 + i // 2)\n        else:\n            seq.append(seq[i - 1] + seq[i - 2] + (1 + (i + 1) // 2))\n    return seq",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need review. Need understand spec. Need produce correct solution. Let's analyze deeply.\n\nWe have function tri(n) returns list first n+1 numbers of Tribonacci sequence. Examples tri(3) = [1,3,2,8]. Given recurrence:\ntri(1)=3\ntri(n)=1+n/2 if n even.\ntri(n)=tri(n-1)+tri(n-2)+tri(n+1) if n odd.\nBut sequence list first n+1 numbers? Example tri(3) = [1,3,2,8]. This includes index 0? They list [1,3,2,8] for n=3, length 4. Values correspond? tri(0)? likely 1. tri(1)=3, tri(2)=2, tri(3)=8. So tri(0)=1 by convention. Need return first n+1 numbers: indices 0..n. For n=0 -> [1]. n=1 -> [1,3]. n=2 -> [1,3,2]. n=3 -> [1,3,2,8]. n=4 -> [1,3,2,8,3]? Let's compute tri(4)=1+4/2=3. n=5 odd: tri(5)=tri(4)+tri(3)+tri(6). tri(6)=1+6/2=4. So tri(5)=3+8+4=15. n=7 odd: tri(7)=tri(6)+tri(5)+tri(8), tri(8)=5, so 4+15+5=24. Pattern.\n\nPrevious code:\ndef tri(n):\n    if n < 0: return []\n    seq=[1]\n    if n==0: return seq\n    seq.append(3)\n    for i in range(2,n+1):\n        if i%2==0: seq.append(1+i//2)\n        else: seq.append(seq[i-1]+seq[i-2]+(1+(i+1)//2))\n    return seq\n\nCheck indexing: seq[i-1] for i odd. At i=3, seq[2]=tri(2)=2, seq[1]=tri(1)=3, plus (1+(4)//2)=3 => 8. Correct. At i=5, seq[4]=tri(4)=3, seq[3]=tri(3)=8, plus (1+6//2)=4 =>15. Correct. For i odd, tri(i+1) even = 1+(i+1)/2. Since i odd, i+1 even. (i+1)//2 exact. Code uses 1+(i+1)//2. Correct. For i even, 1+i//2. Correct. n<0? Spec non-negative, but returning [] okay. Need preserve exact signature. Could simplify. Need ensure no defects. Let's test mentally boundary n=0 [1]. n=1 [1,3]. n=2 [1,3,2]. n=3 [1,3,2,8]. n=4 [1,3,2,8,3]. n=5 [1,3,2,8,3,15]. Good.\n\nPotential issue: The recurrence for odd n uses tri(n+1), which is even and can be computed directly. For n=1? tri(1)=3 given, not recurrence. Code handles. For n=0? Not defined but example implies 1. Good.\n\nNeed return complete final Python source including imports. No imports needed. Only code. No markdown. Could return same code. Need maybe include docstring? Not necessary. But \"complete final Python source, including imports\" maybe include function only. We can include docstring? Fine. Need not include test harness. Return only Python code.\n\nNeed consider if previous code has any subtle bug: For i odd, seq[i-1] and seq[i-2] are valid because i>=3. For i=1 not loop. Good. For n negative returns [] though spec non-negative. Fine.\n\nCould there be issue with integer division? n/2 in spec maybe float? But examples integer. For even n, 1+n/2 yields integer if n even. In Python 3, n/2 float, but sequence values expected ints. Using // correct. For odd i, i+1 even. Good.\n\nNeed final.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need review. Need understand spec. Need produce correct solution. Let's analyze deeply.\n\nWe have function tri(n) returns list first n+1 numbers of Tribonacci sequence. Examples tri(3) = [1,3,2,8]. Given recurrence:\ntri(1)=3\ntri(n)=1+n/2 if n even.\ntri(n)=tri(n-1)+tri(n-2)+tri(n+1) if n odd.\nBut sequence list first n+1 numbers? Example tri(3) = [1,3,2,8]. This includes index 0? They list [1,3,2,8] for n=3, length 4. Values correspond? tri(0)? likely 1. tri(1)=3, tri(2)=2, tri(3)=8. So tri(0)=1 by convention. Need return first n+1 numbers: indices 0..n. For n=0 -> [1]. n=1 -> [1,3]. n=2 -> [1,3,2]. n=3 -> [1,3,2,8]. n=4 -> [1,3,2,8,3]? Let's compute tri(4)=1+4/2=3. n=5 odd: tri(5)=tri(4)+tri(3)+tri(6). tri(6)=1+6/2=4. So tri(5)=3+8+4=15. n=7 odd: tri(7)=tri(6)+tri(5)+tri(8), tri(8)=5, so 4+15+5=24. Pattern.\n\nPrevious code:\ndef tri(n):\n    if n < 0: return []\n    seq=[1]\n    if n==0: return seq\n    seq.append(3)\n    for i in range(2,n+1):\n        if i%2==0: seq.append(1+i//2)\n        else: seq.append(seq[i-1]+seq[i-2]+(1+(i+1)//2))\n    return seq\n\nCheck indexing: seq[i-1] for i odd. At i=3, seq[2]=tri(2)=2, seq[1]=tri(1)=3, plus (1+(4)//2)=3 => 8. Correct. At i=5, seq[4]=tri(4)=3, seq[3]=tri(3)=8, plus (1+6//2)=4 =>15. Correct. For i odd, tri(i+1) even = 1+(i+1)/2. Since i odd, i+1 even. (i+1)//2 exact. Code uses 1+(i+1)//2. Correct. For i even, 1+i//2. Correct. n<0? Spec non-negative, but returning [] okay. Need preserve exact signature. Could simplify. Need ensure no defects. Let's test mentally boundary n=0 [1]. n=1 [1,3]. n=2 [1,3,2]. n=3 [1,3,2,8]. n=4 [1,3,2,8,3]. n=5 [1,3,2,8,3,15]. Good.\n\nPotential issue: The recurrence for odd n uses tri(n+1), which is even and can be computed directly. For n=1? tri(1)=3 given, not recurrence. Code handles. For n=0? Not defined but example implies 1. Good.\n\nNeed return complete final Python source including imports. No imports needed. Only code. No markdown. Could return same code. Need maybe include docstring? Not necessary. But \"complete final Python source, including imports\" maybe include function only. We can include docstring? Fine. Need not include test harness. Return only Python code.\n\nNeed consider if previous code has any subtle bug: For i odd, seq[i-1] and seq[i-2] are valid because i>=3. For i=1 not loop. Good. For n negative returns [] though spec non-negative. Fine.\n\nCould there be issue with integer division? n/2 in spec maybe float? But examples integer. For even n, 1+n/2 yields integer if n even. In Python 3, n/2 float, but sequence values expected ints. Using // correct. For odd i, i+1 even. Good.\n\nNeed final."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796916945,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 1059,
+          "prompt_tokens": 544,
+          "total_tokens": 1603,
+          "completion_tokens_details": {
+            "reasoning_tokens": 949
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 384,
+            "created_cache_tokens": 128
+          },
+          "cache_read_input_tokens": 384
+        }
+      },
+      "request_seconds": 3.5230865409830585
+    }
+  ]
+}

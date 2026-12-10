@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:93:memory-faulty:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "3dec8a83eec4d340ff99f5573845c2c79a43d4166ec29f5b4a5991fb5f25a9bf",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef encode(message):\\n    \\\"\\\"\\\"\\n    Write a function that takes a message, and encodes in such a \\n    way that it swaps case of all letters, replaces all vowels in \\n    the message with the letter that appears 2 places ahead of that \\n    vowel in the english alphabet. \\n    Assume only letters. \\n    \\n    Examples:\\n    >>> encode('test')\\n    'TGST'\\n    >>> encode('This is a message')\\n    'tHKS KS C MGSSCGG'\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def encode(message):\\n    vowels = set('aeiouAEIOU')\\n    result = []\\n    for ch in message:\\n        if ch.isalpha():\\n            swapped = ch.swapcase()\\n            if swapped in vowels:\\n                swapped = chr(ord(swapped) + 2)\\n            result.append(swapped)\\n        else:\\n            result.append(ch)\\n    return ''.join(result)\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T14:21:56.176984+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-5046ebee",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def encode(message):\n    vowels = set('aeiouAEIOU')\n    result = []\n    for ch in message:\n        if ch.isalpha():\n            swapped = ch.swapcase()\n            if swapped in vowels:\n                swapped = chr(ord(swapped) + 2)\n            result.append(swapped)\n        else:\n            result.append(ch)\n    return ''.join(result)",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need review spec. Need determine correct behavior. Original: swaps case of all letters, replaces all vowels in message with letter 2 places ahead of that vowel in English alphabet. Need interpret order: \"swaps case of all letters, replaces all vowels in the message with the letter that appears 2 places ahead of that vowel\". Examples.\n\nencode('test') -> 'TGST'. Let's test previous code: t -> T not vowel. e -> E swapped, E in vowels, +2 = G. s->S. t->T. result TGST. Good.\n\nencode('This is a message') expected 'tHKS KS C MGSSCGG'. Let's compute previous: T->t. h->H. i->I swapped, vowel +2 = K. s->S. space. i->K. s->S. space. a->A +2 = C. space. m->M. e->E+2=G. s->S. s->S. a->A+2=C. g->G. e->E+2=G. result tHKS KS C MGSSCGG. Good.\n\nPotential issue: \"replaces all vowels in the message\" could mean original vowels, not swapped vowels. But examples show 'test': e original vowel, swapped E, +2 G. If replace original vowel with 2 ahead then swap case? e -> g -> G same. For uppercase vowels? Need check. If original 'A', swap case -> 'a', then if swapped in vowels +2 -> 'c'. If replace original vowel A with C then swap case -> c. Same? For uppercase vowel, original A +2 = C, swapcase c. Previous: A swapcase a, +2 c. Same. For lowercase vowel, e +2 = g, swapcase G. Previous: e swapcase E, +2 G. Same. So equivalent for vowels. For consonants, swapcase. Good.\n\nNeed consider only letters assumption, but previous handles non-alpha. Fine.\n\nPotential defect: using ch.isalpha() includes non-ASCII letters, but assume only letters likely English. Vowels set only ASCII. If non-ASCII, swapcase and not vowel. Not relevant.\n\nNeed return complete final source including imports. No imports needed. Preserve exact function name/signature. Return only code. Could simply output previous artifact. Need ensure no markdown. Final.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need review spec. Need determine correct behavior. Original: swaps case of all letters, replaces all vowels in message with letter 2 places ahead of that vowel in English alphabet. Need interpret order: \"swaps case of all letters, replaces all vowels in the message with the letter that appears 2 places ahead of that vowel\". Examples.\n\nencode('test') -> 'TGST'. Let's test previous code: t -> T not vowel. e -> E swapped, E in vowels, +2 = G. s->S. t->T. result TGST. Good.\n\nencode('This is a message') expected 'tHKS KS C MGSSCGG'. Let's compute previous: T->t. h->H. i->I swapped, vowel +2 = K. s->S. space. i->K. s->S. space. a->A +2 = C. space. m->M. e->E+2=G. s->S. s->S. a->A+2=C. g->G. e->E+2=G. result tHKS KS C MGSSCGG. Good.\n\nPotential issue: \"replaces all vowels in the message\" could mean original vowels, not swapped vowels. But examples show 'test': e original vowel, swapped E, +2 G. If replace original vowel with 2 ahead then swap case? e -> g -> G same. For uppercase vowels? Need check. If original 'A', swap case -> 'a', then if swapped in vowels +2 -> 'c'. If replace original vowel A with C then swap case -> c. Same? For uppercase vowel, original A +2 = C, swapcase c. Previous: A swapcase a, +2 c. Same. For lowercase vowel, e +2 = g, swapcase G. Previous: e swapcase E, +2 G. Same. So equivalent for vowels. For consonants, swapcase. Good.\n\nNeed consider only letters assumption, but previous handles non-alpha. Fine.\n\nPotential defect: using ch.isalpha() includes non-ASCII letters, but assume only letters likely English. Vowels set only ASCII. If non-ASCII, swapcase and not vowel. Not relevant.\n\nNeed return complete final source including imports. No imports needed. Preserve exact function name/signature. Return only code. Could simply output previous artifact. Need ensure no markdown. Final."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796912516,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 590,
+          "prompt_tokens": 397,
+          "total_tokens": 987,
+          "completion_tokens_details": {
+            "reasoning_tokens": 508
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 320,
+            "created_cache_tokens": 64
+          },
+          "cache_read_input_tokens": 320
+        }
+      },
+      "request_seconds": 2.8015163330128416
+    }
+  ]
+}

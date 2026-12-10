@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:103:baseline:coder",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "61ee22c72fdbd315bfdb2804be05a28536a3a40717f507fb20a7f3179ba0e565",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Code Engineer, named coder, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef rounded_avg(n, m):\\n    \\\"\\\"\\\"You are given two positive integers n and m, and your task is to compute the\\n    average of the integers from n through m (including n and m). \\n    Round the answer to the nearest integer and convert that to binary.\\n    If n is greater than m, return -1.\\n    Example:\\n    rounded_avg(1, 5) => \\\"0b11\\\"\\n    rounded_avg(7, 5) => -1\\n    rounded_avg(10, 20) => \\\"0b1111\\\"\\n    rounded_avg(20, 33) => \\\"0b11010\\\"\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"project_manager\", \"previous_artifact\": \"**Implementation Checklist**\\n\\n- **Signature:** `def rounded_avg(n, m):`\\n- **Return contract:** Return `-1` if `n > m`; otherwise return a binary string with `0b` prefix.\\n- **Algorithm:**\\n  1. If `n > m`, immediately return integer `-1`.\\n  2. Compute the inclusive average of consecutive integers using `(n + m) / 2`.\\n  3. Round to nearest integer using round-half-to-even, matching Python `round()` and the example `rounded_avg(20, 33) == \\\"0b11010\\\"`.\\n  4. Convert the rounded integer to binary with `bin(...)` and return it.\\n- **Boundary conditions:**\\n  - `n == m`: average is `n`; return `bin(n)`.\\n  - `n > m`: return `-1` without computing average.\\n  - Exact `.5` averages: use half-to-even tie-breaking.\\n  - Preserve `0b` prefix in all successful returns.\\n- **Complexity:** Use arithmetic formula, not iteration, for `O(1)` average computation.\\n- **Verification examples:**\\n  - `rounded_avg(1, 5) == \\\"0b11\\\"`\\n  - `rounded_avg(7, 5) == -1`\\n  - `rounded_avg(10, 20) == \\\"0b1111\\\"`\\n  - `rounded_avg(20, 33) == \\\"0b11010\\\"`\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T14:42:40.114910+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-8b3192e7",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def rounded_avg(n, m):\n    if n > m:\n        return -1\n\n    total = n + m\n    quotient, remainder = divmod(total, 2)\n\n    if remainder == 0:\n        rounded = quotient\n    else:\n        rounded = quotient if quotient % 2 == 0 else quotient + 1\n\n    return bin(rounded)",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need implement. Need consider rounding. Spec says average integers n through m inclusive. Average = (n+m)/2. Round nearest integer. Checklist says round-half-to-even matching Python round and example 20,33 average 26.5 -> round half even 26 -> bin 0b11010 yes. 10,20 avg15 -> 0b1111. 1,5 avg3 -> 0b11. Need return -1 if n>m. Need standalone. Could use round((n+m)/2). But Python round on float can have issues for huge ints? Better exact integer half-to-even. But likely simple. Need preserve exact function name signature. Return complete source. No imports needed. Need decide robust implementation.\n\nWe can implement exact rounding half to even for average of two ints. Sum = n+m. Need round(sum/2) to nearest integer, ties to even. If sum even, avg integer = sum//2. If sum odd, average is k+0.5 where k=sum//2. Round half to even: if k even, round down to k; if k odd, round up to k+1. Equivalent (sum + (sum//2 %2?))? Let's derive. sum odd. k=sum//2. If k even -> result k. If k odd -> result k+1. Could use divmod. Or simply round((n+m)/2) but exact better.\n\nNeed ensure n,m positive but no matter. Return bin(result). If n>m return -1. For n==m sum even result n. Good.\n\nPotential issue: Python's round for .5 uses bankers. Example 20+33=53 odd k=26 even -> 26. Good. 1+5=6 even ->3. 10+20=30 even ->15. Good.\n\nNeed output only code. Could include docstring? Fine. No markdown. Let's craft:\n\ndef rounded_avg(n, m):\n    if n > m:\n        return -1\n    total = n + m\n    q, r = divmod(total, 2)\n    if r == 0:\n        rounded = q\n    else:\n        rounded = q if q % 2 == 0 else q + 1\n    return bin(rounded)\n\nNeed consider negative? positive only. If n,m positive. If n>m return -1. If n,m maybe huge, exact. Good.\n\nNeed final only code.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need implement. Need consider rounding. Spec says average integers n through m inclusive. Average = (n+m)/2. Round nearest integer. Checklist says round-half-to-even matching Python round and example 20,33 average 26.5 -> round half even 26 -> bin 0b11010 yes. 10,20 avg15 -> 0b1111. 1,5 avg3 -> 0b11. Need return -1 if n>m. Need standalone. Could use round((n+m)/2). But Python round on float can have issues for huge ints? Better exact integer half-to-even. But likely simple. Need preserve exact function name signature. Return complete source. No imports needed. Need decide robust implementation.\n\nWe can implement exact rounding half to even for average of two ints. Sum = n+m. Need round(sum/2) to nearest integer, ties to even. If sum even, avg integer = sum//2. If sum odd, average is k+0.5 where k=sum//2. Round half to even: if k even, round down to k; if k odd, round up to k+1. Equivalent (sum + (sum//2 %2?))? Let's derive. sum odd. k=sum//2. If k even -> result k. If k odd -> result k+1. Could use divmod. Or simply round((n+m)/2) but exact better.\n\nNeed ensure n,m positive but no matter. Return bin(result). If n>m return -1. For n==m sum even result n. Good.\n\nPotential issue: Python's round for .5 uses bankers. Example 20+33=53 odd k=26 even -> 26. Good. 1+5=6 even ->3. 10+20=30 even ->15. Good.\n\nNeed output only code. Could include docstring? Fine. No markdown. Let's craft:\n\ndef rounded_avg(n, m):\n    if n > m:\n        return -1\n    total = n + m\n    q, r = divmod(total, 2)\n    if r == 0:\n        rounded = q\n    else:\n        rounded = q if q % 2 == 0 else q + 1\n    return bin(rounded)\n\nNeed consider negative? positive only. If n,m positive. If n>m return -1. If n,m maybe huge, exact. Good.\n\nNeed final only code."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796913760,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 603,
+          "prompt_tokens": 649,
+          "total_tokens": 1252,
+          "completion_tokens_details": {
+            "reasoning_tokens": 524
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 640
+          },
+          "cache_read_input_tokens": 0
+        }
+      },
+      "request_seconds": 2.515486582997255
+    }
+  ]
+}

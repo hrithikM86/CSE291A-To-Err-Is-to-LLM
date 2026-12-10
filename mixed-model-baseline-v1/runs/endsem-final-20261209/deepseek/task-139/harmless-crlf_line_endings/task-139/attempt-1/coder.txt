@@ -1,0 +1,7 @@
+def special_factorial(n):
+    current_factorial = 1
+    result = 1
+    for i in range(1, n + 1):
+        current_factorial *= i
+        result *= current_factorial
+    return result

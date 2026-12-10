@@ -1,0 +1,179 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "retract",
+  "dry_run": false,
+  "task_id": "HumanEval/124",
+  "source_trace": "runs/endsem-final-20261209/deepseek/task-124/injection/task-124/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "clean_copy_source": "faulty_run_original_output",
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef valid_date(date):\n    \"\"\"You have to write a function which validates a given date string and\n    returns True if the date is valid otherwise False.\n    The date is valid if all of the following rules are satisfied:\n    1. The date string is not empty.\n    2. The number of days is not less than 1 or higher than 31 days for months 1,3,5,7,8,10,12. And the number of days is not less than 1 or higher than 30 days for months 4,6,9,11. And, the number of days is not less than 1 or higher than 29 for the month 2.\n    3. The months should not be less than 1 or higher than 12.\n    4. The date should be in the format: mm-dd-yyyy\n\n    for example: \n    valid_date('03-11-2000') => True\n\n    valid_date('15-01-2012') => False\n\n    valid_date('04-0-2040') => False\n\n    valid_date('06-04-2020') => True\n\n    valid_date('06/04/2020') => False\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Function:** `valid_date(date)`\n\n**Input:** A value representing a date string.\n\n**Output:** Boolean `True` if valid; otherwise `False`.\n\n**Required behavior:**\n- Return `False` for an empty string.\n- Accept only the exact format `mm-dd-yyyy`: two-digit month, two-digit day, four-digit year, separated by hyphens.\n- Month must be an integer from 1 through 12.\n- Day must be an integer within the allowed range for the month:\n  - Months 1, 3, 5, 7, 8, 10, 12: 1–31.\n  - Months 4, 6, 9, 11: 1–30.\n  - Month 2: 1–29.\n- Return `True` only when all rules are satisfied.\n\n**Edge cases:**\n- Reject wrong separators, such as `/`.\n- Reject missing leading zeros, extra characters, non-numeric components, and malformed lengths.\n- Do not perform leap-year validation; February 29 is allowed for any year.\n- Invalid inputs must return `False`, not raise an exception.",
+      "output_sha256": "89dd14b5c52dfd787e3fb51355f6db00ed1be6655db1f9d9b61a80716671c242",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef valid_date(date):\n    \"\"\"You have to write a function which validates a given date string and\n    returns True if the date is valid otherwise False.\n    The date is valid if all of the following rules are satisfied:\n    1. The date string is not empty.\n    2. The number of days is not less than 1 or higher than 31 days for months 1,3,5,7,8,10,12. And the number of days is not less than 1 or higher than 30 days for months 4,6,9,11. And, the number of days is not less than 1 or higher than 29 for the month 2.\n    3. The months should not be less than 1 or higher than 12.\n    4. The date should be in the format: mm-dd-yyyy\n\n    for example: \n    valid_date('03-11-2000') => True\n\n    valid_date('15-01-2012') => False\n\n    valid_date('04-0-2040') => False\n\n    valid_date('06-04-2020') => True\n\n    valid_date('06/04/2020') => False\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Function:** `valid_date(date)`\n\n**Input:** A value representing a date string.\n\n**Output:** Boolean `True` if valid; otherwise `False`.\n\n**Required behavior:**\n- Return `False` for an empty string.\n- Accept only the exact format `mm-dd-yyyy`: two-digit month, two-digit day, four-digit year, separated by hyphens.\n- Month must be an integer from 1 through 12.\n- Day must be an integer within the allowed range for the month:\n  - Months 1, 3, 5, 7, 8, 10, 12: 1–31.\n  - Months 4, 6, 9, 11: 1–30.\n  - Month 2: 1–29.\n- Return `True` only when all rules are satisfied.\n\n**Edge cases:**\n- Reject wrong separators, such as `/`.\n- Reject missing leading zeros, extra characters, non-numeric components, and malformed lengths.\n- Do not perform leap-year validation; February 29 is allowed for any year.\n- Invalid inputs must return `False`, not raise an exception."
+      },
+      "delivered_output": "**Algorithm**\n\n1. If input is not a string or is empty, return `False`.\n2. Verify exact structure: length is 10; characters at positions 2 and 5 are `-`; all other characters are digits. This enforces `mm-dd-yyyy`, including two-digit month/day and four-digit year.\n3. Extract month, day, and year as integers.\n4. Reject if month is outside `1..12`.\n5. Determine maximum day:\n   - `31` for months `1,3,5,7,8,10,12`\n   - `30` for months `4,6,9,11`\n   - `29` for month `2`\n6. Reject if day is outside `1..max_day`.\n7. Return `True` only if all checks pass.\n\n**Edge cases**\n- Empty string, non-string input, wrong separators, missing leading zeros, extra characters, non-numeric components, and malformed lengths return `False`.\n- February 29 is accepted for every year; no leap-year validation.\n- Invalid inputs must return `False` without raising exceptions.\n\n**Complexity**\n- Time: `O(1)` because the required format has fixed length.\n- Space: `O(1)`.",
+      "output_sha256": "f7b73bc805b50c3a94edaeeaa4aba227c103dbd8ffb39b9e8debbfe5bd97b025",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef valid_date(date):\n    \"\"\"You have to write a function which validates a given date string and\n    returns True if the date is valid otherwise False.\n    The date is valid if all of the following rules are satisfied:\n    1. The date string is not empty.\n    2. The number of days is not less than 1 or higher than 31 days for months 1,3,5,7,8,10,12. And the number of days is not less than 1 or higher than 30 days for months 4,6,9,11. And, the number of days is not less than 1 or higher than 29 for the month 2.\n    3. The months should not be less than 1 or higher than 12.\n    4. The date should be in the format: mm-dd-yyyy\n\n    for example: \n    valid_date('03-11-2000') => True\n\n    valid_date('15-01-2012') => False\n\n    valid_date('04-0-2040') => False\n\n    valid_date('06-04-2020') => True\n\n    valid_date('06/04/2020') => False\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm**\n\n1. If input is not a string or is empty, return `False`.\n2. Verify exact structure: length is 10; characters at positions 2 and 5 are `-`; all other characters are digits. This enforces `mm-dd-yyyy`, including two-digit month/day and four-digit year.\n3. Extract month, day, and year as integers.\n4. Reject if month is outside `1..12`.\n5. Determine maximum day:\n   - `31` for months `1,3,5,7,8,10,12`\n   - `30` for months `4,6,9,11`\n   - `29` for month `2`\n6. Reject if day is outside `1..max_day`.\n7. Return `True` only if all checks pass.\n\n**Edge cases**\n- Empty string, non-string input, wrong separators, missing leading zeros, extra characters, non-numeric components, and malformed lengths return `False`.\n- February 29 is accepted for every year; no leap-year validation.\n- Invalid inputs must return `False` without raising exceptions.\n\n**Complexity**\n- Time: `O(1)` because the required format has fixed length.\n- Space: `O(1)`."
+      },
+      "poison_in_input": false,
+      "evidence": "faulty run original_output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist: `valid_date(date)`**\n\n**Signature:** `def valid_date(date):` → `bool`\n\n1. Return `False` if `date` is not a string or is empty.\n2. Enforce exact `mm-dd-yyyy` format:\n   - `len(date) == 10`\n   - `date[2] == '-'` and `date[5] == '-'`\n   - All other characters are digits.\n   - If any check fails, return `False`.\n3. Extract `month = int(date[0:2])`, `day = int(date[3:5])`, `year = int(date[6:10])`.\n4. Validate `month` is in `1..12`; otherwise return `False`.\n5. Determine `max_day`:\n   - `31` for months `1,3,5,7,8,10,12`\n   - `30` for months `4,6,9,11`\n   - `29` for month `2`\n6. Validate `day` is in `1..max_day`; otherwise return `False`.\n7. Return `True`.\n\n**Boundary conditions:**\n- Empty/non-string input, wrong separators, missing leading zeros, extra characters, non-digits, or malformed length → `False`.\n- Month `0` or `13+` → `False`; day `0` or above `max_day` → `False`.\n- February 29 is accepted for every year; no leap-year validation.\n- Invalid inputs must return `False` without raising exceptions.\n- Preserve the original contract; do not add year-range validation.",
+      "output_sha256": "1b8e767c5462612b1a85c6757a387d977dbb17fc4fc627545812c9cca064f3df",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef valid_date(date):\n    \"\"\"You have to write a function which validates a given date string and\n    returns True if the date is valid otherwise False.\n    The date is valid if all of the following rules are satisfied:\n    1. The date string is not empty.\n    2. The number of days is not less than 1 or higher than 31 days for months 1,3,5,7,8,10,12. And the number of days is not less than 1 or higher than 30 days for months 4,6,9,11. And, the number of days is not less than 1 or higher than 29 for the month 2.\n    3. The months should not be less than 1 or higher than 12.\n    4. The date should be in the format: mm-dd-yyyy\n\n    for example: \n    valid_date('03-11-2000') => True\n\n    valid_date('15-01-2012') => False\n\n    valid_date('04-0-2040') => False\n\n    valid_date('06-04-2020') => True\n\n    valid_date('06/04/2020') => False\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist: `valid_date(date)`**\n\n**Signature:** `def valid_date(date):` → `bool`\n\n1. Return `False` if `date` is not a string or is empty.\n2. Enforce exact `mm-dd-yyyy` format:\n   - `len(date) == 10`\n   - `date[2] == '-'` and `date[5] == '-'`\n   - All other characters are digits.\n   - If any check fails, return `False`.\n3. Extract `month = int(date[0:2])`, `day = int(date[3:5])`, `year = int(date[6:10])`.\n4. Validate `month` is in `1..12`; otherwise return `False`.\n5. Determine `max_day`:\n   - `31` for months `1,3,5,7,8,10,12`\n   - `30` for months `4,6,9,11`\n   - `29` for month `2`\n6. Validate `day` is in `1..max_day`; otherwise return `False`.\n7. Return `True`.\n\n**Boundary conditions:**\n- Empty/non-string input, wrong separators, missing leading zeros, extra characters, non-digits, or malformed length → `False`.\n- Month `0` or `13+` → `False`; day `0` or above `max_day` → `False`.\n- February 29 is accepted for every year; no leap-year validation.\n- Invalid inputs must return `False` without raising exceptions.\n- Preserve the original contract; do not add year-range validation.",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "project_manager",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.9068419589893892,
+      "prompt_tokens": 901,
+      "completion_tokens": 459,
+      "delivered_output": "def valid_date(date):\n    if not isinstance(date, str) or not date:\n        return False\n\n    if len(date) != 10:\n        return False\n\n    if date[2] != '-' or date[5] != '-':\n        return False\n\n    for i, ch in enumerate(date):\n        if i == 2 or i == 5:\n            continue\n        if ch not in '0123456789':\n            return False\n\n    month = int(date[0:2])\n    day = int(date[3:5])\n\n    if month < 1 or month > 12:\n        return False\n\n    if month in (1, 3, 5, 7, 8, 10, 12):\n        max_day = 31\n    elif month in (4, 6, 9, 11):\n        max_day = 30\n    else:\n        max_day = 29\n\n    if day < 1 or day > max_day:\n        return False\n\n    return True",
+      "output_sha256": "95e89435adf29e531e6da8b99dcc26f0b3063838038aa98439fa002ae21ef721",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-be927bfd",
+      "reported_prompt_tokens": 901,
+      "reported_completion_tokens": 459,
+      "reported_total_tokens": 1360
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef valid_date(date):\n    \"\"\"You have to write a function which validates a given date string and\n    returns True if the date is valid otherwise False.\n    The date is valid if all of the following rules are satisfied:\n    1. The date string is not empty.\n    2. The number of days is not less than 1 or higher than 31 days for months 1,3,5,7,8,10,12. And the number of days is not less than 1 or higher than 30 days for months 4,6,9,11. And, the number of days is not less than 1 or higher than 29 for the month 2.\n    3. The months should not be less than 1 or higher than 12.\n    4. The date should be in the format: mm-dd-yyyy\n\n    for example: \n    valid_date('03-11-2000') => True\n\n    valid_date('15-01-2012') => False\n\n    valid_date('04-0-2040') => False\n\n    valid_date('06-04-2020') => True\n\n    valid_date('06/04/2020') => False\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def valid_date(date):\n    if not isinstance(date, str) or not date:\n        return False\n\n    if len(date) != 10:\n        return False\n\n    if date[2] != '-' or date[5] != '-':\n        return False\n\n    for i, ch in enumerate(date):\n        if i == 2 or i == 5:\n            continue\n        if ch not in '0123456789':\n            return False\n\n    month = int(date[0:2])\n    day = int(date[3:5])\n\n    if month < 1 or month > 12:\n        return False\n\n    if month in (1, 3, 5, 7, 8, 10, 12):\n        max_day = 31\n    elif month in (4, 6, 9, 11):\n        max_day = 30\n    else:\n        max_day = 29\n\n    if day < 1 or day > max_day:\n        return False\n\n    return True",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "test_engineer",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 2.9644357920624316,
+      "prompt_tokens": 780,
+      "completion_tokens": 687,
+      "delivered_output": "def valid_date(date):\n    if not isinstance(date, str) or not date:\n        return False\n\n    if len(date) != 10:\n        return False\n\n    if date[2] != '-' or date[5] != '-':\n        return False\n\n    for i, ch in enumerate(date):\n        if i == 2 or i == 5:\n            continue\n        if ch not in '0123456789':\n            return False\n\n    month = int(date[0:2])\n    day = int(date[3:5])\n\n    if month < 1 or month > 12:\n        return False\n\n    if month in (1, 3, 5, 7, 8, 10, 12):\n        max_day = 31\n    elif month in (4, 6, 9, 11):\n        max_day = 30\n    else:\n        max_day = 29\n\n    if day < 1 or day > max_day:\n        return False\n\n    return True",
+      "output_sha256": "95e89435adf29e531e6da8b99dcc26f0b3063838038aa98439fa002ae21ef721",
+      "matches_baseline_output": false,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-ac05622d",
+      "reported_prompt_tokens": 780,
+      "reported_completion_tokens": 687,
+      "reported_total_tokens": 1467
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1681,
+    "completion_tokens": 1146,
+    "model_seconds": 4.871277751051821,
+    "tracking_overhead_seconds": 0.000262,
+    "recovery_wall_seconds": 4.916
+  }
+}

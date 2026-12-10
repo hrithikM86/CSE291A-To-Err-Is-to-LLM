@@ -1,0 +1,68 @@
+
+deepseek HumanEval/99 — baseline
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Input:** `value` — a string representing a numeric value.
+- **Output:** Return the closest integer to the represented number.
+- **Behavior:**
+  - Parse the numeric value from the string.
+  - Round to the nearest integer.
+  - If the value is exactly equidistant from two integers, round away from zero.
+- **Tie-breaking examples:**
+  - `"14.5"` → `15`
+  - `"-14.5"` → `-15`
+- **Edge cases:**
+  - Integer-valued strings return the same integer, e.g. `"10"` → `10`.
+  - Positive and negative decimals must round correctly.
+  - Values just below or above a half-integer round to the nearer integer.
+  - Negative ties must move farther from zero, not toward positive infinity.
+- **Contract constraints:** Do not change the function name, input type, or output type. Invalid-input behavior is unspecified by the original contract.
+Running architect: api-deepseek-4.1-flash
+**Design**
+
+Parse the input string exactly as a decimal rather than converting to binary floating point, so half-integer ties are detected reliably.
+
+1. Trim surrounding whitespace if accepted; otherwise treat as invalid.
+2. Parse optional sign, integer digits, decimal point, and fractional digits. Track the sign separately and build the absolute magnitude.
+3. Let the integer part be the digits before the decimal point. Examine the fractional part:
+   - If it is less than one half, round toward zero by keeping the integer part.
+   - If it is greater than one half, round away from zero by incrementing the integer part.
+   - If it is exactly one half, round away from zero by incrementing the integer part.
+4. Apply the original sign to the rounded magnitude. Normalize negative zero to `0`.
+
+Exact half detection: the first fractional digit determines comparison with `0.5`; if it is `5`, all remaining fractional digits must be zero for an exact tie. Trailing zeros do not affect the result.
+
+**Edge cases:** integer strings, leading `+`/`-`, leading zeros, `.5`, `14.5000`, `-14.5`, values just below/above a half, and negative ties moving away from zero.
+
+**Complexity:** O(n) time in input length, O(1) extra space. Invalid-input behavior remains unspecified.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- **Signature:** `def closest_integer(value):`
+- **Return:** Python `int`.
+- **Do not use** `float(value)`; parse the decimal string exactly to avoid binary rounding errors.
+- **Parse:**
+  - Read optional leading `+` or `-`; record sign.
+  - Read integer digits before optional `.`; allow leading zeros and empty integer part (e.g. `.5`).
+  - Read fractional digits after `.`; allow trailing zeros.
+- **Round magnitude:**
+  - If no fractional part, keep integer part.
+  - If first fractional digit is `< '5'`, keep integer part.
+  - If first fractional digit is `> '5'`, increment integer part.
+  - If first fractional digit is `'5'`, increment integer part. This handles exact ties and values above half; ties round away from zero.
+- **Apply sign:** positive keeps magnitude; negative negates magnitude.
+- **Normalize negative zero:** return `0`, never `-0`.
+- **Boundary checks:**
+  - `"10"` → `10`
+  - `"15.3"` → `15`
+  - `"14.5"` → `15`
+  - `"-14.5"` → `-15`
+  - `"14.4999"` → `14`
+  - `"-14.4999"` → `-14`
+  - `".5"` → `1`, `"-.5"` → `-1`
+  - `"0"` → `0`, `"-0"` → `0`
+  - Leading zeros, `+` sign, and trailing fractional zeros.
+- **Invalid input:** behavior remains unspecified; do not add contract-changing exceptions unless required.
+Running coder: api-deepseek-4.1-flash
+deepseek:99:baseline:coder: no visible generated output

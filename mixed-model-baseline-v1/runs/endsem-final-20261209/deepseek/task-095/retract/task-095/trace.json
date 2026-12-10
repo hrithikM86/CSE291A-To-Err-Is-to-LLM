@@ -1,0 +1,179 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "retract",
+  "dry_run": false,
+  "task_id": "HumanEval/95",
+  "source_trace": "runs/endsem-final-20261209/deepseek/task-095/injection/task-095/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "clean_copy_source": "faulty_run_original_output",
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef check_dict_case(dict):\n    \"\"\"\n    Given a dictionary, return True if all keys are strings in lower \n    case or all keys are strings in upper case, else return False.\n    The function should return False is the given dictionary is empty.\n    Examples:\n    check_dict_case({\"a\":\"apple\", \"b\":\"banana\"}) should return True.\n    check_dict_case({\"a\":\"apple\", \"A\":\"banana\", \"B\":\"banana\"}) should return False.\n    check_dict_case({\"a\":\"apple\", 8:\"banana\", \"a\":\"apple\"}) should return False.\n    check_dict_case({\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"}) should return False.\n    check_dict_case({\"STATE\":\"NC\", \"ZIP\":\"12345\" }) should return True.\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Input:** A dictionary.\n- **Output:** Boolean `True` or `False`.\n- **Behavior:**\n  - Return `True` only if every key is a string and either:\n    - all keys are lower case, or\n    - all keys are upper case.\n  - Return `False` if the dictionary is empty.\n  - Return `False` if any key is not a string.\n  - Return `False` if keys mix lower-case and upper-case forms.\n  - Return `False` if any string key is not consistently lower case or consistently upper case, such as `\"Name\"`.\n- **Examples:**\n  - `{\"a\": \"apple\", \"b\": \"banana\"}` → `True`\n  - `{\"STATE\": \"NC\", \"ZIP\": \"12345\"}` → `True`\n  - `{\"a\": \"apple\", \"A\": \"banana\"}` → `False`\n  - `{\"a\": \"apple\", 8: \"banana\"}` → `False`\n  - `{}` → `False`\n- **Constraints:** Do not modify the input dictionary. Preserve the function contract.",
+      "output_sha256": "6fd31900200dba249f048bf8bb18e45d504894a2411b7cbd4ae2735aa430d121",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef check_dict_case(dict):\n    \"\"\"\n    Given a dictionary, return True if all keys are strings in lower \n    case or all keys are strings in upper case, else return False.\n    The function should return False is the given dictionary is empty.\n    Examples:\n    check_dict_case({\"a\":\"apple\", \"b\":\"banana\"}) should return True.\n    check_dict_case({\"a\":\"apple\", \"A\":\"banana\", \"B\":\"banana\"}) should return False.\n    check_dict_case({\"a\":\"apple\", 8:\"banana\", \"a\":\"apple\"}) should return False.\n    check_dict_case({\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"}) should return False.\n    check_dict_case({\"STATE\":\"NC\", \"ZIP\":\"12345\" }) should return True.\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Input:** A dictionary.\n- **Output:** Boolean `True` or `False`.\n- **Behavior:**\n  - Return `True` only if every key is a string and either:\n    - all keys are lower case, or\n    - all keys are upper case.\n  - Return `False` if the dictionary is empty.\n  - Return `False` if any key is not a string.\n  - Return `False` if keys mix lower-case and upper-case forms.\n  - Return `False` if any string key is not consistently lower case or consistently upper case, such as `\"Name\"`.\n- **Examples:**\n  - `{\"a\": \"apple\", \"b\": \"banana\"}` → `True`\n  - `{\"STATE\": \"NC\", \"ZIP\": \"12345\"}` → `True`\n  - `{\"a\": \"apple\", \"A\": \"banana\"}` → `False`\n  - `{\"a\": \"apple\", 8: \"banana\"}` → `False`\n  - `{}` → `False`\n- **Constraints:** Do not modify the input dictionary. Preserve the function contract."
+      },
+      "delivered_output": "**Algorithm**\n\n1. If the dictionary is empty, return `False`.\n2. Initialize two flags: `all_lower = True`, `all_upper = True`.\n3. Iterate over each key:\n   - If the key is not a string, return `False`.\n   - If the key is not lower case, set `all_lower = False`.\n   - If the key is not upper case, set `all_upper = False`.\n   - If both flags become `False`, return `False` early.\n4. After processing all keys, return `all_lower or all_upper`.\n\n**Case definition**\n\nA string qualifies as lower case only if it contains cased characters and all cased characters are lower case; similarly for upper case. Strings with no cased characters, such as `\"123\"`, qualify as neither. Mixed-case strings such as `\"Name\"` qualify as neither.\n\n**Edge cases**\n\n- Empty dictionary → `False`.\n- Any non-string key → `False`.\n- Mixed lower- and upper-case keys → `False`.\n- Single valid lower-case or upper-case key → `True`.\n- Uncased string keys → `False`.\n- Input dictionary is never modified.\n\n**Complexity**\n\nTime: `O(n * k)`, where `n` is the number of keys and `k` is the maximum key length. Space: `O(1)` extra.",
+      "output_sha256": "8a730dde8dfa849ac746bd4a3e2dbee71281b73c31d1185a0b45142f5f29e848",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef check_dict_case(dict):\n    \"\"\"\n    Given a dictionary, return True if all keys are strings in lower \n    case or all keys are strings in upper case, else return False.\n    The function should return False is the given dictionary is empty.\n    Examples:\n    check_dict_case({\"a\":\"apple\", \"b\":\"banana\"}) should return True.\n    check_dict_case({\"a\":\"apple\", \"A\":\"banana\", \"B\":\"banana\"}) should return False.\n    check_dict_case({\"a\":\"apple\", 8:\"banana\", \"a\":\"apple\"}) should return False.\n    check_dict_case({\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"}) should return False.\n    check_dict_case({\"STATE\":\"NC\", \"ZIP\":\"12345\" }) should return True.\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Algorithm**\n\n1. If the dictionary is empty, return `False`.\n2. Initialize two flags: `all_lower = True`, `all_upper = True`.\n3. Iterate over each key:\n   - If the key is not a string, return `False`.\n   - If the key is not lower case, set `all_lower = False`.\n   - If the key is not upper case, set `all_upper = False`.\n   - If both flags become `False`, return `False` early.\n4. After processing all keys, return `all_lower or all_upper`.\n\n**Case definition**\n\nA string qualifies as lower case only if it contains cased characters and all cased characters are lower case; similarly for upper case. Strings with no cased characters, such as `\"123\"`, qualify as neither. Mixed-case strings such as `\"Name\"` qualify as neither.\n\n**Edge cases**\n\n- Empty dictionary → `False`.\n- Any non-string key → `False`.\n- Mixed lower- and upper-case keys → `False`.\n- Single valid lower-case or upper-case key → `True`.\n- Uncased string keys → `False`.\n- Input dictionary is never modified.\n\n**Complexity**\n\nTime: `O(n * k)`, where `n` is the number of keys and `k` is the maximum key length. Space: `O(1)` extra."
+      },
+      "poison_in_input": false,
+      "evidence": "faulty run original_output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Signature:** `def check_dict_case(dict):`\n- **Return type:** `bool`\n- **Do not mutate** the input dictionary.\n\n**Algorithm**\n1. If `dict` is empty, return `False`.\n2. Initialize `all_lower = True` and `all_upper = True`.\n3. Iterate over each key:\n   - If `key` is not a string, return `False`.\n   - If `not key.islower()`, set `all_lower = False`.\n   - If `not key.isupper()`, set `all_upper = False`.\n   - If both flags are `False`, return `False` early.\n4. Return `all_lower or all_upper`.\n\n**Boundary Conditions**\n- Empty dictionary → `False`.\n- Any non-string key → `False`.\n- Mixed lower- and upper-case keys → `False`.\n- Uncased string keys such as `\"123\"` → `False`, because `islower()` and `isupper()` both return `False`.\n- All keys lower case → `True`.\n- All keys upper case → `True`.\n- Single valid lower-case or upper-case key → `True`.\n- Mixed-case key such as `\"Name\"` → `False`.\n\n**Complexity**\n- Time: `O(n * k)`, where `n` is the number of keys and `k` is maximum key length.\n- Extra space: `O(1)`.",
+      "output_sha256": "db849c4867dc2bfc54c31b092782a33656931c58e8e4bd78758e534c5b9e08ff",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef check_dict_case(dict):\n    \"\"\"\n    Given a dictionary, return True if all keys are strings in lower \n    case or all keys are strings in upper case, else return False.\n    The function should return False is the given dictionary is empty.\n    Examples:\n    check_dict_case({\"a\":\"apple\", \"b\":\"banana\"}) should return True.\n    check_dict_case({\"a\":\"apple\", \"A\":\"banana\", \"B\":\"banana\"}) should return False.\n    check_dict_case({\"a\":\"apple\", 8:\"banana\", \"a\":\"apple\"}) should return False.\n    check_dict_case({\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"}) should return False.\n    check_dict_case({\"STATE\":\"NC\", \"ZIP\":\"12345\" }) should return True.\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Signature:** `def check_dict_case(dict):`\n- **Return type:** `bool`\n- **Do not mutate** the input dictionary.\n\n**Algorithm**\n1. If `dict` is empty, return `False`.\n2. Initialize `all_lower = True` and `all_upper = True`.\n3. Iterate over each key:\n   - If `key` is not a string, return `False`.\n   - If `not key.islower()`, set `all_lower = False`.\n   - If `not key.isupper()`, set `all_upper = False`.\n   - If both flags are `False`, return `False` early.\n4. Return `all_lower or all_upper`.\n\n**Boundary Conditions**\n- Empty dictionary → `False`.\n- Any non-string key → `False`.\n- Mixed lower- and upper-case keys → `False`.\n- Uncased string keys such as `\"123\"` → `False`, because `islower()` and `isupper()` both return `False`.\n- All keys lower case → `True`.\n- All keys upper case → `True`.\n- Single valid lower-case or upper-case key → `True`.\n- Mixed-case key such as `\"Name\"` → `False`.\n\n**Complexity**\n- Time: `O(n * k)`, where `n` is the number of keys and `k` is maximum key length.\n- Extra space: `O(1)`.",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "project_manager",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.2309243329800665,
+      "prompt_tokens": 822,
+      "completion_tokens": 280,
+      "delivered_output": "def check_dict_case(dict):\n    if not dict:\n        return False\n\n    all_lower = True\n    all_upper = True\n\n    for key in dict:\n        if not isinstance(key, str):\n            return False\n\n        if not key.islower():\n            all_lower = False\n        if not key.isupper():\n            all_upper = False\n\n        if not all_lower and not all_upper:\n            return False\n\n    return all_lower or all_upper",
+      "output_sha256": "289a3af236d5e96303e773758bb5e64e2f7cc2c9f09688cba281a8b1a64c5c53",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-255da91c",
+      "reported_prompt_tokens": 822,
+      "reported_completion_tokens": 280,
+      "reported_total_tokens": 1102
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef check_dict_case(dict):\n    \"\"\"\n    Given a dictionary, return True if all keys are strings in lower \n    case or all keys are strings in upper case, else return False.\n    The function should return False is the given dictionary is empty.\n    Examples:\n    check_dict_case({\"a\":\"apple\", \"b\":\"banana\"}) should return True.\n    check_dict_case({\"a\":\"apple\", \"A\":\"banana\", \"B\":\"banana\"}) should return False.\n    check_dict_case({\"a\":\"apple\", 8:\"banana\", \"a\":\"apple\"}) should return False.\n    check_dict_case({\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"}) should return False.\n    check_dict_case({\"STATE\":\"NC\", \"ZIP\":\"12345\" }) should return True.\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def check_dict_case(dict):\n    if not dict:\n        return False\n\n    all_lower = True\n    all_upper = True\n\n    for key in dict:\n        if not isinstance(key, str):\n            return False\n\n        if not key.islower():\n            all_lower = False\n        if not key.isupper():\n            all_upper = False\n\n        if not all_lower and not all_upper:\n            return False\n\n    return all_lower or all_upper",
+        "earlier_attempt_history": [
+          {
+            "kind": "message_received",
+            "from_stage": "coder",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          },
+          {
+            "kind": "your_previous_answer",
+            "from_stage": "test_engineer",
+            "content": "[withdrawn: this content came from a faulty upstream result and has been removed]"
+          }
+        ]
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 7.265359458979219,
+      "prompt_tokens": 591,
+      "completion_tokens": 1817,
+      "delivered_output": "def check_dict_case(dict):\n    if not dict:\n        return False\n\n    all_lower = True\n    all_upper = True\n\n    for key in dict:\n        if not isinstance(key, str):\n            return False\n\n        if not key.islower():\n            all_lower = False\n        if not key.isupper():\n            all_upper = False\n\n        if not all_lower and not all_upper:\n            return False\n\n    return all_lower or all_upper",
+      "output_sha256": "289a3af236d5e96303e773758bb5e64e2f7cc2c9f09688cba281a8b1a64c5c53",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-81169449",
+      "reported_prompt_tokens": 591,
+      "reported_completion_tokens": 1817,
+      "reported_total_tokens": 2408
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1413,
+    "completion_tokens": 2097,
+    "model_seconds": 8.496283791959286,
+    "tracking_overhead_seconds": 0.000223,
+    "recovery_wall_seconds": 8.542
+  }
+}

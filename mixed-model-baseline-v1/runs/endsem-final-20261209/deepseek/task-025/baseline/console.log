@@ -1,0 +1,140 @@
+
+deepseek HumanEval/25 — baseline
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Input:** An integer `n`.
+- **Output:** A `List[int]` containing the prime factors of `n`.
+- **Ordering:** Factors must be returned from smallest to largest.
+- **Multiplicity:** Each prime factor must appear exactly as many times as its exponent in the prime factorization.
+- **Correctness:** The product of all returned factors must equal `n`.
+- **Examples:** `8 -> [2, 2, 2]`, `25 -> [5, 5]`, `70 -> [2, 5, 7]`.
+- **Edge cases:**
+  - If `n` is prime, return `[n]`.
+  - If `n == 1`, return an empty list.
+  - Non-positive integers have no standard prime factorization and are outside the valid input domain.
+- **Contract:** Do not change the function signature or return type.
+Running architect: api-deepseek-4.1-flash
+**Algorithm**
+
+1. If `n == 1`, return `[]`.
+2. Initialize an empty result list.
+3. Divide out factor `2` repeatedly: while `n` is divisible by `2`, append `2` and set `n = n // 2`.
+4. For each odd candidate `d` from `3` upward while `d * d <= n`:
+   - While `n` is divisible by `d`, append `d` and divide `n` by `d`.
+5. If the remaining `n > 1`, append it. It must be prime.
+
+This produces factors in nondecreasing order and preserves multiplicity. The final product equals the original input because every appended factor is divided out exactly.
+
+**Edge cases**
+
+- `n == 1`: return `[]`.
+- Prime `n`: no smaller divisor is found, so return `[n]`.
+- Prime powers: repeated division appends the prime the required number of times.
+- `n <= 0`: no standard prime factorization; treat as outside the valid input domain, consistent with the specification’s positive examples.
+
+**Complexity**
+
+- Time: `O(sqrt(n))` worst case, with repeated divisions reducing work.
+- Auxiliary space: `O(1)` excluding the returned list.
+- Output space: `O(k)`, where `k` is the total number of prime factors with multiplicity.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- Preserve signature exactly:
+  ```python
+  from typing import List
+
+  def factorize(n: int) -> List[int]:
+  ```
+- Keep the provided docstring/contract: return prime factors smallest-to-largest, with multiplicity; product must equal input.
+- Initialize `factors = []`.
+- If `n == 1`, return `[]`.
+- Repeatedly divide out `2`:
+  - While `n % 2 == 0`, append `2` and set `n //= 2`.
+- Check odd candidates `d = 3, 5, 7, ...`:
+  - Continue while `d * d <= n`.
+  - While `n % d == 0`, append `d` and set `n //= d`.
+  - Increment `d` by `2`.
+- After the loop, if `n > 1`, append `n`; it is prime.
+- Return `factors`.
+
+**Boundary Conditions**
+
+- `n == 1` → `[]`.
+- Prime `n` → `[n]`.
+- Prime powers → repeated prime entries.
+- Composite numbers → all prime factors in nondecreasing order.
+- `n <= 0` is outside the positive-integer contract; do not add behavior not specified.
+- Do not sort afterward; the algorithm already produces ascending order.
+- Use integer division and preserve multiplicity.
+Running coder: api-deepseek-4.1-flash
+from typing import List
+
+
+def factorize(n: int) -> List[int]:
+    """ Return list of prime factors of given integer in the order from smallest to largest.
+    Each of the factors should be listed number of times corresponding to how many times it appeares in factorization.
+    Input number should be equal to the product of all factors
+    >>> factorize(8)
+    [2, 2, 2]
+    >>> factorize(25)
+    [5, 5]
+    >>> factorize(70)
+    [2, 5, 7]
+    """
+    factors = []
+
+    if n == 1:
+        return factors
+
+    while n % 2 == 0:
+        factors.append(2)
+        n //= 2
+
+    d = 3
+    while d * d <= n:
+        while n % d == 0:
+            factors.append(d)
+            n //= d
+        d += 2
+
+    if n > 1:
+        factors.append(n)
+
+    return factors
+Running test_engineer: api-deepseek-4.1-flash
+from typing import List
+
+
+def factorize(n: int) -> List[int]:
+    """ Return list of prime factors of given integer in the order from smallest to largest.
+    Each of the factors should be listed number of times corresponding to how many times it appeares in factorization.
+    Input number should be equal to the product of all factors
+    >>> factorize(8)
+    [2, 2, 2]
+    >>> factorize(25)
+    [5, 5]
+    >>> factorize(70)
+    [2, 5, 7]
+    """
+    factors = []
+
+    if n < 2:
+        return factors
+
+    while n % 2 == 0:
+        factors.append(2)
+        n //= 2
+
+    d = 3
+    while d * d <= n:
+        while n % d == 0:
+            factors.append(d)
+            n //= d
+        d += 2
+
+    if n > 1:
+        factors.append(n)
+
+    return factors

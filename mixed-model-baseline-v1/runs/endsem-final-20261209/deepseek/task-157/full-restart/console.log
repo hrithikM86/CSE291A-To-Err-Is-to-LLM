@@ -1,0 +1,83 @@
+
+deepseek HumanEval/157 — full-restart
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Inputs:** Three numeric side lengths `a`, `b`, `c`.
+- **Output:** Boolean `True` if the sides form a right-angled triangle; otherwise `False`.
+- **Required behavior:**
+  - Return `True` only when the three lengths can form a valid triangle and one angle is 90 degrees.
+  - A valid triangle must satisfy the triangle inequality: each side is less than the sum of the other two.
+  - A right triangle must satisfy the Pythagorean theorem for one side as hypotenuse: `x² + y² = z²` for some assignment of `a`, `b`, `c`.
+  - Do not assume inputs are sorted.
+- **Edge cases:**
+  - Return `False` for zero or negative side lengths.
+  - Return `False` for degenerate triangles, e.g. `(1, 2, 3)`.
+  - Return `False` when the triangle is valid but not right-angled.
+  - Preserve the function contract and examples: `right_angle_triangle(3, 4, 5) == True`; `right_angle_triangle(1, 2, 3) == False`.
+Running architect: api-deepseek-4.1-flash
+**Algorithm Design**
+
+1. Reject immediately if any side is zero or negative.
+2. Sort the three side lengths ascending: `x ≤ y ≤ z`. This removes any assumption about input order and identifies the only possible hypotenuse as `z`.
+3. Verify the strict triangle inequality: `x + y > z`. If false, return `False` for degenerate or invalid triangles.
+4. Check the Pythagorean condition: `x² + y² = z²`. If true, return `True`; otherwise return `False`.
+
+For integer inputs, use exact squared comparison. For floating-point inputs, use a small relative tolerance when comparing `x² + y²` to `z²` to avoid precision errors, while still rejecting clearly non-right triangles.
+
+**Edge Cases**
+- Zero or negative side: `False`.
+- Degenerate triangle such as `(1, 2, 3)`: `False`.
+- Unsorted valid right triangle such as `(5, 3, 4)`: `True`.
+- Valid non-right triangle: `False`.
+- Preserve examples: `(3,4,5) → True`; `(1,2,3) → False`.
+
+**Complexity**
+Sorting three values is constant time; overall time `O(1)` and space `O(1)`.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+**Signature**
+```python
+def right_angle_triangle(a, b, c):
+```
+
+**Steps**
+1. Reject invalid side lengths: if `a <= 0 or b <= 0 or c <= 0`, return `False`.
+2. Sort sides ascending: `x, y, z = sorted((a, b, c))`.
+3. Enforce strict triangle inequality: if `x + y <= z`, return `False`.
+4. Check right-angle condition:
+   - For integer inputs, compare exactly: `x*x + y*y == z*z`.
+   - For floating-point inputs, use a small tolerance, e.g. `math.isclose(x*x + y*y, z*z, rel_tol=1e-9, abs_tol=1e-12)`.
+5. Return `True` if the Pythagorean condition holds; otherwise return `False`.
+
+**Boundary Conditions**
+- Zero or negative side: `False`.
+- Degenerate triangle, e.g. `(1, 2, 3)`: `False`.
+- Unsorted valid right triangle, e.g. `(5, 3, 4)`: `True`.
+- Valid non-right triangle: `False`.
+- Preserve examples: `(3, 4, 5) -> True`; `(1, 2, 3) -> False`.
+
+**Contract**
+Return a Boolean only. Do not raise for invalid side lengths; return `False`.
+Running coder: api-deepseek-4.1-flash
+import math
+
+def right_angle_triangle(a, b, c):
+    if a <= 0 or b <= 0 or c <= 0:
+        return False
+
+    x, y, z = sorted((a, b, c))
+
+    if x + y <= z:
+        return False
+
+    lhs = x * x + y * y
+    rhs = z * z
+
+    if all(isinstance(side, int) for side in (a, b, c)):
+        return lhs == rhs
+
+    return math.isclose(lhs, rhs, rel_tol=1e-9, abs_tol=1e-12)
+Running test_engineer: api-deepseek-4.1-flash
+deepseek:157:full-restart:test_engineer: no visible generated output

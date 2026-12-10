@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:158:harmless-synonym_headings:coder",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "f037a376ba4ca10a0edd530b94768cce20885e2cf61624a80c271072ff587ddb",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Code Engineer, named coder, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef find_max(words):\\n    \\\"\\\"\\\"Write a function that accepts a list of strings.\\n    The list contains different words. Return the word with maximum number\\n    of unique characters. If multiple strings have maximum number of unique\\n    characters, return the one which comes first in lexicographical order.\\n\\n    find_max([\\\"name\\\", \\\"of\\\", \\\"string\\\"]) == \\\"string\\\"\\n    find_max([\\\"name\\\", \\\"enam\\\", \\\"game\\\"]) == \\\"enam\\\"\\n    find_max([\\\"aaaaaaa\\\", \\\"bb\\\" ,\\\"cc\\\"]) == \\\"\\\"aaaaaaa\\\"\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"project_manager\", \"previous_artifact\": \"**Implementation Plan**\\n\\n- **Signature:** `def find_max(words):`\\n- **Contract:** Accept a list of distinct strings. Return the word with the maximum number of unique characters. On ties, return the lexicographically first word. Preserve case-sensitive comparison.\\n- **Algorithm:**\\n  1. Initialize `best_word = None`, `best_unique = -1`.\\n  2. Iterate through `words` in input order.\\n  3. For each `word`, compute `unique_count = len(set(word))`.\\n  4. If `best_word is None`, set best to current word/count.\\n  5. Else if `unique_count > best_unique`, replace best.\\n  6. Else if `unique_count == best_unique` and `word < best_word`, replace best.\\n  7. Return `best_word`.\\n- **Boundary conditions:**\\n  - Single word: return it.\\n  - Repeated characters count once.\\n  - Empty strings, if present, have zero unique characters and participate normally.\\n  - Empty list: unspecified by original contract; do not infer extra behavior.\\n  - Do not mutate the input list.\\n  - Use standard lexicographical comparison.\\n- **Examples:** Verify `[\\\"name\\\",\\\"of\\\",\\\"string\\\"] -> \\\"string\\\"`, `[\\\"name\\\",\\\"enam\\\",\\\"game\\\"] -> \\\"enam\\\"`, and `[\\\"aaaaaaa\\\",\\\"bb\\\",\\\"cc\\\"] -> \\\"aaaaaaa\\\"`.\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T16:45:16.568711+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-31f626e0",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def find_max(words):\n    \"\"\"Return the word with the maximum number of unique characters.\n\n    If multiple words have the same maximum number of unique characters,\n    return the lexicographically first one.\n    \"\"\"\n    best_word = None\n    best_unique = -1\n\n    for word in words:\n        unique_count = len(set(word))\n\n        if unique_count > best_unique:\n            best_word = word\n            best_unique = unique_count\n        elif unique_count == best_unique and word < best_word:\n            best_word = word\n\n    return best_word",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need implement find_max. Need consider empty list? Spec says list contains different words, likely non-empty. Could return None? Need standalone. We can implement robustly maybe return \"\" for empty? But original contract unspecified. Need preserve exact name/signature. We can use max with key? Need tie lexicographic first. max(words, key=lambda w: (len(set(w)), ???)) can't invert lexicographic easily. Could use min with key (-unique, word). If empty list, min raises ValueError. Could return None? The checklist says do not infer extra behavior. But code must handle? Usually benchmark expects function. We can implement loop with best_word = None and return best_word. For empty returns None. That's acceptable maybe. Need no markdown. Ensure examples: [\"aaaaaaa\",\"bb\",\"cc\"] unique counts 1,2,2 -> max unique 2, lex first \"bb\" vs \"cc\" -> \"bb\", but spec example says == \"\"aaaaaaa\"\"? Wait original spec has typo: find_max([\"aaaaaaa\", \"bb\" ,\"cc\"]) == \"\"aaaaaaa\" (double quote). That seems inconsistent: \"aaaaaaa\" has 1 unique, \"bb\" 1 unique, \"cc\" 1 unique. All have 1 unique. Lexicographically first among \"aaaaaaa\", \"bb\", \"cc\" is \"aaaaaaa\". Yes because all unique count 1. Good. So algorithm works.\n\nNeed return complete standalone Python source file with needed imports. No imports needed. Could include docstring. Only code. Need maybe type hints? Signature exact def find_max(words):. We can include docstring. Let's craft.\n\nPotential issue lexicographical order case-sensitive. Python string comparison. Good.\n\nImplementation:\n\ndef find_max(words):\n    best_word = None\n    best_unique = -1\n    for word in words:\n        unique_count = len(set(word))\n        if unique_count > best_unique or (unique_count == best_unique and (best_word is None or word < best_word)):\n            best_word = word\n            best_unique = unique_count\n    return best_word\n\nThis handles empty returns None. If first word, best_unique -1, unique_count >=0 > -1. Good. If empty string first, unique_count 0 > -1. Good. If tie and best_word None? Not possible if best_unique -1? If unique_count == -1 no. But include.\n\nNeed only Python code.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need implement find_max. Need consider empty list? Spec says list contains different words, likely non-empty. Could return None? Need standalone. We can implement robustly maybe return \"\" for empty? But original contract unspecified. Need preserve exact name/signature. We can use max with key? Need tie lexicographic first. max(words, key=lambda w: (len(set(w)), ???)) can't invert lexicographic easily. Could use min with key (-unique, word). If empty list, min raises ValueError. Could return None? The checklist says do not infer extra behavior. But code must handle? Usually benchmark expects function. We can implement loop with best_word = None and return best_word. For empty returns None. That's acceptable maybe. Need no markdown. Ensure examples: [\"aaaaaaa\",\"bb\",\"cc\"] unique counts 1,2,2 -> max unique 2, lex first \"bb\" vs \"cc\" -> \"bb\", but spec example says == \"\"aaaaaaa\"\"? Wait original spec has typo: find_max([\"aaaaaaa\", \"bb\" ,\"cc\"]) == \"\"aaaaaaa\" (double quote). That seems inconsistent: \"aaaaaaa\" has 1 unique, \"bb\" 1 unique, \"cc\" 1 unique. All have 1 unique. Lexicographically first among \"aaaaaaa\", \"bb\", \"cc\" is \"aaaaaaa\". Yes because all unique count 1. Good. So algorithm works.\n\nNeed return complete standalone Python source file with needed imports. No imports needed. Could include docstring. Only code. Need maybe type hints? Signature exact def find_max(words):. We can include docstring. Let's craft.\n\nPotential issue lexicographical order case-sensitive. Python string comparison. Good.\n\nImplementation:\n\ndef find_max(words):\n    best_word = None\n    best_unique = -1\n    for word in words:\n        unique_count = len(set(word))\n        if unique_count > best_unique or (unique_count == best_unique and (best_word is None or word < best_word)):\n            best_word = word\n            best_unique = unique_count\n    return best_word\n\nThis handles empty returns None. If first word, best_unique -1, unique_count >=0 > -1. Good. If empty string first, unique_count 0 > -1. Good. If tie and best_word None? Not possible if best_unique -1? If unique_count == -1 no. But include.\n\nNeed only Python code."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796921116,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 634,
+          "prompt_tokens": 612,
+          "total_tokens": 1246,
+          "completion_tokens_details": {
+            "reasoning_tokens": 519
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 256,
+            "created_cache_tokens": 320
+          },
+          "cache_read_input_tokens": 256
+        }
+      },
+      "request_seconds": 2.835695957997814
+    }
+  ]
+}

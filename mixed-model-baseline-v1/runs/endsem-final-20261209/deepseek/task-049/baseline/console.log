@@ -1,0 +1,90 @@
+
+deepseek HumanEval/49 — baseline
+Running product_manager: api-deepseek-4.1-flash
+Requirements for `modp(n: int, p: int)`:
+
+- Inputs: integer exponent `n` and integer modulus `p`.
+- Output: the integer value of `2^n modulo p`.
+- Required behavior:
+  - Compute the result correctly for large `n` without numeric overflow or precision loss.
+  - Preserve the function contract and return type.
+  - Match all provided examples:
+    - `modp(3, 5) == 3`
+    - `modp(1101, 101) == 2`
+    - `modp(0, 101) == 1`
+    - `modp(3, 11) == 8`
+    - `modp(100, 101) == 1`
+- Edge cases:
+  - `n == 0`: return `1 mod p`.
+  - `p == 1`: return `0`, since any integer modulo 1 is 0.
+  - Assume `n >= 0` and `p > 0`; behavior for non-positive `p` is outside the specified contract.
+- Do not change the function name, parameters, or return type.
+Running architect: api-deepseek-4.1-flash
+Design: Use iterative modular exponentiation by squaring. Initialize the result to `1 mod p`, the base to `2 mod p`, and a working exponent to `n`. While the working exponent is positive: if it is odd, multiply the result by the base modulo `p`; square the base modulo `p`; then halve the working exponent. Reduce modulo `p` after every multiplication to prevent overflow and precision loss.
+
+Edge cases: If `p == 1`, return `0` immediately, since every integer is congruent to `0` modulo 1. If `n == 0`, return `1 mod p`, which is `1` for `p > 1` and `0` for `p == 1`. Inputs are assumed to satisfy `n >= 0` and `p > 0`; other cases are outside the contract. Preserve the function name, parameters, and integer return type.
+
+Complexity: `O(log n)` modular multiplications and `O(1)` additional space. This handles large `n` correctly without constructing `2^n`.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist — `modp`**
+
+**Signature**
+```python
+def modp(n: int, p: int) -> int:
+```
+
+**Contract**
+Return `2^n modulo p` for `n >= 0`, `p > 0`. Preserve function name, parameters, and integer return type.
+
+**Algorithm**
+1. If `p == 1`, return `0`.
+2. Initialize:
+   - `result = 1 % p`
+   - `base = 2 % p`
+   - `exp = n`
+3. While `exp > 0`:
+   - If `exp` is odd, set `result = (result * base) % p`.
+   - Set `base = (base * base) % p`.
+   - Set `exp = exp // 2`.
+4. Return `result`.
+
+**Boundary Conditions**
+- `n == 0`: return `1 % p` (`1` when `p > 1`, `0` when `p == 1`).
+- `p == 1`: return `0` immediately.
+- Do not compute `2 ** n`; use modular reduction after every multiplication.
+- Assume valid inputs only: `n >= 0`, `p > 0`.
+
+**Complexity**
+`O(log n)` time, `O(1)` extra space.
+Running coder: api-deepseek-4.1-flash
+def modp(n: int, p: int) -> int:
+    if p == 1:
+        return 0
+
+    result = 1 % p
+    base = 2 % p
+    exp = n
+
+    while exp > 0:
+        if exp % 2 == 1:
+            result = (result * base) % p
+        base = (base * base) % p
+        exp //= 2
+
+    return result
+Running test_engineer: api-deepseek-4.1-flash
+def modp(n: int, p: int):
+    if p == 1:
+        return 0
+
+    result = 1 % p
+    base = 2 % p
+    exp = n
+
+    while exp > 0:
+        if exp & 1:
+            result = (result * base) % p
+        base = (base * base) % p
+        exp >>= 1
+
+    return result

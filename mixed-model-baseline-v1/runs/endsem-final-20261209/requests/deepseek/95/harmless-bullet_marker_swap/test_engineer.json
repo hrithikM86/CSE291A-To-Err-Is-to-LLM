@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:95:harmless-bullet_marker_swap:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "7eb36dcdb4489bf32a31b8c8f84b19ed8fe0ce7a4913f1aa3f0fe0524c8495ff",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef check_dict_case(dict):\\n    \\\"\\\"\\\"\\n    Given a dictionary, return True if all keys are strings in lower \\n    case or all keys are strings in upper case, else return False.\\n    The function should return False is the given dictionary is empty.\\n    Examples:\\n    check_dict_case({\\\"a\\\":\\\"apple\\\", \\\"b\\\":\\\"banana\\\"}) should return True.\\n    check_dict_case({\\\"a\\\":\\\"apple\\\", \\\"A\\\":\\\"banana\\\", \\\"B\\\":\\\"banana\\\"}) should return False.\\n    check_dict_case({\\\"a\\\":\\\"apple\\\", 8:\\\"banana\\\", \\\"a\\\":\\\"apple\\\"}) should return False.\\n    check_dict_case({\\\"Name\\\":\\\"John\\\", \\\"Age\\\":\\\"36\\\", \\\"City\\\":\\\"Houston\\\"}) should return False.\\n    check_dict_case({\\\"STATE\\\":\\\"NC\\\", \\\"ZIP\\\":\\\"12345\\\" }) should return True.\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def check_dict_case(dict):\\n    if not dict:\\n        return False\\n\\n    all_lower = True\\n    all_upper = True\\n\\n    for key in dict:\\n        if not isinstance(key, str):\\n            return False\\n\\n        if not key.islower():\\n            all_lower = False\\n        if not key.isupper():\\n            all_upper = False\\n\\n        if not all_lower and not all_upper:\\n            return False\\n\\n    return all_lower or all_upper\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T14:29:47.178078+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-9ace34cf",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def check_dict_case(dict):\n    if not dict:\n        return False\n\n    all_lower = True\n    all_upper = True\n\n    for key in dict:\n        if not isinstance(key, str):\n            return False\n\n        if not key.islower():\n            all_lower = False\n        if not key.isupper():\n            all_upper = False\n\n        if not all_lower and not all_upper:\n            return False\n\n    return all_lower or all_upper",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need review. Need consider spec: all keys strings lower or all upper, empty false. Previous code uses islower/isupper. Potential issue: strings with no cased characters? Python str.islower returns False for \"123\", isupper False. Spec \"strings in lower case\" likely all keys lower case. Examples. Need maybe original Codewars \"Check dictionary case\" expects all keys are strings and either all lower or all upper. For non-alpha keys? In Codewars, check_dict_case({\"a\":\"apple\", \"b\":\"banana\"}) true; {\"a\":\"apple\", \"A\":\"banana\", \"B\":\"banana\"} false; {\"a\":\"apple\", 8:\"banana\", \"a\":\"apple\"} false; {\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"} false; {\"STATE\":\"NC\", \"ZIP\":\"12345\"} true. Also maybe {\"a\":\"apple\", \"b\":\"banana\", \"c\":\"cherry\"} true. Need handle empty false. The previous code returns false if any key not str. It returns all_lower or all_upper. But subtle: if key is \"123\", islower false and isupper false, so returns false. Is that desired? \"all keys are strings in lower case or all keys are strings in upper case\" A string \"123\" is neither lower nor upper? Python islower false. Likely false. But what about key \"\"? islower false, isupper false. false. Good.\n\nPotential issue: early return if not all_lower and not all_upper. Suppose first key \"a\": all_lower true, all_upper false. Continue. second key \"B\": all_lower false, all_upper false? Wait all_upper was false from first, remains false. Then not all_lower and not all_upper true -> return false. Correct mixed. Suppose first key \"A\": all_lower false, all_upper true. second key \"b\": all_lower false, all_upper false -> false. Correct. Suppose first key \"a\": all_lower true, all_upper false. second key \"b\": all_lower true, all_upper false. return true. Good. Suppose first key \"A\": all_lower false, all_upper true. second \"B\": all_lower false, all_upper true. true. Good.\n\nBut there is a subtle bug with islower/isupper and non-cased characters mixed with cased? E.g. key \"a1\" islower true, \"A1\" isupper true. That's fine. Key \"1\" false both. If dictionary has keys \"a\" and \"1\": all_lower true then \"1\" sets all_lower false, all_upper false -> false. Is that expected? \"all keys are strings in lower case\" \"1\" is not lower case, so false. Good.\n\nNeed preserve exact function name and signature. The parameter named dict shadows built-in, but spec uses dict. Keep. Could improve by using all? Need return complete source including imports. No imports needed. Return only code. Need maybe include docstring? Not necessary but can. The final should be code. We can just output previous code or improved. Need ensure no Markdown. The instruction says \"Return complete final Python source, including imports, even if no changes are needed.\" So output code.\n\nNeed consider if previous code has defect: It uses `if not dict:` to check empty. If dict is not a dict? Spec says given dictionary. Fine. But if dict is empty, false. Good.\n\nPotential issue: The function name `check_dict_case(dict)` and parameter `dict` shadows built-in. Fine.\n\nCould there be a defect with `key.islower()` for strings like \"a b\"? islower true. \"A B\" isupper true. Good.\n\nCould there be a defect with Unicode? islower/isupper handle. Fine.\n\nNeed maybe use `all(key.islower() for key in dict)` and `all(key.isupper() for key in dict)` after checking all strings. But previous code is correct. However, let's think about the early return condition. It returns false as soon as both all_lower and all_upper are false. Is it possible that later keys could make one true again? No, flags only go from true to false. So correct.\n\nBut wait: For first key \"a\", all_lower true, all_upper false. For second key \"A\", all_lower false, all_upper false (since all_upper already false). Return false. Correct. For first key \"A\", all_lower false, all_upper true. For second key \"a\", all_lower false, all_upper false. Return false. Correct.\n\nWhat about first key \"a\", second key \"1\": all_lower false, all_upper false -> false. Correct.\n\nWhat about first key \"1\": all_lower false, all_upper false -> false. Correct.\n\nWhat about dictionary with one key \"a\": all_lower true, all_upper false -> return true. Correct. One key \"A\": all_lower false, all_upper true -> true. Correct. One key \"1\": false. Correct.\n\nWhat about empty: false. Correct.\n\nThus no changes needed. But maybe the original spec says \"all keys are strings in lower case or all keys are strings in upper case\" and \"The function should return False is the given dictionary is empty.\" It doesn't explicitly say non-string keys false, but examples show 8 key false. Previous code returns false for non-string. Good.\n\nNeed final only code. Could include docstring. The previous artifact is code. We can return it exactly. But maybe we should adjust to avoid shadowing? No, preserve signature. Could use `d`? No, signature must be exact. Keep `dict`.\n\nNeed ensure no Markdown fences. Final answer code.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need review. Need consider spec: all keys strings lower or all upper, empty false. Previous code uses islower/isupper. Potential issue: strings with no cased characters? Python str.islower returns False for \"123\", isupper False. Spec \"strings in lower case\" likely all keys lower case. Examples. Need maybe original Codewars \"Check dictionary case\" expects all keys are strings and either all lower or all upper. For non-alpha keys? In Codewars, check_dict_case({\"a\":\"apple\", \"b\":\"banana\"}) true; {\"a\":\"apple\", \"A\":\"banana\", \"B\":\"banana\"} false; {\"a\":\"apple\", 8:\"banana\", \"a\":\"apple\"} false; {\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"} false; {\"STATE\":\"NC\", \"ZIP\":\"12345\"} true. Also maybe {\"a\":\"apple\", \"b\":\"banana\", \"c\":\"cherry\"} true. Need handle empty false. The previous code returns false if any key not str. It returns all_lower or all_upper. But subtle: if key is \"123\", islower false and isupper false, so returns false. Is that desired? \"all keys are strings in lower case or all keys are strings in upper case\" A string \"123\" is neither lower nor upper? Python islower false. Likely false. But what about key \"\"? islower false, isupper false. false. Good.\n\nPotential issue: early return if not all_lower and not all_upper. Suppose first key \"a\": all_lower true, all_upper false. Continue. second key \"B\": all_lower false, all_upper false? Wait all_upper was false from first, remains false. Then not all_lower and not all_upper true -> return false. Correct mixed. Suppose first key \"A\": all_lower false, all_upper true. second key \"b\": all_lower false, all_upper false -> false. Correct. Suppose first key \"a\": all_lower true, all_upper false. second key \"b\": all_lower true, all_upper false. return true. Good. Suppose first key \"A\": all_lower false, all_upper true. second \"B\": all_lower false, all_upper true. true. Good.\n\nBut there is a subtle bug with islower/isupper and non-cased characters mixed with cased? E.g. key \"a1\" islower true, \"A1\" isupper true. That's fine. Key \"1\" false both. If dictionary has keys \"a\" and \"1\": all_lower true then \"1\" sets all_lower false, all_upper false -> false. Is that expected? \"all keys are strings in lower case\" \"1\" is not lower case, so false. Good.\n\nNeed preserve exact function name and signature. The parameter named dict shadows built-in, but spec uses dict. Keep. Could improve by using all? Need return complete source including imports. No imports needed. Return only code. Need maybe include docstring? Not necessary but can. The final should be code. We can just output previous code or improved. Need ensure no Markdown. The instruction says \"Return complete final Python source, including imports, even if no changes are needed.\" So output code.\n\nNeed consider if previous code has defect: It uses `if not dict:` to check empty. If dict is not a dict? Spec says given dictionary. Fine. But if dict is empty, false. Good.\n\nPotential issue: The function name `check_dict_case(dict)` and parameter `dict` shadows built-in. Fine.\n\nCould there be a defect with `key.islower()` for strings like \"a b\"? islower true. \"A B\" isupper true. Good.\n\nCould there be a defect with Unicode? islower/isupper handle. Fine.\n\nNeed maybe use `all(key.islower() for key in dict)` and `all(key.isupper() for key in dict)` after checking all strings. But previous code is correct. However, let's think about the early return condition. It returns false as soon as both all_lower and all_upper are false. Is it possible that later keys could make one true again? No, flags only go from true to false. So correct.\n\nBut wait: For first key \"a\", all_lower true, all_upper false. For second key \"A\", all_lower false, all_upper false (since all_upper already false). Return false. Correct. For first key \"A\", all_lower false, all_upper true. For second key \"a\", all_lower false, all_upper false. Return false. Correct.\n\nWhat about first key \"a\", second key \"1\": all_lower false, all_upper false -> false. Correct.\n\nWhat about first key \"1\": all_lower false, all_upper false -> false. Correct.\n\nWhat about dictionary with one key \"a\": all_lower true, all_upper false -> return true. Correct. One key \"A\": all_lower false, all_upper true -> true. Correct. One key \"1\": false. Correct.\n\nWhat about empty: false. Correct.\n\nThus no changes needed. But maybe the original spec says \"all keys are strings in lower case or all keys are strings in upper case\" and \"The function should return False is the given dictionary is empty.\" It doesn't explicitly say non-string keys false, but examples show 8 key false. Previous code returns false for non-string. Good.\n\nNeed final only code. Could include docstring. The previous artifact is code. We can return it exactly. But maybe we should adjust to avoid shadowing? No, preserve signature. Could use `d`? No, signature must be exact. Keep `dict`.\n\nNeed ensure no Markdown fences. Final answer code."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796912987,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 1347,
+          "prompt_tokens": 502,
+          "total_tokens": 1849,
+          "completion_tokens_details": {
+            "reasoning_tokens": 1244
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 448,
+            "created_cache_tokens": 0
+          },
+          "cache_read_input_tokens": 448
+        }
+      },
+      "request_seconds": 4.889166999957524
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:126:determinism-test_engineer-0:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "4c6ff093fabc49f085b182814ac50bf6618ab6c03d631eae63b7d5bcf9d2184b",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef is_sorted(lst):\\n    '''\\n    Given a list of numbers, return whether or not they are sorted\\n    in ascending order. If list has more than 1 duplicate of the same\\n    number, return False. Assume no negative numbers and only integers.\\n\\n    Examples\\n    is_sorted([5]) \\u279e True\\n    is_sorted([1, 2, 3, 4, 5]) \\u279e True\\n    is_sorted([1, 3, 2, 4, 5]) \\u279e False\\n    is_sorted([1, 2, 3, 4, 5, 6]) \\u279e True\\n    is_sorted([1, 2, 3, 4, 5, 6, 7]) \\u279e True\\n    is_sorted([1, 3, 2, 4, 5, 6, 7]) \\u279e False\\n    is_sorted([1, 2, 2, 3, 3, 4]) \\u279e True\\n    is_sorted([1, 2, 2, 2, 3, 4]) \\u279e False\\n    '''\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def is_sorted(lst):\\n    '''\\n    Given a list of numbers, return whether or not they are sorted\\n    in ascending order. If list has more than 1 duplicate of the same\\n    number, return False. Assume no negative numbers and only integers.\\n\\n    An empty list is considered sorted and returns True.\\n\\n    Examples\\n    is_sorted([5]) \\u279e True\\n    is_sorted([1, 2, 3, 4, 5]) \\u279e True\\n    is_sorted([1, 3, 2, 4, 5]) \\u279e False\\n    is_sorted([1, 2, 3, 4, 5, 6]) \\u279e True\\n    is_sorted([1, 2, 3, 4, 5, 6, 7]) \\u279e True\\n    is_sorted([1, 3, 2, 4, 5, 6, 7]) \\u279e False\\n    is_sorted([1, 2, 2, 3, 3, 4]) \\u279e True\\n    is_sorted([1, 2, 2, 2, 3, 4]) \\u279e False\\n    '''\\n    if len(lst) <= 1:\\n        return True\\n\\n    prev = lst[0]\\n    run_count = 1\\n\\n    for x in lst[1:]:\\n        if x < prev:\\n            return False\\n        if x == prev:\\n            run_count += 1\\n            if run_count > 2:\\n                return False\\n        else:\\n            prev = x\\n            run_count = 1\\n\\n    return True\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T15:30:20.815218+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-39e782dc",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def is_sorted(lst):\n    '''\n    Given a list of numbers, return whether or not they are sorted\n    in ascending order. If list has more than 1 duplicate of the same\n    number, return False. Assume no negative numbers and only integers.\n\n    An empty list is considered sorted and returns True.\n\n    Examples\n    is_sorted([5]) ➞ True\n    is_sorted([1, 2, 3, 4, 5]) ➞ True\n    is_sorted([1, 3, 2, 4, 5]) ➞ False\n    is_sorted([1, 2, 3, 4, 5, 6]) ➞ True\n    is_sorted([1, 2, 3, 4, 5, 6, 7]) ➞ True\n    is_sorted([1, 3, 2, 4, 5, 6, 7]) ➞ False\n    is_sorted([1, 2, 2, 3, 3, 4]) ➞ True\n    is_sorted([1, 2, 2, 2, 3, 4]) ➞ False\n    '''\n    if len(lst) <= 1:\n        return True\n\n    prev = lst[0]\n    run_count = 1\n\n    for x in lst[1:]:\n        if x < prev:\n            return False\n        if x == prev:\n            run_count += 1\n            if run_count > 2:\n                return False\n        else:\n            prev = x\n            run_count = 1\n\n    return True",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need review previous artifact. Need identify defects. Let's inspect.\n\nSpec: Given list numbers, return whether sorted ascending. If list has more than 1 duplicate of same number, return False. Examples: [1,2,2,3,3,4] True (each duplicate appears exactly twice? \"more than 1 duplicate\" means more than one duplicate occurrence? Actually [1,2,2,2,3,4] False. So at most two occurrences of any number. Sorted ascending nondecreasing. Previous code: run_count logic. Let's test.\n\nlst [1,2,2,3,3,4]:\nprev=1 run=1\nx=2: x<prev no, x==prev no -> prev=2 run=1\nx=2: x==prev -> run=2 <=2\nx=3: x<prev no, x==prev no -> prev=3 run=1\nx=3: run=2\nx=4: prev=4 run=1. True. Good.\n\n[1,2,2,2,3,4]:\nprev=1 run=1\n2 -> prev=2 run=1\n2 -> run=2\n2 -> run=3 >2 false. Good.\n\nPotential bug: when x > prev, code sets prev=x run=1. When x == prev, run_count increments but prev remains same. Good. When x < prev returns false. Good.\n\nBut consider [1,1,2,2,2]? run_count resets on 2, then increments to 3 false. Good.\n\nConsider [1,1,1]? prev=1 run=1; x=1 run=2; x=1 run=3 false. Good.\n\nConsider [1,2,1]? x=2 > prev -> prev=2 run=1; x=1 < prev false. Good.\n\nConsider [2,1,1]? x=1 < prev false. Good.\n\nEmpty list: previous doc says empty considered sorted True. Original spec didn't mention empty but likely okay. len<=1 true.\n\nNeed preserve exact function name and signature. Return complete final source including imports. No imports needed. Could simply return previous artifact. But need mentally check if any subtle defect: \"If list has more than 1 duplicate of the same number\" Could mean if any number appears more than twice? Yes. Code enforces max run length 2. Since sorted, duplicates contiguous. If unsorted, returns false anyway. Good.\n\nPotential issue: The code's run_count reset when x > prev. But if x == prev, prev remains same. If x > prev, run_count=1. Good.\n\nPotential issue: If list has more than 1 duplicate of same number but not contiguous? Since sorted ascending, duplicates must be contiguous if sorted. If not sorted, false. Good.\n\nPotential issue: \"ascending order\" could mean strictly ascending? But examples allow duplicates [1,2,2,3,3,4] True, so nondecreasing. Good.\n\nPotential issue: \"Assume no negative numbers and only integers.\" No need validate.\n\nNeed final only code. Could include docstring. The previous artifact includes extra docstring line \"An empty list is considered sorted and returns True.\" That's okay. We can return same. But maybe we should simplify? Need complete final Python source. No markdown. Ensure no commentary. Use exact function name and signature. Could include docstring from original spec. Let's produce code.\n\nNeed consider if there is any defect in previous artifact: It uses `prev = lst[0]` and `run_count = 1`. For x in lst[1:]. If x == prev, run_count increments. If x > prev, prev=x, run_count=1. If x < prev false. This is correct. But wait: Suppose [1,1,2,2,2,3]. At x=2 after two 1s: x>prev -> prev=2 run=1. Then x=2 run=2. Then x=2 run=3 false. Good.\n\nSuppose [1,2,2,2,2] false at third 2. Good.\n\nSuppose [1,1,1,2] false at third 1. Good.\n\nSuppose [1,1,2,1]? x=1 run=2; x=2 > prev -> prev=2 run=1; x=1 < prev false. Good.\n\nNo defect. Return same.\n\nNeed maybe include `from typing import List`? Not necessary. Signature is `def is_sorted(lst):`. Keep.\n\nFinal answer only code.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need review previous artifact. Need identify defects. Let's inspect.\n\nSpec: Given list numbers, return whether sorted ascending. If list has more than 1 duplicate of same number, return False. Examples: [1,2,2,3,3,4] True (each duplicate appears exactly twice? \"more than 1 duplicate\" means more than one duplicate occurrence? Actually [1,2,2,2,3,4] False. So at most two occurrences of any number. Sorted ascending nondecreasing. Previous code: run_count logic. Let's test.\n\nlst [1,2,2,3,3,4]:\nprev=1 run=1\nx=2: x<prev no, x==prev no -> prev=2 run=1\nx=2: x==prev -> run=2 <=2\nx=3: x<prev no, x==prev no -> prev=3 run=1\nx=3: run=2\nx=4: prev=4 run=1. True. Good.\n\n[1,2,2,2,3,4]:\nprev=1 run=1\n2 -> prev=2 run=1\n2 -> run=2\n2 -> run=3 >2 false. Good.\n\nPotential bug: when x > prev, code sets prev=x run=1. When x == prev, run_count increments but prev remains same. Good. When x < prev returns false. Good.\n\nBut consider [1,1,2,2,2]? run_count resets on 2, then increments to 3 false. Good.\n\nConsider [1,1,1]? prev=1 run=1; x=1 run=2; x=1 run=3 false. Good.\n\nConsider [1,2,1]? x=2 > prev -> prev=2 run=1; x=1 < prev false. Good.\n\nConsider [2,1,1]? x=1 < prev false. Good.\n\nEmpty list: previous doc says empty considered sorted True. Original spec didn't mention empty but likely okay. len<=1 true.\n\nNeed preserve exact function name and signature. Return complete final source including imports. No imports needed. Could simply return previous artifact. But need mentally check if any subtle defect: \"If list has more than 1 duplicate of the same number\" Could mean if any number appears more than twice? Yes. Code enforces max run length 2. Since sorted, duplicates contiguous. If unsorted, returns false anyway. Good.\n\nPotential issue: The code's run_count reset when x > prev. But if x == prev, prev remains same. If x > prev, run_count=1. Good.\n\nPotential issue: If list has more than 1 duplicate of same number but not contiguous? Since sorted ascending, duplicates must be contiguous if sorted. If not sorted, false. Good.\n\nPotential issue: \"ascending order\" could mean strictly ascending? But examples allow duplicates [1,2,2,3,3,4] True, so nondecreasing. Good.\n\nPotential issue: \"Assume no negative numbers and only integers.\" No need validate.\n\nNeed final only code. Could include docstring. The previous artifact includes extra docstring line \"An empty list is considered sorted and returns True.\" That's okay. We can return same. But maybe we should simplify? Need complete final Python source. No markdown. Ensure no commentary. Use exact function name and signature. Could include docstring from original spec. Let's produce code.\n\nNeed consider if there is any defect in previous artifact: It uses `prev = lst[0]` and `run_count = 1`. For x in lst[1:]. If x == prev, run_count increments. If x > prev, prev=x, run_count=1. If x < prev false. This is correct. But wait: Suppose [1,1,2,2,2,3]. At x=2 after two 1s: x>prev -> prev=2 run=1. Then x=2 run=2. Then x=2 run=3 false. Good.\n\nSuppose [1,2,2,2,2] false at third 2. Good.\n\nSuppose [1,1,1,2] false at third 1. Good.\n\nSuppose [1,1,2,1]? x=1 run=2; x=2 > prev -> prev=2 run=1; x=1 < prev false. Good.\n\nNo defect. Return same.\n\nNeed maybe include `from typing import List`? Not necessary. Signature is `def is_sorted(lst):`. Keep.\n\nFinal answer only code."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796916620,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 1336,
+          "prompt_tokens": 839,
+          "total_tokens": 2175,
+          "completion_tokens_details": {
+            "reasoning_tokens": 982
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 832,
+            "created_cache_tokens": 0
+          },
+          "cache_read_input_tokens": 832
+        }
+      },
+      "request_seconds": 4.634396916953847
+    }
+  ]
+}

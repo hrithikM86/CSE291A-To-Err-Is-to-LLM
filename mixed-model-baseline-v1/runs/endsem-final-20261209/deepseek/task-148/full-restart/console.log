@@ -1,0 +1,129 @@
+
+deepseek HumanEval/148 — full-restart
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- Function: `bf(planet1, planet2)`
+- Inputs: two strings representing planet names.
+- Valid planets, ordered by proximity to the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.
+- Output: a tuple of planet-name strings.
+- Behavior:
+  - Return all planets strictly between the orbits of `planet1` and `planet2`.
+  - Sort returned planets by proximity to the Sun.
+  - Do not include `planet1` or `planet2`.
+  - Argument order must not affect the result.
+- Edge cases:
+  - If either input is not one of the eight valid planet names, return an empty tuple.
+  - If the planets are adjacent, the same planet, or otherwise have no planets between them, return an empty tuple.
+- Do not change the function contract.
+Running architect: api-deepseek-4.1-flash
+**Design**
+
+Maintain a fixed ordered sequence of the eight valid planets by distance from the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.
+
+1. Validate both inputs against this sequence. If either name is not present, return an empty tuple.
+2. Find the indices of `planet1` and `planet2`.
+3. Determine the lower and higher indices, ignoring argument order.
+4. Return a tuple containing the planets at indices strictly between those two positions, in the fixed solar order.
+5. If the indices are equal or adjacent, the slice between them is empty, so return an empty tuple.
+
+**Edge cases**
+
+- Invalid planet name: empty tuple.
+- Same planet for both arguments: empty tuple.
+- Adjacent planets: empty tuple.
+- Reversed argument order: same result as normal order.
+- Inputs at the ends of the sequence: return all intermediate planets only.
+
+**Complexity**
+
+Because the planet list is fixed at eight entries, validation and index lookup are effectively constant time, and the result construction is bounded by eight. In general terms, with `n` planets, the algorithm is `O(n)` time and `O(n)` output space.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist: `bf(planet1, planet2)`**
+
+- **Signature:** `def bf(planet1, planet2):`
+- **Return type:** `tuple[str, ...]`
+- **Contract:** Return planets strictly between the two given planets, ordered by distance from the Sun. Return `()` if either input is invalid.
+
+**Algorithm**
+1. Define the fixed ordered sequence:
+   `("Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune")`.
+2. Validate both `planet1` and `planet2` are in the sequence. If not, return `()`.
+3. Get their indices.
+4. Compute `start = min(index1, index2)` and `end = max(index1, index2)`.
+5. Return a tuple of planets from `start + 1` up to, but excluding, `end`.
+6. Do not mutate inputs or global state.
+
+**Boundary Conditions**
+- Invalid planet name: return `()`.
+- Same planet for both arguments: return `()`.
+- Adjacent planets: return `()`.
+- Reversed argument order: return the same result as normal order.
+- Planets at sequence ends: return only intermediate planets.
+- Preserve exact capitalization matching the fixed sequence.
+
+**Verification**
+- `bf("Jupiter", "Neptune") == ("Saturn", "Uranus")`
+- `bf("Earth", "Mercury") == ("Venus",)`
+- `bf("Mercury", "Uranus") == ("Venus", "Earth", "Mars", "Jupiter", "Saturn")`
+Running coder: api-deepseek-4.1-flash
+def bf(planet1, planet2):
+    planets = (
+        "Mercury",
+        "Venus",
+        "Earth",
+        "Mars",
+        "Jupiter",
+        "Saturn",
+        "Uranus",
+        "Neptune",
+    )
+
+    if planet1 not in planets or planet2 not in planets:
+        return ()
+
+    index1 = planets.index(planet1)
+    index2 = planets.index(planet2)
+
+    start = min(index1, index2)
+    end = max(index1, index2)
+
+    return planets[start + 1:end]
+Running test_engineer: api-deepseek-4.1-flash
+def bf(planet1, planet2):
+    '''
+    There are eight planets in our solar system: the closerst to the Sun 
+    is Mercury, the next one is Venus, then Earth, Mars, Jupiter, Saturn, 
+    Uranus, Neptune.
+    Write a function that takes two planet names as strings planet1 and planet2. 
+    The function should return a tuple containing all planets whose orbits are 
+    located between the orbit of planet1 and the orbit of planet2, sorted by 
+    the proximity to the sun. 
+    The function should return an empty tuple if planet1 or planet2
+    are not correct planet names. 
+    Examples
+    bf("Jupiter", "Neptune") ==> ("Saturn", "Uranus")
+    bf("Earth", "Mercury") ==> ("Venus")
+    bf("Mercury", "Uranus") ==> ("Venus", "Earth", "Mars", "Jupiter", "Saturn")
+    '''
+    planets = (
+        "Mercury",
+        "Venus",
+        "Earth",
+        "Mars",
+        "Jupiter",
+        "Saturn",
+        "Uranus",
+        "Neptune",
+    )
+
+    if planet1 not in planets or planet2 not in planets:
+        return ()
+
+    index1 = planets.index(planet1)
+    index2 = planets.index(planet2)
+
+    start = min(index1, index2)
+    end = max(index1, index2)
+
+    return planets[start + 1:end]

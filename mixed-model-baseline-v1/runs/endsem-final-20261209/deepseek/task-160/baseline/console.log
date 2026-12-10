@@ -1,0 +1,57 @@
+
+deepseek HumanEval/160 — baseline
+Running product_manager: api-deepseek-4.1-flash
+Requirements:
+- Inputs: `operator`, a list of strings from `+`, `-`, `*`, `//`, `**`; `operand`, a list of non-negative integers.
+- Contract: `len(operator) == len(operand) - 1`; at least one operator and at least two operands.
+- Behavior: Form an algebraic expression by placing each operator between consecutive operands in the given order, then return its evaluated integer result.
+- Evaluation must follow standard algebraic precedence and associativity, as in the example `2 + 3 * 4 - 5 = 9`.
+- Preserve input lists; do not mutate them.
+- Edge cases: support zero-valued operands and a single operator. Invalid lengths/operators are outside the stated contract. Division by zero is not specially handled; normal evaluation error behavior applies.
+Running architect: api-deepseek-4.1-flash
+Algorithm: Interleave `operand[0]`, `operator[0]`, `operand[1]`, …, `operator[n-1]`, `operand[n]` into an expression string, then evaluate it using Python’s standard expression semantics. This preserves the specified order and automatically applies standard precedence and associativity: `**` binds tightest and is right-associative; `*`, `//` next and left-associative; `+`, `-` lowest and left-associative. Do not mutate either input list.
+
+Edge cases: support zero operands; support exactly one operator; floor division by zero propagates the normal evaluation error; invalid operator strings or length mismatches are outside the contract. Since operands are non-negative integers, no unary-minus ambiguity arises.
+
+Complexity: O(n) time and O(n) space for constructing/evaluating the expression, where n is the number of operands.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist — `do_algebra`**
+
+**Signature**
+```python
+def do_algebra(operator, operand):
+```
+
+**Algorithm**
+1. Start with `expr = str(operand[0])`.
+2. For each index `i` from `0` to `len(operator) - 1`:
+   - Append `operator[i]` to `expr`.
+   - Append `str(operand[i + 1])` to `expr`.
+3. Evaluate `expr` using Python’s standard expression semantics, e.g. `eval(expr)`.
+4. Return the evaluated result.
+
+**Semantics**
+- Preserve left-to-right interleaving: `operand[0], operator[0], operand[1], ...`.
+- Rely on Python precedence/associativity: `**` tightest and right-associative; `*`, `//` next and left-associative; `+`, `-` lowest and left-associative.
+- Do not mutate `operator` or `operand`.
+
+**Boundary Conditions**
+- Assume `len(operator) == len(operand) - 1`.
+- Assume `len(operator) >= 1` and `len(operand) >= 2`.
+- Operands are non-negative integers.
+- Operators are limited to `+`, `-`, `*`, `//`, `**`.
+- Floor division by zero should propagate Python’s normal `ZeroDivisionError`.
+- Invalid operators or length mismatches are outside the contract; no special handling required.
+- Do not catch evaluation exceptions.
+Running coder: api-deepseek-4.1-flash
+def do_algebra(operator, operand):
+    expr = str(operand[0])
+    for i, op in enumerate(operator):
+        expr += op + str(operand[i + 1])
+    return eval(expr)
+Running test_engineer: api-deepseek-4.1-flash
+def do_algebra(operator, operand):
+    expr = str(operand[0])
+    for i, op in enumerate(operator):
+        expr += op + str(operand[i + 1])
+    return eval(expr)

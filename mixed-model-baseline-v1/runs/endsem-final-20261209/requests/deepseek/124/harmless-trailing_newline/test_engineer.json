@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:124:harmless-trailing_newline:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "96f56ef68271399efd870b7ca13cf216e11a86f1e05185929363d79fdde324dd",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef valid_date(date):\\n    \\\"\\\"\\\"You have to write a function which validates a given date string and\\n    returns True if the date is valid otherwise False.\\n    The date is valid if all of the following rules are satisfied:\\n    1. The date string is not empty.\\n    2. The number of days is not less than 1 or higher than 31 days for months 1,3,5,7,8,10,12. And the number of days is not less than 1 or higher than 30 days for months 4,6,9,11. And, the number of days is not less than 1 or higher than 29 for the month 2.\\n    3. The months should not be less than 1 or higher than 12.\\n    4. The date should be in the format: mm-dd-yyyy\\n\\n    for example: \\n    valid_date('03-11-2000') => True\\n\\n    valid_date('15-01-2012') => False\\n\\n    valid_date('04-0-2040') => False\\n\\n    valid_date('06-04-2020') => True\\n\\n    valid_date('06/04/2020') => False\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def valid_date(date):\\n    if not isinstance(date, str) or not date:\\n        return False\\n\\n    if len(date) != 10:\\n        return False\\n\\n    if date[2] != '-' or date[5] != '-':\\n        return False\\n\\n    if not (date[:2].isdigit() and date[3:5].isdigit() and date[6:].isdigit()):\\n        return False\\n\\n    month = int(date[0:2])\\n    day = int(date[3:5])\\n\\n    if month < 1 or month > 12:\\n        return False\\n\\n    if month in (1, 3, 5, 7, 8, 10, 12):\\n        max_day = 31\\n    elif month in (4, 6, 9, 11):\\n        max_day = 30\\n    else:\\n        max_day = 29\\n\\n    if day < 1 or day > max_day:\\n        return False\\n\\n    return True\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T15:22:41.192519+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-3324d921",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def valid_date(date):\n    if not isinstance(date, str) or not date:\n        return False\n\n    if len(date) != 10:\n        return False\n\n    if date[2] != '-' or date[5] != '-':\n        return False\n\n    if not (\n        all('0' <= c <= '9' for c in date[:2])\n        and all('0' <= c <= '9' for c in date[3:5])\n        and all('0' <= c <= '9' for c in date[6:])\n    ):\n        return False\n\n    month = int(date[:2])\n    day = int(date[3:5])\n\n    if month < 1 or month > 12:\n        return False\n\n    if month in (1, 3, 5, 7, 8, 10, 12):\n        max_day = 31\n    elif month in (4, 6, 9, 11):\n        max_day = 30\n    else:\n        max_day = 29\n\n    if day < 1 or day > max_day:\n        return False\n\n    return True",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need review spec. Need identify defects. Previous code validates format mm-dd-yyyy, length 10, hyphens positions, digits. Month/day ranges. Spec says days not less than 1 or higher than 31 for months etc, month 2 max 29. It doesn't mention leap year or year validation. Format mm-dd-yyyy. Need consider year? It says date string format mm-dd-yyyy. Does year need exactly 4 digits? Code checks date[6:].isdigit() and length 10, so yes 4 digits. But does it require year? No range. Could be 0000? Spec doesn't say. Need preserve exact function name/signature. Return complete source. Potential defect: date[:2].isdigit() accepts Unicode digits? int can parse some Unicode digits? Actually int('٠١') works? Python int accepts Unicode decimal digits. But likely not issue. Could use regex? Need maybe ensure ASCII digits? Spec examples. The code is mostly correct. But there may be subtle issue: date[6:].isdigit() with length 10 ensures 4 chars. Good.\n\nNeed mentally check representative and boundary. valid_date('03-11-2000') True. '15-01-2012' month 15 false. '04-0-2040' length? \"04-0-2040\" length 9? Let's count 2+1+1+1+4=9, false. '06-04-2020' true. '06/04/2020' false. Good.\n\nPotential issue: empty string false. Non-string false. Good.\n\nBut maybe spec says \"number of days is not less than 1 or higher than 31 days for months...\" It doesn't require day two digits? Format mm-dd-yyyy implies two digits. Code enforces length and positions, so day must be two digits. Good.\n\nCould there be issue with year: date[6:].isdigit() allows year \"0000\"; spec doesn't restrict. Fine.\n\nNeed return complete final Python source including imports. No imports needed. Only code. Could just return previous artifact. But maybe improve ASCII digit check? The instruction says correct defects identified. If no changes needed, return complete source. We can return same. But maybe there is a defect: `date[:2].isdigit()` and `date[3:5].isdigit()` and `date[6:].isdigit()` accept superscript? Actually str.isdigit returns True for superscripts, but int('²') raises ValueError. For example '²²-01-2020'. date[:2].isdigit() True? '²'.isdigit() True. int('²²') raises ValueError. That would crash. Similarly Arabic-Indic digits int works? Superscripts not. So code can raise ValueError for strings with Unicode digit characters that isdigit true but int fails. Need robust. Use `date[:2].isdecimal()`? int accepts decimal digits? `int('²²')` fails, isdecimal false for superscript. But int accepts Arabic-Indic decimal digits. isdecimal true. That's okay. But format likely ASCII. Could use `all(c in '0123456789' for c in ...)` or regex. Need avoid crash. Also `date[6:].isdigit()` could be true for superscripts but no int on year, so no crash. But month/day int could crash. So defect: use ASCII digit check or try/except. Better implement with explicit ASCII digits. Also `date[:2].isdigit()` for month/day. Use `date[:2].isascii() and date[:2].isdigit()`? `isascii` true for ASCII. Or `all('0' <= c <= '9' for c in date[:2])`. Simpler: `if not (date[:2].isdigit() and date[3:5].isdigit() and date[6:].isdigit()):` but add `date.isascii()`? If date contains non-ASCII, false. But spec doesn't mention. Could use `date.isascii()` before. But if date has non-ASCII hyphen? false. Good. Add `if not date.isascii(): return False`. Then isdigit safe. But `date.isascii()` available Python 3.7+. Likely. Or use regex `re.fullmatch(r'\\d{2}-\\d{2}-\\d{4}', date)` but \\d matches Unicode digits too. Use `[0-9]`. Need import re. But no need. Could use `all(c in '0123456789' for c in date[:2])`. That is robust.\n\nNeed decide final code. We can produce:\n\ndef valid_date(date):\n    if not isinstance(date, str) or not date:\n        return False\n    if len(date) != 10:\n        return False\n    if date[2] != '-' or date[5] != '-':\n        return False\n    if not (all('0' <= c <= '9' for c in date[:2]) and\n            all('0' <= c <= '9' for c in date[3:5]) and\n            all('0' <= c <= '9' for c in date[6:])):\n        return False\n    month = int(date[:2])\n    day = int(date[3:5])\n    if month < 1 or month > 12:\n        return False\n    if month in (1,3,5,7,8,10,12):\n        max_day = 31\n    elif month in (4,6,9,11):\n        max_day = 30\n    else:\n        max_day = 29\n    if day < 1 or day > max_day:\n        return False\n    return True\n\nThis preserves signature. No imports. Should we validate year? Spec only format. It says date string format mm-dd-yyyy. Year exactly 4 digits. Code does. No year range. Good.\n\nNeed return only Python code, no markdown. Final.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need review spec. Need identify defects. Previous code validates format mm-dd-yyyy, length 10, hyphens positions, digits. Month/day ranges. Spec says days not less than 1 or higher than 31 for months etc, month 2 max 29. It doesn't mention leap year or year validation. Format mm-dd-yyyy. Need consider year? It says date string format mm-dd-yyyy. Does year need exactly 4 digits? Code checks date[6:].isdigit() and length 10, so yes 4 digits. But does it require year? No range. Could be 0000? Spec doesn't say. Need preserve exact function name/signature. Return complete source. Potential defect: date[:2].isdigit() accepts Unicode digits? int can parse some Unicode digits? Actually int('٠١') works? Python int accepts Unicode decimal digits. But likely not issue. Could use regex? Need maybe ensure ASCII digits? Spec examples. The code is mostly correct. But there may be subtle issue: date[6:].isdigit() with length 10 ensures 4 chars. Good.\n\nNeed mentally check representative and boundary. valid_date('03-11-2000') True. '15-01-2012' month 15 false. '04-0-2040' length? \"04-0-2040\" length 9? Let's count 2+1+1+1+4=9, false. '06-04-2020' true. '06/04/2020' false. Good.\n\nPotential issue: empty string false. Non-string false. Good.\n\nBut maybe spec says \"number of days is not less than 1 or higher than 31 days for months...\" It doesn't require day two digits? Format mm-dd-yyyy implies two digits. Code enforces length and positions, so day must be two digits. Good.\n\nCould there be issue with year: date[6:].isdigit() allows year \"0000\"; spec doesn't restrict. Fine.\n\nNeed return complete final Python source including imports. No imports needed. Only code. Could just return previous artifact. But maybe improve ASCII digit check? The instruction says correct defects identified. If no changes needed, return complete source. We can return same. But maybe there is a defect: `date[:2].isdigit()` and `date[3:5].isdigit()` and `date[6:].isdigit()` accept superscript? Actually str.isdigit returns True for superscripts, but int('²') raises ValueError. For example '²²-01-2020'. date[:2].isdigit() True? '²'.isdigit() True. int('²²') raises ValueError. That would crash. Similarly Arabic-Indic digits int works? Superscripts not. So code can raise ValueError for strings with Unicode digit characters that isdigit true but int fails. Need robust. Use `date[:2].isdecimal()`? int accepts decimal digits? `int('²²')` fails, isdecimal false for superscript. But int accepts Arabic-Indic decimal digits. isdecimal true. That's okay. But format likely ASCII. Could use `all(c in '0123456789' for c in ...)` or regex. Need avoid crash. Also `date[6:].isdigit()` could be true for superscripts but no int on year, so no crash. But month/day int could crash. So defect: use ASCII digit check or try/except. Better implement with explicit ASCII digits. Also `date[:2].isdigit()` for month/day. Use `date[:2].isascii() and date[:2].isdigit()`? `isascii` true for ASCII. Or `all('0' <= c <= '9' for c in date[:2])`. Simpler: `if not (date[:2].isdigit() and date[3:5].isdigit() and date[6:].isdigit()):` but add `date.isascii()`? If date contains non-ASCII, false. But spec doesn't mention. Could use `date.isascii()` before. But if date has non-ASCII hyphen? false. Good. Add `if not date.isascii(): return False`. Then isdigit safe. But `date.isascii()` available Python 3.7+. Likely. Or use regex `re.fullmatch(r'\\d{2}-\\d{2}-\\d{4}', date)` but \\d matches Unicode digits too. Use `[0-9]`. Need import re. But no need. Could use `all(c in '0123456789' for c in date[:2])`. That is robust.\n\nNeed decide final code. We can produce:\n\ndef valid_date(date):\n    if not isinstance(date, str) or not date:\n        return False\n    if len(date) != 10:\n        return False\n    if date[2] != '-' or date[5] != '-':\n        return False\n    if not (all('0' <= c <= '9' for c in date[:2]) and\n            all('0' <= c <= '9' for c in date[3:5]) and\n            all('0' <= c <= '9' for c in date[6:])):\n        return False\n    month = int(date[:2])\n    day = int(date[3:5])\n    if month < 1 or month > 12:\n        return False\n    if month in (1,3,5,7,8,10,12):\n        max_day = 31\n    elif month in (4,6,9,11):\n        max_day = 30\n    else:\n        max_day = 29\n    if day < 1 or day > max_day:\n        return False\n    return True\n\nThis preserves signature. No imports. Should we validate year? Spec only format. It says date string format mm-dd-yyyy. Year exactly 4 digits. Code does. No year range. Good.\n\nNeed return only Python code, no markdown. Final."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796916161,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 1535,
+          "prompt_tokens": 684,
+          "total_tokens": 2219,
+          "completion_tokens_details": {
+            "reasoning_tokens": 1292
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 512,
+            "created_cache_tokens": 128
+          },
+          "cache_read_input_tokens": 512
+        }
+      },
+      "request_seconds": 6.602648540982045
+    }
+  ]
+}

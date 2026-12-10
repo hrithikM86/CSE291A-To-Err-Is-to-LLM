@@ -1,0 +1,112 @@
+
+deepseek HumanEval/4 — baseline
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Function:** `mean_absolute_deviation(numbers: List[float]) -> float`
+- **Input:** A list of numeric values (`float`/`int` compatible).
+- **Output:** A `float` representing the Mean Absolute Deviation of the dataset around its arithmetic mean.
+- **Behavior:**
+  1. Compute the arithmetic mean of all input numbers.
+  2. For each number, compute the absolute difference from the mean.
+  3. Return the average of those absolute differences.
+- **Formula:** `MAD = average(|x - mean| for x in numbers)`
+- **Example:** `[1.0, 2.0, 3.0, 4.0]` returns `1.0`.
+- **Edge cases:**
+  - A single-element list returns `0.0`.
+  - Empty-list behavior is not specified by the original contract.
+  - Input list must not be mutated.
+  - Return type must remain `float`; no rounding is specified.
+- **Contract:** Do not change the function name, parameters, or return type.
+Running architect: api-deepseek-4.1-flash
+**Design**
+
+1. Validate input length. The original contract does not define empty-list behavior; to avoid division by zero, raise `ValueError` for an empty list. This is an implementation safeguard, not a specified result.
+2. Compute the arithmetic mean by summing all elements and dividing by the count. Do not mutate the input list.
+3. Compute the sum of absolute differences between each element and the mean.
+4. Divide that sum by the count and return the result as a `float`.
+
+**Edge cases**
+
+- Single-element list: mean equals the element, so return `0.0`.
+- Empty list: unspecified by the original specification; raise `ValueError`.
+- Integer-compatible inputs: accepted and converted naturally through arithmetic; return type remains `float`.
+- No rounding is applied.
+- Input list is read-only and must not be modified.
+
+**Complexity**
+
+- Time: `O(n)`, using two passes over the list.
+- Extra space: `O(1)`, excluding the input list.
+
+**Correctness**
+
+The algorithm directly implements `MAD = average(|x - mean| for x in numbers)`, matching the required formula and example.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- Keep signature exactly:
+  ```python
+  def mean_absolute_deviation(numbers: List[float]) -> float:
+  ```
+- Preserve the original docstring/contract and example behavior.
+- Do not mutate `numbers`.
+
+**Algorithm**
+1. If `numbers` is empty, raise `ValueError` as an implementation safeguard.
+2. Set `n = len(numbers)`.
+3. Compute `mean = sum(numbers) / n`.
+4. Compute `total_abs_deviation = sum(abs(x - mean) for x in numbers)`.
+5. Return `total_abs_deviation / n` as a `float`.
+
+**Boundary Conditions**
+- Empty list: raise `ValueError`; behavior is unspecified by the original contract.
+- Single-element list: return `0.0`.
+- Integer-compatible values: accept naturally; return type remains `float`.
+- Apply no rounding.
+- Input list is read-only.
+
+**Validation**
+- Confirm `mean_absolute_deviation([1.0, 2.0, 3.0, 4.0]) == 1.0`.
+- Confirm no input mutation.
+- Confirm time complexity is `O(n)` and extra space is `O(1)`.
+Running coder: api-deepseek-4.1-flash
+from typing import List
+
+
+def mean_absolute_deviation(numbers: List[float]) -> float:
+    """ For a given list of input numbers, calculate Mean Absolute Deviation
+    around the mean of this dataset.
+    Mean Absolute Deviation is the average absolute difference between each
+    element and a centerpoint (mean in this case):
+    MAD = average | x - x_mean |
+    >>> mean_absolute_deviation([1.0, 2.0, 3.0, 4.0])
+    1.0
+    """
+    if not numbers:
+        raise ValueError("numbers must not be empty")
+
+    n = len(numbers)
+    mean = sum(numbers) / n
+    total_abs_deviation = sum(abs(x - mean) for x in numbers)
+    return total_abs_deviation / n
+Running test_engineer: api-deepseek-4.1-flash
+from typing import List
+
+
+def mean_absolute_deviation(numbers: List[float]) -> float:
+    """ For a given list of input numbers, calculate Mean Absolute Deviation
+    around the mean of this dataset.
+    Mean Absolute Deviation is the average absolute difference between each
+    element and a centerpoint (mean in this case):
+    MAD = average | x - x_mean |
+    >>> mean_absolute_deviation([1.0, 2.0, 3.0, 4.0])
+    1.0
+    """
+    if not numbers:
+        raise ValueError("numbers must not be empty")
+
+    n = len(numbers)
+    mean = sum(numbers) / n
+    total_abs_deviation = sum(abs(x - mean) for x in numbers)
+    return total_abs_deviation / n

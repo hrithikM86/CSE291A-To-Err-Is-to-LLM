@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:93:baseline:coder",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "6b65b2536be048dee4c561dd173646be2aeb300f93d88ef9bfcf6e454d514bbb",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Code Engineer, named coder, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef encode(message):\\n    \\\"\\\"\\\"\\n    Write a function that takes a message, and encodes in such a \\n    way that it swaps case of all letters, replaces all vowels in \\n    the message with the letter that appears 2 places ahead of that \\n    vowel in the english alphabet. \\n    Assume only letters. \\n    \\n    Examples:\\n    >>> encode('test')\\n    'TGST'\\n    >>> encode('This is a message')\\n    'tHKS KS C MGSSCGG'\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"project_manager\", \"previous_artifact\": \"**Implementation Checklist: `encode(message)`**\\n\\n- **Signature:** `def encode(message):`\\n- **Input/Output:** Accept a string `message`; return the encoded string. Preserve original contract and examples.\\n- **Algorithm:**\\n  1. Initialize `result = []`.\\n  2. For each character `ch` in `message`:\\n     - If `ch` is not an English letter, append `ch` unchanged.\\n     - If `ch` is a consonant, append `ch.swapcase()`.\\n     - If `ch` is a vowel (`a,e,i,o,u`, case-insensitive):\\n       - Convert to lowercase for lookup.\\n       - Map: `a\\u2192c`, `e\\u2192g`, `i\\u2192k`, `o\\u2192q`, `u\\u2192w`.\\n       - Append mapped letter with **opposite case** of original vowel.\\n  3. Join `result` and return.\\n- **Boundary Conditions:**\\n  - Empty string returns `\\\"\\\"`.\\n  - Spaces and non-letter characters are preserved unchanged.\\n  - Uppercase and lowercase vowels handled case-insensitively.\\n  - No alphabet wrap needed for vowels.\\n- **Validation:**\\n  - `encode('test') == 'TGST'`\\n  - `encode('This is a message') == 'tHKS KS C MGSSCGG'`\\n- **Complexity:** `O(n)` time, `O(n)` output space.\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T14:19:32.773145+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-30eb2bf5",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def encode(message):\n    vowel_map = {'a': 'c', 'e': 'g', 'i': 'k', 'o': 'q', 'u': 'w'}\n    result = []\n    for ch in message:\n        lower = ch.lower()\n        if lower in vowel_map:\n            replacement = vowel_map[lower]\n            if ch.isupper():\n                replacement = replacement.lower()\n            else:\n                replacement = replacement.upper()\n            result.append(replacement)\n        else:\n            result.append(ch.swapcase())\n    return ''.join(result)",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need implement. Need be careful examples. Let's reason.\n\nSpec: swaps case of all letters, replaces all vowels with letter 2 places ahead in alphabet. Need determine case of replacement. Example 'test': t consonant -> T. e vowel -> 2 ahead g, swap case? Original e lowercase, expected 'G' uppercase. So replacement is uppercase? Wait \"swaps case of all letters, replaces all vowels ... with letter 2 places ahead\". For 'test': t->T, e->? If swap case first e->E then replace vowel? E uppercase vowel, 2 ahead G uppercase? Expected G. So yes swap case then replace vowel preserving swapped case. s->S, t->T => TGST. Good.\n\n'This is a message': Let's compute. T uppercase consonant -> t. h -> H. i lowercase vowel -> swapcase I, 2 ahead K uppercase => K. s->S. space. i->K. s->S. space. a->? swapcase A, 2 ahead C uppercase => C. space. m->M. e->G. s->S. s->S. a->C. g->G. e->G. Result tHKS KS C MGSSCGG. Matches. So algorithm: for each char, if vowel case-insensitive, map lower to +2, then apply swapcase relative to original? Equivalent: mapped lower then if original is lower -> uppercase; if original upper -> lowercase. For consonants swapcase. Nonletters unchanged.\n\nNeed return complete standalone Python source file with imports. No imports needed. Function only. Could include helper. Need exact name signature. Return only code. Ensure no markdown. Let's craft.\n\nPotential issue \"Assume only letters\" but examples include spaces. Checklist says preserve nonletters. We'll handle.\n\nImplementation:\n\ndef encode(message):\n    vowels = {'a':'c', 'e':'g', 'i':'k', 'o':'q', 'u':'w'}\n    result = []\n    for ch in message:\n        lower = ch.lower()\n        if lower in vowels:\n            replacement = vowels[lower]\n            if ch.isupper():\n                replacement = replacement.upper()? Wait if original uppercase, swapcase of original is lowercase, so replacement should be lowercase. Let's test original 'A' -> swapcase 'a', 2 ahead c lowercase? But if swapcase first then replace vowel? Need clarify. For uppercase vowel, expected? Let's derive from \"swaps case of all letters, replaces all vowels ... with letter 2 places ahead\". If original 'A', swap case -> 'a', then replace vowel 'a' with 'c'? Does replacement preserve case of swapped vowel? likely 'c' lowercase. But checklist says \"Append mapped letter with opposite case of original vowel.\" So original uppercase -> lowercase mapped. For original lowercase -> uppercase mapped. In example e lower -> G upper. So yes.\n\nThus if ch.isupper(): replacement = replacement.lower() (opposite case). If ch.islower(): replacement = replacement.upper(). Since only letters. For consonants: ch.swapcase().\n\nAlternative: swapped = ch.swapcase(); if swapped.lower() in vowels: replacement = vowels[swapped.lower()]; if swapped.isupper(): replacement = replacement.upper() else lower. This yields same. For original lower e -> swapped E upper -> replacement G upper. For original upper A -> swapped a lower -> replacement c lower. Good.\n\nNeed handle nonletters: if not ch.isalpha()? But \"Assume only letters\" but spaces. Use lower in vowels only if alpha. For nonletters lower not in vowels, then ch.swapcase() on space returns space, punctuation unchanged? str.swapcase on nonletters returns same. So can simply: if lower in vowels: ... else: result.append(ch.swapcase()). For space, swapcase returns space. Good. But if non-ASCII? not needed. Could use ch.isalpha. Simpler.\n\nNeed ensure vowels mapping for uppercase? We use lower.\n\nCode:\n\ndef encode(message):\n    vowel_map = {'a': 'c', 'e': 'g', 'i': 'k', 'o': 'q', 'u': 'w'}\n    result = []\n    for ch in message:\n        lower = ch.lower()\n        if lower in vowel_map:\n            replacement = vowel_map[lower]\n            if ch.isupper():\n                replacement = replacement.lower()\n            else:\n                replacement = replacement.upper()\n            result.append(replacement)\n        else:\n            result.append(ch.swapcase())\n    return ''.join(result)\n\nCheck 'test': t->T, e lower -> G, s->S, t->T. Good.\n'This is a message': T upper consonant -> t. h->H. i lower -> K. s->S. space swapcase space. i->K. s->S. space. a lower -> C. space. m->M. e->G. s->S. s->S. a->C. g->G. e->G. Good.\n\nNeed maybe include docstring? Fine. Return only code. No imports. Final.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need implement. Need be careful examples. Let's reason.\n\nSpec: swaps case of all letters, replaces all vowels with letter 2 places ahead in alphabet. Need determine case of replacement. Example 'test': t consonant -> T. e vowel -> 2 ahead g, swap case? Original e lowercase, expected 'G' uppercase. So replacement is uppercase? Wait \"swaps case of all letters, replaces all vowels ... with letter 2 places ahead\". For 'test': t->T, e->? If swap case first e->E then replace vowel? E uppercase vowel, 2 ahead G uppercase? Expected G. So yes swap case then replace vowel preserving swapped case. s->S, t->T => TGST. Good.\n\n'This is a message': Let's compute. T uppercase consonant -> t. h -> H. i lowercase vowel -> swapcase I, 2 ahead K uppercase => K. s->S. space. i->K. s->S. space. a->? swapcase A, 2 ahead C uppercase => C. space. m->M. e->G. s->S. s->S. a->C. g->G. e->G. Result tHKS KS C MGSSCGG. Matches. So algorithm: for each char, if vowel case-insensitive, map lower to +2, then apply swapcase relative to original? Equivalent: mapped lower then if original is lower -> uppercase; if original upper -> lowercase. For consonants swapcase. Nonletters unchanged.\n\nNeed return complete standalone Python source file with imports. No imports needed. Function only. Could include helper. Need exact name signature. Return only code. Ensure no markdown. Let's craft.\n\nPotential issue \"Assume only letters\" but examples include spaces. Checklist says preserve nonletters. We'll handle.\n\nImplementation:\n\ndef encode(message):\n    vowels = {'a':'c', 'e':'g', 'i':'k', 'o':'q', 'u':'w'}\n    result = []\n    for ch in message:\n        lower = ch.lower()\n        if lower in vowels:\n            replacement = vowels[lower]\n            if ch.isupper():\n                replacement = replacement.upper()? Wait if original uppercase, swapcase of original is lowercase, so replacement should be lowercase. Let's test original 'A' -> swapcase 'a', 2 ahead c lowercase? But if swapcase first then replace vowel? Need clarify. For uppercase vowel, expected? Let's derive from \"swaps case of all letters, replaces all vowels ... with letter 2 places ahead\". If original 'A', swap case -> 'a', then replace vowel 'a' with 'c'? Does replacement preserve case of swapped vowel? likely 'c' lowercase. But checklist says \"Append mapped letter with opposite case of original vowel.\" So original uppercase -> lowercase mapped. For original lowercase -> uppercase mapped. In example e lower -> G upper. So yes.\n\nThus if ch.isupper(): replacement = replacement.lower() (opposite case). If ch.islower(): replacement = replacement.upper(). Since only letters. For consonants: ch.swapcase().\n\nAlternative: swapped = ch.swapcase(); if swapped.lower() in vowels: replacement = vowels[swapped.lower()]; if swapped.isupper(): replacement = replacement.upper() else lower. This yields same. For original lower e -> swapped E upper -> replacement G upper. For original upper A -> swapped a lower -> replacement c lower. Good.\n\nNeed handle nonletters: if not ch.isalpha()? But \"Assume only letters\" but spaces. Use lower in vowels only if alpha. For nonletters lower not in vowels, then ch.swapcase() on space returns space, punctuation unchanged? str.swapcase on nonletters returns same. So can simply: if lower in vowels: ... else: result.append(ch.swapcase()). For space, swapcase returns space. Good. But if non-ASCII? not needed. Could use ch.isalpha. Simpler.\n\nNeed ensure vowels mapping for uppercase? We use lower.\n\nCode:\n\ndef encode(message):\n    vowel_map = {'a': 'c', 'e': 'g', 'i': 'k', 'o': 'q', 'u': 'w'}\n    result = []\n    for ch in message:\n        lower = ch.lower()\n        if lower in vowel_map:\n            replacement = vowel_map[lower]\n            if ch.isupper():\n                replacement = replacement.lower()\n            else:\n                replacement = replacement.upper()\n            result.append(replacement)\n        else:\n            result.append(ch.swapcase())\n    return ''.join(result)\n\nCheck 'test': t->T, e lower -> G, s->S, t->T. Good.\n'This is a message': T upper consonant -> t. h->H. i lower -> K. s->S. space swapcase space. i->K. s->S. space. a lower -> C. space. m->M. e->G. s->S. s->S. a->C. g->G. e->G. Good.\n\nNeed maybe include docstring? Fine. Return only code. No imports. Final."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796912372,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 1192,
+          "prompt_tokens": 612,
+          "total_tokens": 1804,
+          "completion_tokens_details": {
+            "reasoning_tokens": 1077
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "created_cache_tokens": 576
+          },
+          "cache_read_input_tokens": 0
+        }
+      },
+      "request_seconds": 4.480115875019692
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+def modp(n: int, p: int):
+    if p == 1:
+        return 0
+    result = 1 % p
+    base = 2 % p
+    exp = n
+    while exp > 0:
+        if exp & 1:
+            result = (result * base) % p
+        base = (base * base) % p
+        exp //= 2
+    return result

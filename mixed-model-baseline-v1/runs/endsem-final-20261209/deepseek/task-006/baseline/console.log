@@ -1,0 +1,99 @@
+
+deepseek HumanEval/6 — baseline
+Running product_manager: api-deepseek-4.1-flash
+Requirements:
+- Input: `paren_string: str`, containing zero or more space-separated groups of balanced nested parentheses.
+- Output: `List[int]` with one integer per group, in the same order as the input.
+- Behavior: For each group, compute its maximum nesting depth. Start depth at 0; each `(` increases current depth by 1; each `)` decreases current depth by 1; track the maximum depth reached.
+- Examples: `()` has depth 1; `(()())` has depth 2; `((()))` has depth 3.
+- Edge cases: empty input returns an empty list; a single group returns a one-element list. Behavior for malformed, unbalanced, or non-parenthesis input is unspecified.
+- Do not change the function signature or return type.
+Running architect: api-deepseek-4.1-flash
+Algorithm:
+1. If the input contains no non-whitespace characters, return an empty list.
+2. Split the input into groups using whitespace separation. This preserves order and tolerates repeated/leading/trailing spaces.
+3. For each group:
+   - Initialize `current_depth = 0` and `max_depth = 0`.
+   - Scan characters left to right.
+   - On `(`, increment `current_depth` and update `max_depth` if needed.
+   - On `)`, decrement `current_depth`.
+   - Append `max_depth` to the result.
+4. Return the result list.
+
+Edge cases:
+- Empty or whitespace-only input returns `[]`.
+- A single group returns a one-element list.
+- `()` returns depth `1`.
+- Nested groups such as `((()))` return `3`.
+- Multiple spaces between groups are handled by whitespace splitting.
+- Malformed, unbalanced, or non-parenthesis input is unspecified; the design assumes balanced parenthesis groups as stated.
+
+Complexity:
+- Time: `O(n)`, where `n` is the input length, since each character is scanned once.
+- Space: `O(g)` for the output list, where `g` is the number of groups, plus temporary split storage.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- [ ] Use signature:  
+  `def parse_nested_parens(paren_string: str) -> List[int]:`
+- [ ] Preserve contract: return one maximum nesting depth per space-separated parenthesis group, in input order.
+- [ ] If `paren_string.strip() == ""`, return `[]`.
+- [ ] Split groups with `paren_string.split()` to tolerate leading, trailing, and repeated spaces.
+- [ ] Initialize `result = []`.
+- [ ] For each group:
+  - [ ] Set `current_depth = 0`, `max_depth = 0`.
+  - [ ] Scan characters left to right.
+  - [ ] On `(`, increment `current_depth`; update `max_depth = max(max_depth, current_depth)`.
+  - [ ] On `)`, decrement `current_depth`.
+  - [ ] Append `max_depth` to `result`.
+- [ ] Return `result`.
+
+**Boundary Conditions**
+
+- [ ] Empty/whitespace-only input returns `[]`.
+- [ ] Single group returns a one-element list.
+- [ ] `()` returns `1`.
+- [ ] `((()))` returns `3`.
+- [ ] Multiple spaces between groups are handled.
+- [ ] Assume balanced parenthesis groups; malformed/non-parenthesis input is unspecified.
+
+**Complexity**
+
+- [ ] Time: `O(n)`.
+- [ ] Output space: `O(g)`, where `g` is the number of groups.
+Running coder: api-deepseek-4.1-flash
+from typing import List
+
+
+def parse_nested_parens(paren_string: str) -> List[int]:
+    result = []
+    for group in paren_string.split():
+        current_depth = 0
+        max_depth = 0
+        for char in group:
+            if char == '(':
+                current_depth += 1
+                if current_depth > max_depth:
+                    max_depth = current_depth
+            elif char == ')':
+                current_depth -= 1
+        result.append(max_depth)
+    return result
+Running test_engineer: api-deepseek-4.1-flash
+from typing import List
+
+
+def parse_nested_parens(paren_string: str) -> List[int]:
+    result = []
+    for group in paren_string.split():
+        current_depth = 0
+        max_depth = 0
+        for char in group:
+            if char == '(':
+                current_depth += 1
+                if current_depth > max_depth:
+                    max_depth = current_depth
+            elif char == ')':
+                current_depth -= 1
+        result.append(max_depth)
+    return result

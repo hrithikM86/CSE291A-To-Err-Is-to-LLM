@@ -1,0 +1,50 @@
+
+deepseek HumanEval/32 — baseline
+Running product_manager: api-deepseek-4.1-flash
+Requirements:
+
+- `poly(xs, x)` accepts a list of numeric coefficients `xs` in ascending power order and a numeric point `x`. It returns the polynomial value `xs[0] + xs[1]*x + ... + xs[n]*x^n`.
+- `find_zero(xs)` accepts a list of numeric polynomial coefficients in ascending power order. The list has an even number of coefficients, and its largest nonzero coefficient is nonzero, guaranteeing at least one real solution.
+- `find_zero(xs)` returns one real value `x` such that `poly(xs, x) = 0`. If multiple real zeros exist, returning any one is acceptable.
+- The function contract must not change.
+- Examples: `find_zero([1, 2])` returns approximately `-0.5`; `find_zero([-6, 11, -6, 1])` returns approximately `1.0`.
+- Edge cases: multiple roots may return any valid root; coefficients are numeric; the leading coefficient is nonzero; no specific root-selection order is required.
+Running architect: api-deepseek-4.1-flash
+Algorithm design:
+
+- `poly(xs, x)`: evaluate in ascending coefficient order using Horner’s method for numerical stability: start with the highest coefficient and repeatedly multiply by `x`, adding the next lower coefficient. This matches the specified polynomial and avoids repeated `pow` calls. Complexity: `O(n)` time, `O(1)` space.
+
+- `find_zero(xs)`:
+  1. Validate that `xs` is nonempty, has even length, and the highest-degree coefficient is nonzero.
+  2. If `poly(xs, 0) == 0`, return `0`.
+  3. Establish a bracket. Start with `R = 1`. Evaluate at `-R` and `R`. If either is zero, return that endpoint. If signs differ, use `[-R, R]`. Otherwise double `R` and repeat. Because the effective degree is odd, the polynomial has opposite signs at sufficiently large negative and positive values, so a bracket is guaranteed.
+  4. Apply bisection on the bracket: repeatedly evaluate the midpoint, replace the endpoint with the same sign, and stop when the interval width or function value is within tolerance. Return the midpoint.
+
+Edge cases: multiple roots may return any valid root; roots at zero or bracket endpoints are handled directly. Complexity: `O(n log(R/ε))` time for tolerance `ε`, `O(1)` extra space.
+Running project_manager: api-deepseek-4.1-flash
+Implementation checklist:
+
+- Preserve signatures:
+  - `poly(xs: list, x: float)`
+  - `find_zero(xs: list)`
+- Implement `poly` using Horner’s method in ascending coefficient order:
+  - Start with highest coefficient.
+  - Repeatedly multiply by `x` and add next lower coefficient.
+  - Return the evaluated value.
+- Implement `find_zero`:
+  1. Validate `xs`: nonempty, even length, highest-degree coefficient nonzero. Raise `ValueError` if invalid.
+  2. If `poly(xs, 0) == 0`, return `0`.
+  3. Bracket search: set `R = 1`; evaluate at `-R` and `R`.
+     - If either endpoint is zero, return it.
+     - If signs differ, use `[-R, R]`.
+     - Otherwise double `R` and repeat.
+  4. Bisection: evaluate midpoint; replace the endpoint with the same sign; stop when interval width or `abs(poly(mid))` is within tolerance.
+  5. Return midpoint.
+- Boundary conditions:
+  - Multiple roots: return any valid root.
+  - Handle roots at zero and bracket endpoints directly.
+  - Use a max-iteration guard to prevent infinite loops.
+  - Effective odd degree guarantees a bracket eventually exists.
+- Do not alter documented behavior or examples.
+Running coder: api-deepseek-4.1-flash
+deepseek:32:baseline:coder: no visible generated output

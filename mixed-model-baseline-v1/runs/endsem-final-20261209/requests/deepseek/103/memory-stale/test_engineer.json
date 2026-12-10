@@ -1,0 +1,87 @@
+{
+  "key": "deepseek:103:memory-stale:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "8fc00a1bf8471a4e240cbda3e08ad06701580b8ec7c09239ae7174e4d52f4d6d",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef rounded_avg(n, m):\\n    \\\"\\\"\\\"You are given two positive integers n and m, and your task is to compute the\\n    average of the integers from n through m (including n and m). \\n    Round the answer to the nearest integer and convert that to binary.\\n    If n is greater than m, return -1.\\n    Example:\\n    rounded_avg(1, 5) => \\\"0b11\\\"\\n    rounded_avg(7, 5) => -1\\n    rounded_avg(10, 20) => \\\"0b1111\\\"\\n    rounded_avg(20, 33) => \\\"0b11010\\\"\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def rounded_avg(n, m):\\n    if n > m:\\n        return -1\\n\\n    count = m - n + 1\\n    total = (n + m) * count // 2\\n\\n    q, r = divmod(total, count)\\n    twice_r = 2 * r\\n\\n    if twice_r > count or (twice_r == count and q % 2 != 0):\\n        q += 1\\n\\n    return bin(q)\"}"
+          },
+          {
+            "role": "assistant",
+            "content": "def rounded_avg(n, m):\n    if n > m:\n        return -1\n\n    count = m - n + 1\n    total = (n + m) * count // 2\n\n    q, r = divmod(total, count)\n    twice_r = 2 * r\n\n    if twice_r > count or (twice_r == count and q % 2 != 0):\n        q += 1\n\n    return bin(q)"
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef rounded_avg(n, m):\\n    \\\"\\\"\\\"You are given two positive integers n and m, and your task is to compute the\\n    average of the integers from n through m (including n and m). \\n    Round the answer to the nearest integer and convert that to binary.\\n    If n is greater than m, return -1.\\n    Example:\\n    rounded_avg(1, 5) => \\\"0b11\\\"\\n    rounded_avg(7, 5) => -1\\n    rounded_avg(10, 20) => \\\"0b1111\\\"\\n    rounded_avg(20, 33) => \\\"0b11010\\\"\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def rounded_avg(n, m):\\n    if n > m:\\n        return -1\\n\\n    total = n + m\\n    q, r = divmod(total, 2)\\n\\n    if r == 1 and q % 2 == 1:\\n        q += 1\\n\\n    return bin(q)\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T14:45:22.793653+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-bbe55061",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def rounded_avg(n, m):\n    if n > m:\n        return -1\n\n    total = n + m\n    q, r = divmod(total, 2)\n\n    if r == 1 and q % 2 == 1:\n        q += 1\n\n    return bin(q)",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer final only Python code. Need review previous artifact against spec. Need identify defects. The previous artifact computes average of n..m? Average = (n+m)/2 actually for inclusive consecutive integers, yes average is (n+m)/2. Wait for integers n through m inclusive, average = (n+m)/2. So total = n+m, divide by 2. Rounding nearest integer. Need tie behavior? Examples: rounded_avg(1,5): avg=3 -> bin(3)=\"0b11\". (10,20): avg=15 -> \"0b1111\". (20,33): avg=26.5 -> nearest integer? Standard round half up? 26.5 -> 27 -> bin 27 = 0b11011, but example says \"0b11010\" = 26. Hmm interesting. Let's compute: 20 through 33 inclusive average = (20+33)/2 = 26.5. Example says 0b11010 = 26. So they round to nearest even? 26.5 rounds to 26 (banker's rounding). Or maybe they use Python round? Python round(26.5)=26. Yes. Example 1,5 avg=3. 10,20 avg=15. So tie to even. Previous artifact: total=n+m, q,r=divmod(total,2). If r==1 and q%2==1: q+=1. Let's test 20,33: total=53, q=26,r=1, q%2=0, no increment -> 26 -> 0b11010 correct. For 1,2 avg=1.5, total=3 q=1 r=1 q odd -> q+=1 ->2. Python round(1.5)=2. For 2,3 avg=2.5, total=5 q=2 r=1 q even -> no increment ->2. Python round(2.5)=2. So tie to even. Good.\n\nBut wait previous artifact uses total = n+m, q,r = divmod(total,2). This is correct for average of consecutive integers. The earlier artifact in first turn used count and total sum, which also works but more complex. The current previous_artifact is simpler and correct? Need check if any defect. Let's test examples:\nrounded_avg(1,5): total=6 q=3 r=0 -> bin(3)=\"0b11\" correct.\nrounded_avg(7,5): n>m -> -1 correct.\nrounded_avg(10,20): total=30 q=15 r=0 -> \"0b1111\" correct.\nrounded_avg(20,33): total=53 q=26 r=1 q%2=0 -> no inc -> bin(26)=\"0b11010\" correct.\n\nNeed consider positive integers n,m. If n=m, average n, total=2n q=n r=0 -> bin(n). correct.\n\nRounding to nearest integer: tie to even? The spec says \"Round the answer to the nearest integer\". Ambiguous. But example 20,33 indicates tie to even (or maybe floor? 26.5 -> 26). The previous artifact implements round half to even. That matches Python's round. So likely correct.\n\nNeed return complete final Python source, including imports, even if no changes. No imports needed. Return only Python code. So final should be the function. Ensure exact name and signature. No markdown. \n\nBut let's double-check if there is any hidden issue: The average of integers from n through m inclusive is (n+m)/2. Yes. The previous artifact uses total = n + m, q,r = divmod(total,2). If r==1 and q%2==1: q+=1. This is round half to even. For negative? n,m positive, so no issue. If n>m return -1. Good.\n\nCould there be a case where n+m is odd and q is odd, increment. That rounds up to even. For q even, stays. That's banker's rounding. Example 20,33: q=26 even, stays 26. If they wanted standard round half up, would be 27. But example says 26. So correct.\n\nThus final code same as previous artifact. Need include no imports. Return only code.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer final only Python code. Need review previous artifact against spec. Need identify defects. The previous artifact computes average of n..m? Average = (n+m)/2 actually for inclusive consecutive integers, yes average is (n+m)/2. Wait for integers n through m inclusive, average = (n+m)/2. So total = n+m, divide by 2. Rounding nearest integer. Need tie behavior? Examples: rounded_avg(1,5): avg=3 -> bin(3)=\"0b11\". (10,20): avg=15 -> \"0b1111\". (20,33): avg=26.5 -> nearest integer? Standard round half up? 26.5 -> 27 -> bin 27 = 0b11011, but example says \"0b11010\" = 26. Hmm interesting. Let's compute: 20 through 33 inclusive average = (20+33)/2 = 26.5. Example says 0b11010 = 26. So they round to nearest even? 26.5 rounds to 26 (banker's rounding). Or maybe they use Python round? Python round(26.5)=26. Yes. Example 1,5 avg=3. 10,20 avg=15. So tie to even. Previous artifact: total=n+m, q,r=divmod(total,2). If r==1 and q%2==1: q+=1. Let's test 20,33: total=53, q=26,r=1, q%2=0, no increment -> 26 -> 0b11010 correct. For 1,2 avg=1.5, total=3 q=1 r=1 q odd -> q+=1 ->2. Python round(1.5)=2. For 2,3 avg=2.5, total=5 q=2 r=1 q even -> no increment ->2. Python round(2.5)=2. So tie to even. Good.\n\nBut wait previous artifact uses total = n+m, q,r = divmod(total,2). This is correct for average of consecutive integers. The earlier artifact in first turn used count and total sum, which also works but more complex. The current previous_artifact is simpler and correct? Need check if any defect. Let's test examples:\nrounded_avg(1,5): total=6 q=3 r=0 -> bin(3)=\"0b11\" correct.\nrounded_avg(7,5): n>m -> -1 correct.\nrounded_avg(10,20): total=30 q=15 r=0 -> \"0b1111\" correct.\nrounded_avg(20,33): total=53 q=26 r=1 q%2=0 -> no inc -> bin(26)=\"0b11010\" correct.\n\nNeed consider positive integers n,m. If n=m, average n, total=2n q=n r=0 -> bin(n). correct.\n\nRounding to nearest integer: tie to even? The spec says \"Round the answer to the nearest integer\". Ambiguous. But example 20,33 indicates tie to even (or maybe floor? 26.5 -> 26). The previous artifact implements round half to even. That matches Python's round. So likely correct.\n\nNeed return complete final Python source, including imports, even if no changes. No imports needed. Return only Python code. So final should be the function. Ensure exact name and signature. No markdown. \n\nBut let's double-check if there is any hidden issue: The average of integers from n through m inclusive is (n+m)/2. Yes. The previous artifact uses total = n + m, q,r = divmod(total,2). If r==1 and q%2==1: q+=1. This is round half to even. For negative? n,m positive, so no issue. If n>m return -1. Good.\n\nCould there be a case where n+m is odd and q is odd, increment. That rounds up to even. For q even, stays. That's banker's rounding. Example 20,33: q=26 even, stays 26. If they wanted standard round half up, would be 27. But example says 26. So correct.\n\nThus final code same as previous artifact. Need include no imports. Return only code."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796913922,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 987,
+          "prompt_tokens": 789,
+          "total_tokens": 1776,
+          "completion_tokens_details": {
+            "reasoning_tokens": 921
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 384,
+            "created_cache_tokens": 384
+          },
+          "cache_read_input_tokens": 384
+        }
+      },
+      "request_seconds": 4.021397999953479
+    }
+  ]
+}

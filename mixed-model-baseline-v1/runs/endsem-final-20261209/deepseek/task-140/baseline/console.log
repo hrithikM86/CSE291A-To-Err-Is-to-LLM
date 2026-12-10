@@ -1,0 +1,141 @@
+
+deepseek HumanEval/140 — baseline
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Input:** A string `text`.
+- **Output:** A new string with space handling applied; non-space characters and their order remain unchanged.
+- **Behavior:**
+  - Replace each single space with `_`.
+  - Replace each run of exactly two consecutive spaces with `__`.
+  - Replace each run of more than two consecutive spaces with a single `-`.
+  - Apply rules to leading, trailing, and internal spaces.
+- **Examples:**
+  - `"Example"` → `"Example"`
+  - `"Example 1"` → `"Example_1"`
+  - `" Example 2"` → `"_Example_2"`
+  - `" Example   3"` → `"_Example-3"`
+- **Edge cases:**
+  - Empty string returns empty string.
+  - Strings without spaces are unchanged.
+  - Multiple separate space runs are handled independently.
+  - Exactly two consecutive spaces produce two underscores, not a hyphen.
+- **Contract:** Do not change the function name, parameters, or return type.
+Running architect: api-deepseek-4.1-flash
+**Algorithm Design**
+
+Scan `text` left to right, preserving all non-space characters in order. When a space is encountered, measure the maximal consecutive run length `n`.
+
+For each run:
+- `n == 1`: append `_`
+- `n == 2`: append `__`
+- `n > 2`: append `-`
+
+Continue scanning after the run. This applies uniformly to leading, trailing, and internal spaces, and handles multiple independent runs.
+
+**Edge Cases**
+- Empty string returns empty string.
+- No spaces: return input unchanged.
+- Leading/trailing spaces follow the same run-length rules.
+- Exactly two spaces produce `__`, not `-`.
+- Runs longer than two collapse to a single `-`.
+
+**Complexity**
+- Time: `O(n)`, where `n` is the string length, since each character is examined once.
+- Space: `O(n)` for the output string.
+
+The function name, parameter, and return type remain unchanged.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist: `fix_spaces`**
+
+- **Signature:** `def fix_spaces(text):` → returns `str`. Preserve contract exactly.
+- **Initialize:** `result = []`, `i = 0`, `n = len(text)`.
+- **Scan left to right:**
+  - If `text[i]` is not a space: append it to `result`; increment `i`.
+  - If `text[i]` is a space:
+    - Count maximal consecutive spaces: `j = i`; while `j < n and text[j] == ' '`: increment `j`.
+    - Let `run = j - i`.
+    - If `run == 1`: append `"_"`.
+    - If `run == 2`: append `"__"`.
+    - If `run > 2`: append `"-"`.
+    - Set `i = j`.
+- **Return:** `"".join(result)`.
+
+**Boundary Conditions**
+- Empty string returns `""`.
+- No spaces: return input unchanged.
+- Leading/trailing spaces use same run-length rules.
+- Exactly two spaces produce `"__"`, not `"-"`.
+- Runs longer than two collapse to a single `"-"`.
+- Multiple independent space runs handled separately.
+- Preserve all non-space characters and order.
+
+**Validation**
+- `fix_spaces("Example") == "Example"`
+- `fix_spaces("Example 1") == "Example_1"`
+- `fix_spaces(" Example 2") == "_Example_2"`
+- `fix_spaces(" Example   3") == "_Example-3"`
+
+**Complexity:** `O(n)` time, `O(n)` output space.
+Running coder: api-deepseek-4.1-flash
+def fix_spaces(text):
+    result = []
+    i = 0
+    n = len(text)
+
+    while i < n:
+        if text[i] != ' ':
+            result.append(text[i])
+            i += 1
+        else:
+            j = i
+            while j < n and text[j] == ' ':
+                j += 1
+
+            run = j - i
+            if run == 1:
+                result.append('_')
+            elif run == 2:
+                result.append('__')
+            else:
+                result.append('-')
+
+            i = j
+
+    return ''.join(result)
+Running test_engineer: api-deepseek-4.1-flash
+def fix_spaces(text):
+    """
+    Given a string text, replace all spaces in it with underscores,
+    and if a string has more than 2 consecutive spaces,
+    then replace all consecutive spaces with -
+
+    fix_spaces("Example") == "Example"
+    fix_spaces("Example 1") == "Example_1"
+    fix_spaces(" Example 2") == "_Example_2"
+    fix_spaces(" Example   3") == "_Example-3"
+    """
+    result = []
+    i = 0
+    n = len(text)
+
+    while i < n:
+        if text[i] != ' ':
+            result.append(text[i])
+            i += 1
+        else:
+            j = i
+            while j < n and text[j] == ' ':
+                j += 1
+
+            run = j - i
+            if run == 1:
+                result.append('_')
+            elif run == 2:
+                result.append('__')
+            else:
+                result.append('-')
+
+            i = j
+
+    return ''.join(result)

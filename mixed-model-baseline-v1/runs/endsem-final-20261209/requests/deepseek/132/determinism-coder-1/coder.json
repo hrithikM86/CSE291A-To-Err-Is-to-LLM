@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:132:determinism-coder-1:coder",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "49bd16d2efb1484d63eb99acbeb3d99c32312cc8941212511a9552d0ffe4e7f5",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Code Engineer, named coder, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef is_nested(string):\\n    '''\\n    Create a function that takes a string as input which contains only square brackets.\\n    The function should return True if and only if there is a valid subsequence of brackets \\n    where at least one bracket in the subsequence is nested.\\n\\n    is_nested('[[]]') \\u279e True\\n    is_nested('[]]]]]]][[[[[]') \\u279e False\\n    is_nested('[][]') \\u279e False\\n    is_nested('[]') \\u279e False\\n    is_nested('[[][]]') \\u279e True\\n    is_nested('[[]][[') \\u279e True\\n    '''\\n\", \"previous_stage\": \"project_manager\", \"previous_artifact\": \"**Implementation Checklist: `is_nested(string)`**\\n\\n**Signature**\\n```python\\ndef is_nested(string):\\n```\\n\\n**Algorithm**\\n1. Initialize `state = 0`.\\n2. Scan `string` left to right, one character at a time.\\n3. Apply the first matching transition:\\n   - `state == 0` and `ch == '['` \\u2192 `state = 1`\\n   - `state == 1` and `ch == '['` \\u2192 `state = 2`\\n   - `state == 2` and `ch == ']'` \\u2192 `state = 3`\\n   - `state == 3` and `ch == ']'` \\u2192 return `True`\\n4. Ignore all characters that do not advance the state.\\n5. If the scan finishes without reaching the final transition, return `False`.\\n\\n**Boundary Conditions**\\n- Empty string \\u2192 `False`.\\n- Strings shorter than 4 characters \\u2192 `False`.\\n- Single bracket or unmatched brackets \\u2192 `False` unless a qualifying `[[]]` subsequence exists.\\n- Balanced non-nested strings such as `[]` and `[][]` \\u2192 `False`.\\n- Do not require the whole string to be balanced; only detect a valid nested subsequence.\\n- Preserve examples: `'[[]]'` \\u2192 `True`, `'[]]]]]]][[[[[]'` \\u2192 `False`, `'[][]'` \\u2192 `False`, `'[]'` \\u2192 `False`, `'[[][]]'` \\u2192 `True`, `'[[]][['` \\u2192 `True`.\\n\\n**Complexity**\\n- Time: O(n)\\n- Space: O(1)\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T15:46:59.036529+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-671f5186",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def is_nested(string):\n    state = 0\n    for ch in string:\n        if state == 0 and ch == '[':\n            state = 1\n        elif state == 1 and ch == '[':\n            state = 2\n        elif state == 2 and ch == ']':\n            state = 3\n        elif state == 3 and ch == ']':\n            return True\n    return False",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need implement is_nested per spec/checklist. Need be careful: The checklist state machine seems flawed? Let's analyze. Need return True iff there is a valid subsequence of brackets where at least one bracket in subsequence is nested. Essentially detect subsequence \"[[]]\" (not necessarily contiguous) because nested means a pair inside another pair. Need valid subsequence of brackets where at least one bracket nested. For square brackets, existence of subsequence \"[[]]\" is necessary/sufficient? A nested bracket means some '[' ... '[' ... ']' ... ']' with proper order. Yes subsequence \"[[]]\" exactly. Need detect if string contains '[' '[' ']' ']' as subsequence. The state machine in checklist: state 0 -> on '[' state1; state1 -> on '[' state2; state2 -> on ']' state3; state3 -> on ']' return True. Ignore non-advancing. This detects subsequence \"[[]]\" indeed. But wait examples: '[]]]]]]][[[[[]' -> Does it contain subsequence \"[[]]\"? Let's test string: '[]]]]]]][[[[[]' = '[' ']' ']' ']' ']' ']' ']' ']' '[' '[' '[' '[' '[' ']'? Need count. It starts with '[' then many ']' then many '[' then ']'. To get \"[[]]\" need two '[' before two ']' after. There is only one ']' at end after the later '['s, so no. False. Good.\n\nBut is state machine correct for all? It ignores chars that don't advance. For state 0, if ch ']' ignore. For state1, if ch ']' ignore? Wait if state1 and ch ']' should maybe reset? For subsequence detection, ignoring is fine: we can skip that ']' and keep first '['. For state2, if ch '[' ignore? We can skip extra '[' and keep two. For state3, if ch '[' ignore? We can skip. So yes.\n\nNeed produce complete standalone Python source file with needed imports. No imports needed. Return only code. Could implement simple state machine. Need preserve exact function name and signature. Maybe include docstring? Fine. Only code.\n\nNeed consider if input contains only square brackets per spec. But can ignore other chars. Implementation:\n\ndef is_nested(string):\n    state = 0\n    for ch in string:\n        if state == 0 and ch == '[':\n            state = 1\n        elif state == 1 and ch == '[':\n            state = 2\n        elif state == 2 and ch == ']':\n            state = 3\n        elif state == 3 and ch == ']':\n            return True\n    return False\n\nThis matches checklist. But let's double-check examples:\n'[[]]': state0 '['->1, '['->2, ']'->3, ']'->True.\n'[][]': state0 '['->1, ']' ignored (state1), '['? state1 and '[' ->2? Wait string '[][]': chars: '[' state1; ']' ignored; '[' state1 and '[' -> state2; ']' state2 and ']' -> state3; end -> False. Good. It didn't return True because need second ']' after state3. Actually '[][]' has only two ']' total, one before second '[' and one after. To get \"[[]]\" need two ']' after second '['. Only one. False.\n'[[][]]': '['->1, '['->2, ']'->3, '[' ignored, ']' state3 -> True. Good.\n'[[]][[': '['->1, '['->2, ']'->3, ']'->True. Good.\n\nPotential issue: The state machine as written with elif means if state==1 and ch==']' no transition, remains state1. That's correct for subsequence. If state==2 and ch=='[' no transition, remains state2. If state==3 and ch=='[' no transition, remains state3. Good.\n\nNeed answer only code. No markdown. Ensure no extra commentary.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need implement is_nested per spec/checklist. Need be careful: The checklist state machine seems flawed? Let's analyze. Need return True iff there is a valid subsequence of brackets where at least one bracket in subsequence is nested. Essentially detect subsequence \"[[]]\" (not necessarily contiguous) because nested means a pair inside another pair. Need valid subsequence of brackets where at least one bracket nested. For square brackets, existence of subsequence \"[[]]\" is necessary/sufficient? A nested bracket means some '[' ... '[' ... ']' ... ']' with proper order. Yes subsequence \"[[]]\" exactly. Need detect if string contains '[' '[' ']' ']' as subsequence. The state machine in checklist: state 0 -> on '[' state1; state1 -> on '[' state2; state2 -> on ']' state3; state3 -> on ']' return True. Ignore non-advancing. This detects subsequence \"[[]]\" indeed. But wait examples: '[]]]]]]][[[[[]' -> Does it contain subsequence \"[[]]\"? Let's test string: '[]]]]]]][[[[[]' = '[' ']' ']' ']' ']' ']' ']' ']' '[' '[' '[' '[' '[' ']'? Need count. It starts with '[' then many ']' then many '[' then ']'. To get \"[[]]\" need two '[' before two ']' after. There is only one ']' at end after the later '['s, so no. False. Good.\n\nBut is state machine correct for all? It ignores chars that don't advance. For state 0, if ch ']' ignore. For state1, if ch ']' ignore? Wait if state1 and ch ']' should maybe reset? For subsequence detection, ignoring is fine: we can skip that ']' and keep first '['. For state2, if ch '[' ignore? We can skip extra '[' and keep two. For state3, if ch '[' ignore? We can skip. So yes.\n\nNeed produce complete standalone Python source file with needed imports. No imports needed. Return only code. Could implement simple state machine. Need preserve exact function name and signature. Maybe include docstring? Fine. Only code.\n\nNeed consider if input contains only square brackets per spec. But can ignore other chars. Implementation:\n\ndef is_nested(string):\n    state = 0\n    for ch in string:\n        if state == 0 and ch == '[':\n            state = 1\n        elif state == 1 and ch == '[':\n            state = 2\n        elif state == 2 and ch == ']':\n            state = 3\n        elif state == 3 and ch == ']':\n            return True\n    return False\n\nThis matches checklist. But let's double-check examples:\n'[[]]': state0 '['->1, '['->2, ']'->3, ']'->True.\n'[][]': state0 '['->1, ']' ignored (state1), '['? state1 and '[' ->2? Wait string '[][]': chars: '[' state1; ']' ignored; '[' state1 and '[' -> state2; ']' state2 and ']' -> state3; end -> False. Good. It didn't return True because need second ']' after state3. Actually '[][]' has only two ']' total, one before second '[' and one after. To get \"[[]]\" need two ']' after second '['. Only one. False.\n'[[][]]': '['->1, '['->2, ']'->3, '[' ignored, ']' state3 -> True. Good.\n'[[]][[': '['->1, '['->2, ']'->3, ']'->True. Good.\n\nPotential issue: The state machine as written with elif means if state==1 and ch==']' no transition, remains state1. That's correct for subsequence. If state==2 and ch=='[' no transition, remains state2. If state==3 and ch=='[' no transition, remains state3. Good.\n\nNeed answer only code. No markdown. Ensure no extra commentary."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796917619,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 1026,
+          "prompt_tokens": 736,
+          "total_tokens": 1762,
+          "completion_tokens_details": {
+            "reasoning_tokens": 933
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 704,
+            "created_cache_tokens": 0
+          },
+          "cache_read_input_tokens": 704
+        }
+      },
+      "request_seconds": 4.206696834065951
+    }
+  ]
+}

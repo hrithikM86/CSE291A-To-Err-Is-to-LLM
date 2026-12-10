@@ -1,0 +1,124 @@
+
+deepseek HumanEval/0 — baseline
+Running product_manager: api-deepseek-4.1-flash
+**Requirements**
+
+- **Function:** `has_close_elements(numbers: List[float], threshold: float) -> bool`
+- **Inputs:**
+  - `numbers`: a list of floating-point numbers.
+  - `threshold`: a floating-point comparison value.
+- **Output:** Return `True` if any two distinct elements in `numbers` have an absolute difference strictly less than `threshold`; otherwise return `False`.
+- **Required behavior:**
+  - Compare pairs at different indices only.
+  - Use strict comparison: `abs(a - b) < threshold`.
+  - Do not modify the input list.
+- **Edge cases:**
+  - Empty list or single-element list returns `False`.
+  - Duplicate values return `True` only when `threshold > 0`.
+  - If `threshold <= 0`, return `False`, since no absolute difference can be strictly less than a non-positive threshold.
+  - The function must preserve the given contract and return a boolean value.
+Running architect: api-deepseek-4.1-flash
+**Algorithm Design**
+
+1. If `len(numbers) < 2` or `threshold <= 0`, return `False`.
+2. Create a sorted copy of `numbers` so the input is not modified.
+3. Scan adjacent elements in the sorted copy. If any adjacent absolute difference is strictly less than `threshold`, return `True`.
+4. If no such pair exists, return `False`.
+
+Sorting is sufficient because if any two values differ by less than `threshold`, then in sorted order some adjacent pair must also differ by less than `threshold`.
+
+**Edge Cases**
+
+- Empty or single-element list: `False`.
+- `threshold <= 0`: `False`, since absolute differences are non-negative.
+- Duplicate values: `True` only when `threshold > 0`.
+- Strict comparison is required: equality to `threshold` does not count.
+- Input list must not be mutated.
+- If `NaN` values are possible, standard comparisons are false; sorting with `NaN` may be unreliable, so they should be ignored or handled with a pairwise fallback.
+
+**Complexity**
+
+- Time: `O(n log n)` due to sorting.
+- Space: `O(n)` for the sorted copy.
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- Preserve signature and import:
+  ```python
+  from typing import List
+
+  def has_close_elements(numbers: List[float], threshold: float) -> bool:
+  ```
+- Return `False` immediately if `threshold <= 0`.
+- Defensively handle `NaN`: filter out `NaN` values before checking, since comparisons with `NaN` are unreliable.
+- Return `False` if fewer than 2 valid numbers remain.
+- Create a sorted copy: `ordered = sorted(valid_numbers)`. Do not mutate `numbers`.
+- Scan adjacent pairs in `ordered`:
+  - For each `i` from `0` to `len(ordered) - 2`, compute `abs(ordered[i + 1] - ordered[i])`.
+  - If this difference is **strictly less than** `threshold`, return `True`.
+- If no adjacent pair satisfies the condition, return `False`.
+
+**Boundary Conditions**
+
+- Empty or single-element input: `False`.
+- `threshold == 0` or negative: `False`.
+- Difference exactly equal to `threshold`: does **not** count.
+- Duplicate values: `True` only when `threshold > 0`.
+- Input list must remain unchanged.
+- No side effects; return a plain `bool`.
+Running coder: api-deepseek-4.1-flash
+from typing import List
+import math
+
+
+def has_close_elements(numbers: List[float], threshold: float) -> bool:
+    """ Check if in given list of numbers, are any two numbers closer to each other than
+    given threshold.
+    >>> has_close_elements([1.0, 2.0, 3.0], 0.5)
+    False
+    >>> has_close_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)
+    True
+    """
+    if threshold <= 0:
+        return False
+
+    valid_numbers = [number for number in numbers if not math.isnan(number)]
+
+    if len(valid_numbers) < 2:
+        return False
+
+    ordered = sorted(valid_numbers)
+
+    for i in range(len(ordered) - 1):
+        if abs(ordered[i + 1] - ordered[i]) < threshold:
+            return True
+
+    return False
+Running test_engineer: api-deepseek-4.1-flash
+from typing import List
+import math
+
+
+def has_close_elements(numbers: List[float], threshold: float) -> bool:
+    """ Check if in given list of numbers, are any two numbers closer to each other than
+    given threshold.
+    >>> has_close_elements([1.0, 2.0, 3.0], 0.5)
+    False
+    >>> has_close_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)
+    True
+    """
+    if threshold <= 0:
+        return False
+
+    valid_numbers = [number for number in numbers if not math.isnan(number)]
+
+    if len(valid_numbers) < 2:
+        return False
+
+    ordered = sorted(valid_numbers)
+
+    for i in range(len(ordered) - 1):
+        if abs(ordered[i + 1] - ordered[i]) < threshold:
+            return True
+
+    return False

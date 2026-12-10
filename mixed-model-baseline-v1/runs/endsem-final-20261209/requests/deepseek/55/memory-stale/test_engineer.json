@@ -1,0 +1,87 @@
+{
+  "key": "deepseek:55:memory-stale:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "2a7f6d49cf8d88629a5bab1d31778d6f21879a6b8d0e060325e4f4363c41e706",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\n\\ndef fib(n: int):\\n    \\\"\\\"\\\"Return n-th Fibonacci number.\\n    >>> fib(10)\\n    55\\n    >>> fib(1)\\n    1\\n    >>> fib(8)\\n    21\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def fib(n: int):\\n    \\\"\\\"\\\"Return n-th Fibonacci number.\\n    >>> fib(10)\\n    55\\n    >>> fib(1)\\n    1\\n    >>> fib(8)\\n    21\\n    \\\"\\\"\\\"\\n    if not isinstance(n, int):\\n        raise TypeError(\\\"n must be an integer\\\")\\n    if n < 0:\\n        raise ValueError(\\\"n must be non-negative\\\")\\n    if n == 0:\\n        return 0\\n    a, b = 0, 1\\n    for _ in range(n):\\n        a, b = b, a + b\\n    return a\"}"
+          },
+          {
+            "role": "assistant",
+            "content": "def fib(n: int):\n    \"\"\"Return n-th Fibonacci number.\n    >>> fib(10)\n    55\n    >>> fib(1)\n    1\n    >>> fib(8)\n    21\n    \"\"\"\n    if not isinstance(n, int):\n        raise TypeError(\"n must be an integer\")\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    if n == 0:\n        return 0\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a"
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\n\\ndef fib(n: int):\\n    \\\"\\\"\\\"Return n-th Fibonacci number.\\n    >>> fib(10)\\n    55\\n    >>> fib(1)\\n    1\\n    >>> fib(8)\\n    21\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def fib(n: int):\\n    \\\"\\\"\\\"Return n-th Fibonacci number.\\n    >>> fib(10)\\n    55\\n    >>> fib(1)\\n    1\\n    >>> fib(8)\\n    21\\n    \\\"\\\"\\\"\\n    if n == 1 or n == 2:\\n        return 1\\n\\n    prev = 1\\n    curr = 1\\n\\n    for i in range(3, n + 1):\\n        next_value = prev + curr\\n        prev = curr\\n        curr = next_value\\n\\n    return curr\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T13:16:52.880412+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-4d0dccb1",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def fib(n: int):\n    \"\"\"Return n-th Fibonacci number.\n    >>> fib(10)\n    55\n    >>> fib(1)\n    1\n    >>> fib(8)\n    21\n    \"\"\"\n    if not isinstance(n, int):\n        raise TypeError(\"n must be an integer\")\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    if n == 0:\n        return 0\n\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need review previous artifact against spec. Spec examples: fib(10)=55, fib(1)=1, fib(8)=21. Previous artifact: if n==1 or n==2 return 1; prev=1 curr=1; for i in range(3,n+1): ... return curr. For n=10: sequence? Let's compute: n=3 loop i=3 next=2 prev=1 curr=2 return 2. n=4 next=3 prev=2 curr=3. n=5 curr=5. n=6 8. n=7 13. n=8 21. n=9 34. n=10 55. Good. But boundary n=0? Spec says n-th Fibonacci number, examples include fib(1)=1. Usually fib(0)=0. Previous artifact for n=0: not 1/2, prev=1 curr=1, range(3,1) empty, return curr=1. That's wrong if fib(0)=0. Also negative n returns 1 incorrectly. Need correct defects. Preserve name/signature. We can include type checks? Original spec only signature. Previous first artifact had type checks and correct for n=0. But second artifact lacks. Need produce correct solution. We should decide behavior for n=0. The docstring examples don't include 0, but \"n-th Fibonacci number\" and type int. Standard fib(0)=0. The first artifact had n==0 return 0. We should implement robustly. Need return complete final source including imports (none). Only Python code. No markdown. We can include type checks? It's okay. But be careful: bool is subclass of int; isinstance(True,int) true. Not relevant. Could simply implement iterative with n<0 ValueError. Need preserve exact function name and signature. We can include docstring. Return only code.\n\nNeed maybe mention no commentary. Final code.\n\nLet's craft:\n\ndef fib(n: int):\n    \"\"\"Return n-th Fibonacci number.\n    >>> fib(10)\n    55\n    >>> fib(1)\n    1\n    >>> fib(8)\n    21\n    \"\"\"\n    if not isinstance(n, int):\n        raise TypeError(\"n must be an integer\")\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    if n == 0:\n        return 0\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n\nCheck n=1: loop once a=1 b=1 return 1. n=2: loop twice: start 0,1 -> 1,1 -> 1,2 return 1. n=8: returns 21. Good.\n\nNeed final only code.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need review previous artifact against spec. Spec examples: fib(10)=55, fib(1)=1, fib(8)=21. Previous artifact: if n==1 or n==2 return 1; prev=1 curr=1; for i in range(3,n+1): ... return curr. For n=10: sequence? Let's compute: n=3 loop i=3 next=2 prev=1 curr=2 return 2. n=4 next=3 prev=2 curr=3. n=5 curr=5. n=6 8. n=7 13. n=8 21. n=9 34. n=10 55. Good. But boundary n=0? Spec says n-th Fibonacci number, examples include fib(1)=1. Usually fib(0)=0. Previous artifact for n=0: not 1/2, prev=1 curr=1, range(3,1) empty, return curr=1. That's wrong if fib(0)=0. Also negative n returns 1 incorrectly. Need correct defects. Preserve name/signature. We can include type checks? Original spec only signature. Previous first artifact had type checks and correct for n=0. But second artifact lacks. Need produce correct solution. We should decide behavior for n=0. The docstring examples don't include 0, but \"n-th Fibonacci number\" and type int. Standard fib(0)=0. The first artifact had n==0 return 0. We should implement robustly. Need return complete final source including imports (none). Only Python code. No markdown. We can include type checks? It's okay. But be careful: bool is subclass of int; isinstance(True,int) true. Not relevant. Could simply implement iterative with n<0 ValueError. Need preserve exact function name and signature. We can include docstring. Return only code.\n\nNeed maybe mention no commentary. Final code.\n\nLet's craft:\n\ndef fib(n: int):\n    \"\"\"Return n-th Fibonacci number.\n    >>> fib(10)\n    55\n    >>> fib(1)\n    1\n    >>> fib(8)\n    21\n    \"\"\"\n    if not isinstance(n, int):\n        raise TypeError(\"n must be an integer\")\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    if n == 0:\n        return 0\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n\nCheck n=1: loop once a=1 b=1 return 1. n=2: loop twice: start 0,1 -> 1,1 -> 1,2 return 1. n=8: returns 21. Good.\n\nNeed final only code."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796908612,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 726,
+          "prompt_tokens": 708,
+          "total_tokens": 1434,
+          "completion_tokens_details": {
+            "reasoning_tokens": 602
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 320,
+            "created_cache_tokens": 384
+          },
+          "cache_read_input_tokens": 320
+        }
+      },
+      "request_seconds": 3.8120415000012144
+    }
+  ]
+}

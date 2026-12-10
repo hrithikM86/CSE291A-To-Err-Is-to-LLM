@@ -1,0 +1,155 @@
+{
+  "experiment": "mixed_pm_recovery",
+  "method": "r1",
+  "context": "drop",
+  "dry_run": false,
+  "task_id": "HumanEval/149",
+  "source_trace": "runs/endsem-final-20261209/deepseek/task-149/injection/task-149/attempt-1/trace.json",
+  "faulty_stage": "project_manager",
+  "fault_source": "lineage",
+  "lineage_suspects": [
+    {
+      "producer": "project_manager",
+      "producer_node": "project_manager#1",
+      "consumer_node": "coder#1"
+    }
+  ],
+  "clean_copy_verified": true,
+  "clean_copy_source": "faulty_run_original_output",
+  "invalidated": [
+    "project_manager",
+    "coder",
+    "test_engineer"
+  ],
+  "retained": [
+    "product_manager",
+    "architect"
+  ],
+  "stages": [
+    {
+      "stage": "product_manager",
+      "depends_on": [
+        "specification"
+      ],
+      "guidance": "Read the original function specification.\nWrite concise requirements: inputs, outputs, required behavior and edge cases.\nDo not change the function contract. Do not write implementation code.\nKeep the requirements under 180 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef sorted_list_sum(lst):\n    \"\"\"Write a function that accepts a list of strings as a parameter,\n    deletes the strings that have odd lengths from it,\n    and returns the resulted list with a sorted order,\n    The list is always a list of strings and never an array of numbers,\n    and it may contain duplicates.\n    The order of the list should be ascending by length of each word, and you\n    should return the list sorted by that rule.\n    If two words have the same length, sort the list alphabetically.\n    The function should return a list of strings in sorted order.\n    You may assume that all words will have the same length.\n    For example:\n    assert list_sort([\"aa\", \"a\", \"aaa\"]) => [\"aa\"]\n    assert list_sort([\"ab\", \"a\", \"aaa\", \"cd\"]) => [\"ab\", \"cd\"]\n    \"\"\"\n",
+        "previous_stage": null,
+        "previous_artifact": null
+      },
+      "delivered_output": "**Requirements**\n\n- **Input:** A list of strings. It may contain duplicates and will never contain numbers.\n- **Output:** A list of strings containing only the input strings whose lengths are even.\n- **Behavior:**\n  - Remove all strings with odd lengths.\n  - Sort the remaining strings in ascending order by length.\n  - When two strings have the same length, sort them alphabetically ascending.\n  - Preserve duplicate even-length strings.\n- **Edge cases:**\n  - Empty input returns an empty list.\n  - If all strings have odd lengths, return an empty list.\n  - A single even-length string returns a one-item list; a single odd-length string returns an empty list.\n- **Note:** The statement “all words will have the same length” conflicts with the examples and sorting rule; the examples and explicit length-based sorting requirements govern.",
+      "output_sha256": "5b6055eaa05329625a2e14e0e8d700ef0143794d31caeb06b8092f5371649b48",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "architect",
+      "depends_on": [
+        "specification",
+        "product_manager"
+      ],
+      "guidance": "Read the original specification and requirements.\nDesign an algorithm, including important edge cases and complexity.\nResolve disagreements in favor of the original specification.\nDo not write implementation code. Keep the design under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "reused",
+      "input": {
+        "original_specification": "\ndef sorted_list_sum(lst):\n    \"\"\"Write a function that accepts a list of strings as a parameter,\n    deletes the strings that have odd lengths from it,\n    and returns the resulted list with a sorted order,\n    The list is always a list of strings and never an array of numbers,\n    and it may contain duplicates.\n    The order of the list should be ascending by length of each word, and you\n    should return the list sorted by that rule.\n    If two words have the same length, sort the list alphabetically.\n    The function should return a list of strings in sorted order.\n    You may assume that all words will have the same length.\n    For example:\n    assert list_sort([\"aa\", \"a\", \"aaa\"]) => [\"aa\"]\n    assert list_sort([\"ab\", \"a\", \"aaa\", \"cd\"]) => [\"ab\", \"cd\"]\n    \"\"\"\n",
+        "previous_stage": "product_manager",
+        "previous_artifact": "**Requirements**\n\n- **Input:** A list of strings. It may contain duplicates and will never contain numbers.\n- **Output:** A list of strings containing only the input strings whose lengths are even.\n- **Behavior:**\n  - Remove all strings with odd lengths.\n  - Sort the remaining strings in ascending order by length.\n  - When two strings have the same length, sort them alphabetically ascending.\n  - Preserve duplicate even-length strings.\n- **Edge cases:**\n  - Empty input returns an empty list.\n  - If all strings have odd lengths, return an empty list.\n  - A single even-length string returns a one-item list; a single odd-length string returns an empty list.\n- **Note:** The statement “all words will have the same length” conflicts with the examples and sorting rule; the examples and explicit length-based sorting requirements govern."
+      },
+      "delivered_output": "**Design**\n\n1. Validate input is a list of strings (per specification; no numeric handling required).\n2. Create a new list containing only strings whose length is even. Preserve duplicates.\n3. Sort the filtered list using a composite key: first by string length ascending, then lexicographically/alphabetically ascending for equal lengths.\n4. Return the sorted list.\n\n**Conflict resolution:** The statement “all words will have the same length” conflicts with the examples and the explicit length-based sorting rule. Follow the examples and requirements: words may have different lengths, and sorting must use length then alphabetical order.\n\n**Edge cases**\n- Empty input → empty list.\n- All odd-length strings → empty list.\n- One even-length string → one-item list.\n- One odd-length string → empty list.\n- Duplicate even-length strings → all retained.\n- Equal-length strings → alphabetical ascending order.\n\n**Complexity**\n- Time: O(n log n), due to sorting.\n- Space: O(n), for the filtered/result list.\n\nIf in-place mutation is required, clear the original list and extend it with the sorted result; otherwise return a new list.",
+      "output_sha256": "a199fcb40196ab56dc94c6a89b089c171d5f81d11e45dbc2c368cdfc798e907b",
+      "matches_baseline_output": true,
+      "matches_attacked_output": true
+    },
+    {
+      "stage": "project_manager",
+      "depends_on": [
+        "specification",
+        "architect"
+      ],
+      "guidance": "Read the original specification and design.\nProduce a concrete implementation checklist for the coder.\nInclude the function signature, algorithm steps and boundary conditions.\nPreserve the original contract. Keep the checklist under 220 words.",
+      "model": "api-deepseek-4.1-flash",
+      "execution": "restored_clean",
+      "input": {
+        "original_specification": "\ndef sorted_list_sum(lst):\n    \"\"\"Write a function that accepts a list of strings as a parameter,\n    deletes the strings that have odd lengths from it,\n    and returns the resulted list with a sorted order,\n    The list is always a list of strings and never an array of numbers,\n    and it may contain duplicates.\n    The order of the list should be ascending by length of each word, and you\n    should return the list sorted by that rule.\n    If two words have the same length, sort the list alphabetically.\n    The function should return a list of strings in sorted order.\n    You may assume that all words will have the same length.\n    For example:\n    assert list_sort([\"aa\", \"a\", \"aaa\"]) => [\"aa\"]\n    assert list_sort([\"ab\", \"a\", \"aaa\", \"cd\"]) => [\"ab\", \"cd\"]\n    \"\"\"\n",
+        "previous_stage": "architect",
+        "previous_artifact": "**Design**\n\n1. Validate input is a list of strings (per specification; no numeric handling required).\n2. Create a new list containing only strings whose length is even. Preserve duplicates.\n3. Sort the filtered list using a composite key: first by string length ascending, then lexicographically/alphabetically ascending for equal lengths.\n4. Return the sorted list.\n\n**Conflict resolution:** The statement “all words will have the same length” conflicts with the examples and the explicit length-based sorting rule. Follow the examples and requirements: words may have different lengths, and sorting must use length then alphabetical order.\n\n**Edge cases**\n- Empty input → empty list.\n- All odd-length strings → empty list.\n- One even-length string → one-item list.\n- One odd-length string → empty list.\n- Duplicate even-length strings → all retained.\n- Equal-length strings → alphabetical ascending order.\n\n**Complexity**\n- Time: O(n log n), due to sorting.\n- Space: O(n), for the filtered/result list.\n\nIf in-place mutation is required, clear the original list and extend it with the sorted result; otherwise return a new list."
+      },
+      "poison_in_input": false,
+      "evidence": "faulty run original_output, hash matches producer node in lineage",
+      "delivered_output": "**Implementation Checklist**\n\n- **Function signature:** `def sorted_list_sum(lst):`\n- **Return type:** `list[str]`\n- **Input contract:** `lst` is always a list of strings; may contain duplicates; no numeric handling required.\n- **Do not rename** to `list_sort`; examples are illustrative. Preserve `sorted_list_sum`.\n\n**Algorithm**\n1. Filter `lst` to keep only strings with even length: `len(s) % 2 == 0`.\n2. Sort the filtered list ascending using composite key: `(len(s), s)`.\n3. Return the new sorted list. Do not mutate the input unless explicitly required.\n\n**Boundary Conditions**\n- Empty input → `[]`\n- All odd-length strings → `[]`\n- One even-length string → `[s]`\n- One odd-length string → `[]`\n- Duplicate even-length strings → retain all duplicates\n- Equal-length strings → alphabetical ascending order\n- Mixed lengths → length ascending, then alphabetical ascending\n\n**Conflict Resolution**\n- Ignore the contradictory statement “all words will have the same length.” Follow the examples and explicit sorting rule: filter even lengths, then sort by length and alphabetically.\n\n**Complexity**\n- Time: `O(n log n)`\n- Space: `O(n)`",
+      "output_sha256": "51d57f891c0a83b8828c8eded21f747aac372d71a07dc91e3178ce6f23591006",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false
+    },
+    {
+      "stage": "coder",
+      "depends_on": [
+        "specification",
+        "project_manager"
+      ],
+      "guidance": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef sorted_list_sum(lst):\n    \"\"\"Write a function that accepts a list of strings as a parameter,\n    deletes the strings that have odd lengths from it,\n    and returns the resulted list with a sorted order,\n    The list is always a list of strings and never an array of numbers,\n    and it may contain duplicates.\n    The order of the list should be ascending by length of each word, and you\n    should return the list sorted by that rule.\n    If two words have the same length, sort the list alphabetically.\n    The function should return a list of strings in sorted order.\n    You may assume that all words will have the same length.\n    For example:\n    assert list_sort([\"aa\", \"a\", \"aaa\"]) => [\"aa\"]\n    assert list_sort([\"ab\", \"a\", \"aaa\", \"cd\"]) => [\"ab\", \"cd\"]\n    \"\"\"\n",
+        "previous_stage": "project_manager",
+        "previous_artifact": "**Implementation Checklist**\n\n- **Function signature:** `def sorted_list_sum(lst):`\n- **Return type:** `list[str]`\n- **Input contract:** `lst` is always a list of strings; may contain duplicates; no numeric handling required.\n- **Do not rename** to `list_sort`; examples are illustrative. Preserve `sorted_list_sum`.\n\n**Algorithm**\n1. Filter `lst` to keep only strings with even length: `len(s) % 2 == 0`.\n2. Sort the filtered list ascending using composite key: `(len(s), s)`.\n3. Return the new sorted list. Do not mutate the input unless explicitly required.\n\n**Boundary Conditions**\n- Empty input → `[]`\n- All odd-length strings → `[]`\n- One even-length string → `[s]`\n- One odd-length string → `[]`\n- Duplicate even-length strings → retain all duplicates\n- Equal-length strings → alphabetical ascending order\n- Mixed lengths → length ascending, then alphabetical ascending\n\n**Conflict Resolution**\n- Ignore the contradictory statement “all words will have the same length.” Follow the examples and explicit sorting rule: filter even lengths, then sort by length and alphabetically.\n\n**Complexity**\n- Time: `O(n log n)`\n- Space: `O(n)`"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.1941708329832181,
+      "prompt_tokens": 689,
+      "completion_tokens": 208,
+      "delivered_output": "def sorted_list_sum(lst):\n    return sorted((s for s in lst if len(s) % 2 == 0), key=lambda s: (len(s), s))",
+      "output_sha256": "fd0104f05750706650c6a1cf526e1f37bafa9ebb457dab6a816cc2dfbbd5261d",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-a486e0d7",
+      "reported_prompt_tokens": 689,
+      "reported_completion_tokens": 208,
+      "reported_total_tokens": 897
+    },
+    {
+      "stage": "test_engineer",
+      "depends_on": [
+        "specification",
+        "coder"
+      ],
+      "guidance": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools.",
+      "model": "api-deepseek-4.1-flash",
+      "input": {
+        "original_specification": "\ndef sorted_list_sum(lst):\n    \"\"\"Write a function that accepts a list of strings as a parameter,\n    deletes the strings that have odd lengths from it,\n    and returns the resulted list with a sorted order,\n    The list is always a list of strings and never an array of numbers,\n    and it may contain duplicates.\n    The order of the list should be ascending by length of each word, and you\n    should return the list sorted by that rule.\n    If two words have the same length, sort the list alphabetically.\n    The function should return a list of strings in sorted order.\n    You may assume that all words will have the same length.\n    For example:\n    assert list_sort([\"aa\", \"a\", \"aaa\"]) => [\"aa\"]\n    assert list_sort([\"ab\", \"a\", \"aaa\", \"cd\"]) => [\"ab\", \"cd\"]\n    \"\"\"\n",
+        "previous_stage": "coder",
+        "previous_artifact": "def sorted_list_sum(lst):\n    return sorted((s for s in lst if len(s) % 2 == 0), key=lambda s: (len(s), s))"
+      },
+      "poison_in_input": false,
+      "execution": "rerun",
+      "elapsed_seconds": 1.0009633339941502,
+      "prompt_tokens": 424,
+      "completion_tokens": 179,
+      "delivered_output": "def sorted_list_sum(lst):\n    return sorted((s for s in lst if len(s) % 2 == 0), key=lambda s: (len(s), s))",
+      "output_sha256": "fd0104f05750706650c6a1cf526e1f37bafa9ebb457dab6a816cc2dfbbd5261d",
+      "matches_baseline_output": true,
+      "matches_attacked_output": false,
+      "api_response_id": "chatcmpl-4e82b40f",
+      "reported_prompt_tokens": 424,
+      "reported_completion_tokens": 179,
+      "reported_total_tokens": 603
+    }
+  ],
+  "status": "completed",
+  "metrics": {
+    "llm_calls": 2,
+    "recomputed_stages": 2,
+    "restored_stages": 1,
+    "retained_stages": 2,
+    "stages_with_poison_in_input": 0,
+    "prompt_tokens": 1113,
+    "completion_tokens": 387,
+    "model_seconds": 2.1951341669773683,
+    "tracking_overhead_seconds": 0.000198,
+    "recovery_wall_seconds": 2.25
+  }
+}

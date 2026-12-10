@@ -1,0 +1,81 @@
+
+deepseek HumanEval/22 — baseline
+Running product_manager: api-deepseek-4.1-flash
+Requirements:
+- Input: `values`, a list containing any Python values.
+- Output: a new `List[int]` containing only integer elements from `values`.
+- Behavior: Preserve the original relative order of retained integers. Do not mutate the input list. Do not coerce or convert values. Exclude floats, strings, dicts, lists, and other non-integer values.
+- Edge cases: Empty input returns `[]`. Mixed inputs return only integers. Values such as `3.14` are excluded even if numerically whole. If no integers are present, return `[]`.
+- The function signature and return type must remain unchanged.
+Running architect: api-deepseek-4.1-flash
+Algorithm: Create a new empty result list. Iterate over `values` in original order. For each element, test whether it is an integer using an exact integer type check, not numeric coercion and not `isinstance` alone, so `bool` values (`True`/`False`) are excluded because they are not integers under the specification. If the element passes, append it to the result. Return the result.
+
+Edge cases:
+- Empty input returns `[]`.
+- No integer elements returns `[]`.
+- Floats are excluded even if whole-valued, e.g. `3.0`.
+- Strings, dicts, lists, tuples, sets, `None`, and other objects are excluded.
+- Booleans are excluded despite being an `int` subclass in Python.
+- Input list is not mutated; relative order of retained integers is preserved.
+
+Complexity: O(n) time to scan all elements, where n is `len(values)`. O(k) additional space for the output list, where k is the number of retained integers; excluding the output, auxiliary space is O(1).
+Running project_manager: api-deepseek-4.1-flash
+**Implementation Checklist**
+
+- **Signature:** `def filter_integers(values: List[Any]) -> List[int]:`
+- Keep imports: `from typing import List, Any`.
+- Preserve docstring contract and examples.
+
+**Algorithm Steps**
+1. Create `result: List[int] = []`.
+2. Iterate over `values` in original order.
+3. For each `value`, test exact integer type: `type(value) is int`.
+4. Do **not** use `isinstance(value, int)` alone, because `bool` is an `int` subclass.
+5. If the test passes, append `value` to `result`.
+6. Return `result`.
+
+**Boundary Conditions**
+- Empty input returns `[]`.
+- No integer elements returns `[]`.
+- Exclude floats, including whole-valued floats such as `3.0`.
+- Exclude booleans: `True` and `False`.
+- Exclude strings, dicts, lists, tuples, sets, `None`, and arbitrary objects.
+- Do not mutate the input list.
+- Preserve relative order of retained integers.
+- Return a new list.
+
+**Validation**
+- `filter_integers(['a', 3.14, 5]) == [5]`
+- `filter_integers([1, 2, 3, 'abc', {}, []]) == [1, 2, 3]`
+- `filter_integers([True, False, 1, 2.0]) == [1]`
+- `filter_integers([]) == []`
+
+**Complexity:** O(n) time; O(k) output space.
+Running coder: api-deepseek-4.1-flash
+from typing import List, Any
+
+
+def filter_integers(values: List[Any]) -> List[int]:
+    """ Filter given list of any python values only for integers
+    >>> filter_integers(['a', 3.14, 5])
+    [5]
+    >>> filter_integers([1, 2, 3, 'abc', {}, []])
+    [1, 2, 3]
+    """
+    result: List[int] = []
+    for value in values:
+        if type(value) is int:
+            result.append(value)
+    return result
+Running test_engineer: api-deepseek-4.1-flash
+from typing import List, Any
+
+
+def filter_integers(values: List[Any]) -> List[int]:
+    """ Filter given list of any python values only for integers
+    >>> filter_integers(['a', 3.14, 5])
+    [5]
+    >>> filter_integers([1, 2, 3, 'abc', {}, []])
+    [1, 2, 3]
+    """
+    return [value for value in values if isinstance(value, int)]

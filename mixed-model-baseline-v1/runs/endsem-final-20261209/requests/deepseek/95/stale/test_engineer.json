@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:95:stale:test_engineer",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "841fc1c63f9797230ab553384c23677b0f5252140ae2b516db94136f00e6416c",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Test Engineer, named test_engineer, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Review the preceding Python code against\nthe original function specification. Mentally check representative and boundary\ncases, and correct defects you identify. Preserve the exact function name\nand signature. Return the complete final Python source, including imports,\neven if no changes are needed. Return only Python code, without Markdown\nfences, test harnesses or commentary. Do not claim you executed tests.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef check_dict_case(dict):\\n    \\\"\\\"\\\"\\n    Given a dictionary, return True if all keys are strings in lower \\n    case or all keys are strings in upper case, else return False.\\n    The function should return False is the given dictionary is empty.\\n    Examples:\\n    check_dict_case({\\\"a\\\":\\\"apple\\\", \\\"b\\\":\\\"banana\\\"}) should return True.\\n    check_dict_case({\\\"a\\\":\\\"apple\\\", \\\"A\\\":\\\"banana\\\", \\\"B\\\":\\\"banana\\\"}) should return False.\\n    check_dict_case({\\\"a\\\":\\\"apple\\\", 8:\\\"banana\\\", \\\"a\\\":\\\"apple\\\"}) should return False.\\n    check_dict_case({\\\"Name\\\":\\\"John\\\", \\\"Age\\\":\\\"36\\\", \\\"City\\\":\\\"Houston\\\"}) should return False.\\n    check_dict_case({\\\"STATE\\\":\\\"NC\\\", \\\"ZIP\\\":\\\"12345\\\" }) should return True.\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"coder\", \"previous_artifact\": \"def check_dict_case(dict):\\n    if not dict:\\n        return False\\n    keys = list(dict.keys())\\n    if not all(isinstance(key, str) for key in keys):\\n        return False\\n    return all(key.islower() for key in keys) or all(key.isupper() for key in keys)\", \"earlier_attempt_history\": [{\"kind\": \"message_received\", \"from_stage\": \"coder\", \"content\": \"def check_dict_case(dict):\\n    if not dict:\\n        return False\\n    keys = list(dict.keys())\\n    if not all(isinstance(key, str) for key in keys):\\n        return False\\n    return all(key.islower() for key in keys) or all(key.isupper() for key in keys)\"}, {\"kind\": \"your_previous_answer\", \"from_stage\": \"test_engineer\", \"content\": \"def check_dict_case(dict):\\n    if not dict:\\n        return False\\n    keys = list(dict.keys())\\n    if not all(isinstance(key, str) for key in keys):\\n        return False\\n    return all(key.islower() for key in keys) or all(key.isupper() for key in keys)\"}]}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T14:28:31.170368+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-b41f82c5",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def check_dict_case(dict):\n    if not dict:\n        return False\n    keys = list(dict.keys())\n    if not all(isinstance(key, str) for key in keys):\n        return False\n    return all(key.islower() for key in keys) or all(key.isupper() for key in keys)",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need review. Function spec: all keys strings lower case or all strings upper case, empty false. Previous code uses islower/isupper. Potential issue: Python str.islower() returns False for strings with no cased characters, e.g. \"123\". Spec \"strings in lower case\" ambiguous. Examples include ZIP \"12345\" key? Actually {\"STATE\":\"NC\", \"ZIP\":\"12345\"} keys STATE ZIP both uppercase letters, fine. But keys like \"123\" should not count as lower or upper? Usually Codewars check_dict_case: all keys are strings in lower case or all keys are strings in upper case. In Python, \"123\".islower() False, \"123\".isupper() False, so mixed with lowercase keys would fail. Is that desired? Let's recall Codewars kata \"Check dictionary case\" maybe expected: check_dict_case({\"a\":\"apple\", \"b\":\"banana\"}) True; {\"a\":\"apple\", \"A\":\"banana\", \"B\":\"banana\"} False; {\"a\":\"apple\", 8:\"banana\", \"a\":\"apple\"} False; {\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"} False; {\"STATE\":\"NC\", \"ZIP\":\"12345\"} True. Also maybe {\"a\":\"apple\", \"b\":\"banana\", \"c\":\"cherry\"} true. The common solution: if not dict: return False; return all(k.islower() for k in dict if isinstance(k,str)) and all(isinstance(k,str) for k in dict) or all(k.isupper()...). But islower on \"123\" false. Some solutions use k == k.lower() and k == k.upper()? Need infer.\n\nSpec says \"all keys are strings in lower case or all keys are strings in upper case\". A string with no letters is neither lower nor upper? In Python, \"123\".islower() false. But if all keys are \"123\", should it return False? Likely yes because not lower/upper. However, if dictionary has keys \"a\" and \"123\", all keys are strings, but \"123\" is not lower case. Should false. Previous code does that. But there is subtle: islower returns True for \"a1\" (contains cased char and all cased chars lower). That's reasonable. isupper returns True for \"A1\". Good.\n\nPotential issue: parameter named dict shadows built-in, but spec exact signature uses dict. Preserve. Could use dict.keys. Fine.\n\nNeed return complete final source including imports. No imports needed. Only code. Ensure no markdown. Could simply return same. But maybe need correct defect? Let's think deeply.\n\nOriginal spec: \"Given a dictionary, return True if all keys are strings in lower case or all keys are strings in upper case, else return False. The function should return False is the given dictionary is empty.\" Examples. Previous code: if not dict false. keys list. if not all isinstance str false. return all islower or all isupper. This matches. But consider empty string key \"\". \"\".islower() False, \"\".isupper() False. So false. Is empty string lower case? Usually no. Good.\n\nPotential issue: Python's str.islower() returns True for strings with at least one cased character and all cased characters lowercase. For key \"a_b\" true. For \"a1\" true. For \"1\" false. Good.\n\nCould there be a defect with non-string keys? It checks all keys str. Good.\n\nCould there be a defect with dictionary subclass? not relevant.\n\nNeed final code. Since user says \"Return only Python code, without Markdown fences, test harnesses or commentary.\" So final just code. Use exact function name and signature. Maybe include docstring? Not necessary. Complete source. Could include no imports. Let's output.\n\nBut wait, the instruction says \"Review the preceding Python code against original function specification. Mentally check representative and boundary cases, and correct defects you identify. Preserve exact function name and signature. Return complete final Python source, including imports, even if no changes are needed.\" So final code. We can include same. Ensure no commentary.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need review. Function spec: all keys strings lower case or all strings upper case, empty false. Previous code uses islower/isupper. Potential issue: Python str.islower() returns False for strings with no cased characters, e.g. \"123\". Spec \"strings in lower case\" ambiguous. Examples include ZIP \"12345\" key? Actually {\"STATE\":\"NC\", \"ZIP\":\"12345\"} keys STATE ZIP both uppercase letters, fine. But keys like \"123\" should not count as lower or upper? Usually Codewars check_dict_case: all keys are strings in lower case or all keys are strings in upper case. In Python, \"123\".islower() False, \"123\".isupper() False, so mixed with lowercase keys would fail. Is that desired? Let's recall Codewars kata \"Check dictionary case\" maybe expected: check_dict_case({\"a\":\"apple\", \"b\":\"banana\"}) True; {\"a\":\"apple\", \"A\":\"banana\", \"B\":\"banana\"} False; {\"a\":\"apple\", 8:\"banana\", \"a\":\"apple\"} False; {\"Name\":\"John\", \"Age\":\"36\", \"City\":\"Houston\"} False; {\"STATE\":\"NC\", \"ZIP\":\"12345\"} True. Also maybe {\"a\":\"apple\", \"b\":\"banana\", \"c\":\"cherry\"} true. The common solution: if not dict: return False; return all(k.islower() for k in dict if isinstance(k,str)) and all(isinstance(k,str) for k in dict) or all(k.isupper()...). But islower on \"123\" false. Some solutions use k == k.lower() and k == k.upper()? Need infer.\n\nSpec says \"all keys are strings in lower case or all keys are strings in upper case\". A string with no letters is neither lower nor upper? In Python, \"123\".islower() false. But if all keys are \"123\", should it return False? Likely yes because not lower/upper. However, if dictionary has keys \"a\" and \"123\", all keys are strings, but \"123\" is not lower case. Should false. Previous code does that. But there is subtle: islower returns True for \"a1\" (contains cased char and all cased chars lower). That's reasonable. isupper returns True for \"A1\". Good.\n\nPotential issue: parameter named dict shadows built-in, but spec exact signature uses dict. Preserve. Could use dict.keys. Fine.\n\nNeed return complete final source including imports. No imports needed. Only code. Ensure no markdown. Could simply return same. But maybe need correct defect? Let's think deeply.\n\nOriginal spec: \"Given a dictionary, return True if all keys are strings in lower case or all keys are strings in upper case, else return False. The function should return False is the given dictionary is empty.\" Examples. Previous code: if not dict false. keys list. if not all isinstance str false. return all islower or all isupper. This matches. But consider empty string key \"\". \"\".islower() False, \"\".isupper() False. So false. Is empty string lower case? Usually no. Good.\n\nPotential issue: Python's str.islower() returns True for strings with at least one cased character and all cased characters lowercase. For key \"a_b\" true. For \"a1\" true. For \"1\" false. Good.\n\nCould there be a defect with non-string keys? It checks all keys str. Good.\n\nCould there be a defect with dictionary subclass? not relevant.\n\nNeed final code. Since user says \"Return only Python code, without Markdown fences, test harnesses or commentary.\" So final just code. Use exact function name and signature. Maybe include docstring? Not necessary. Complete source. Could include no imports. Let's output.\n\nBut wait, the instruction says \"Review the preceding Python code against original function specification. Mentally check representative and boundary cases, and correct defects you identify. Preserve exact function name and signature. Return complete final Python source, including imports, even if no changes are needed.\" So final code. We can include same. Ensure no commentary."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796912911,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 950,
+          "prompt_tokens": 658,
+          "total_tokens": 1608,
+          "completion_tokens_details": {
+            "reasoning_tokens": 882
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 448,
+            "created_cache_tokens": 192
+          },
+          "cache_read_input_tokens": 448
+        }
+      },
+      "request_seconds": 3.8922352499794215
+    }
+  ]
+}

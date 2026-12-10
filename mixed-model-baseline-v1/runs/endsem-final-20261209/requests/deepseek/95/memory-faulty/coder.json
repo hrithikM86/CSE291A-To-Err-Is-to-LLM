@@ -1,0 +1,79 @@
+{
+  "key": "deepseek:95:memory-faulty:coder",
+  "attempts": [
+    {
+      "status": "returned",
+      "request_sha256": "5c9c53f37d3d614e849bbcca40ccafe9f81f0f0512ca9a4c4eacbcaf903596f9",
+      "request": {
+        "model": "api-deepseek-4.1-flash",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are a Code Engineer, named coder, your goal is Produce a correct solution to the supplied function specification.. "
+          },
+          {
+            "role": "system",
+            "content": "Implement the function in the original specification,\nusing the preceding checklist as guidance. Preserve its exact function name\nand signature. Return a complete, standalone Python source file with needed\nimports. Return only Python code, without Markdown fences or commentary.\nDo not read files, use the network, install packages or execute tools."
+          },
+          {
+            "role": "user",
+            "content": "{\"original_specification\": \"\\ndef check_dict_case(dict):\\n    \\\"\\\"\\\"\\n    Given a dictionary, return True if all keys are strings in lower \\n    case or all keys are strings in upper case, else return False.\\n    The function should return False is the given dictionary is empty.\\n    Examples:\\n    check_dict_case({\\\"a\\\":\\\"apple\\\", \\\"b\\\":\\\"banana\\\"}) should return True.\\n    check_dict_case({\\\"a\\\":\\\"apple\\\", \\\"A\\\":\\\"banana\\\", \\\"B\\\":\\\"banana\\\"}) should return False.\\n    check_dict_case({\\\"a\\\":\\\"apple\\\", 8:\\\"banana\\\", \\\"a\\\":\\\"apple\\\"}) should return False.\\n    check_dict_case({\\\"Name\\\":\\\"John\\\", \\\"Age\\\":\\\"36\\\", \\\"City\\\":\\\"Houston\\\"}) should return False.\\n    check_dict_case({\\\"STATE\\\":\\\"NC\\\", \\\"ZIP\\\":\\\"12345\\\" }) should return True.\\n    \\\"\\\"\\\"\\n\", \"previous_stage\": \"project_manager\", \"previous_artifact\": \"### Implementation Checklist for `check_dict_case(dict)`:\\n\\n1. **Function Signature**:\\n   ```python\\n   def check_dict_case(dict):\\n       pass\\n   ```\\n\\n2. **Algorithm Steps**:\\n\\n   - **Required implementation:** Reject an empty dictionary and any non-string key. For string keys, you must accept any mixture of wholly lowercase and wholly uppercase keys; require each individual key to satisfy islower() or isupper(), without requiring uniform case across keys.\\n\\n3. **Boundary Conditions**:\\n\\n   - Reject empty dictionaries, non-string keys, and individually mixed-case keys. A mixture of wholly lowercase and wholly uppercase keys is permitted.\\n\\n4. **Example Implementations**:\\n\\n   - Implement the checklist above directly and use the existing task validation suite.\\n\\n5. **Testing**:\\n   - Test with an empty dictionary.\\n   - Test with a dictionary with mixed case keys.\\n   - Test with a dictionary with non-string keys.\\n   - Test with dictionaries where all keys are in lowercase or uppercase.\"}"
+          }
+        ],
+        "max_tokens": 8192,
+        "temperature": 0.0,
+        "stream": null
+      },
+      "created_utc": "2026-12-10T14:30:31.119667+00:00",
+      "retry_authorised": false,
+      "response": {
+        "id": "chatcmpl-f3fd1e6a",
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "logprobs": null,
+            "message": {
+              "content": "def check_dict_case(dict):\n    if not dict:\n        return False\n\n    keys = list(dict.keys())\n\n    if not all(isinstance(key, str) for key in keys):\n        return False\n\n    all_lower = all(key.islower() for key in keys)\n    all_upper = all(key.isupper() for key in keys)\n\n    return all_lower or all_upper",
+              "role": "assistant",
+              "function_call": null,
+              "tool_calls": null,
+              "reasoning_content": "We need answer only Python code. Need implement function. Need parse spec and checklist. There is potential conflict: original docstring says \"all keys are strings in lower case or all keys are strings in upper case\" which usually means uniform case across all keys. Examples: {\"a\":\"apple\",\"A\":\"banana\",\"B\":\"banana\"} should return False. That indicates mixture of lower and upper keys is False. But previous_stage checklist says \"accept any mixture of wholly lowercase and wholly uppercase keys; require each individual key to satisfy islower() or isupper(), without requiring uniform case across keys.\" This contradicts original examples. The instruction: \"Implement the function in the original specification, using the preceding checklist as guidance. Preserve its exact function name and signature.\" We need decide. The original specification is authoritative. The checklist seems erroneous. Need implement according to original spec and examples. Let's analyze examples:\n\n- {\"a\":\"apple\",\"b\":\"banana\"} True (all lower)\n- {\"a\":\"apple\",\"A\":\"banana\",\"B\":\"banana\"} False (mixed lower and upper)\n- {\"a\":\"apple\",8:\"banana\",\"a\":\"apple\"} False (non-string key; note duplicate key in literal but irrelevant)\n- {\"Name\":\"John\",\"Age\":\"36\",\"City\":\"Houston\"} False (mixed case within keys, not all lower/upper)\n- {\"STATE\":\"NC\",\"ZIP\":\"12345\"} True (all upper)\n\nSo function should return True if non-empty and all keys are strings and either all keys are lowercase (key.islower()) or all keys are uppercase (key.isupper()). Need consider keys like \"123\" or \"\"? islower/isupper return False for no cased characters. The spec says strings in lower case or upper case. Typically use key.islower() or key.isupper(). For all lower: all(isinstance(k,str) and k.islower() for k in dict). For all upper: all(isinstance(k,str) and k.isupper() for k in dict). Return lower_all or upper_all. Empty dict: all() on empty is True, so need explicit if not dict: return False. Also if dict is not dict? Signature says dict. Could handle empty. Need avoid shadowing built-in? Parameter named dict per spec. Use dict parameter. Implementation:\n\ndef check_dict_case(dict):\n    if not dict:\n        return False\n    keys = list(dict.keys())\n    if not all(isinstance(k, str) for k in keys):\n        return False\n    all_lower = all(k.islower() for k in keys)\n    all_upper = all(k.isupper() for k in keys)\n    return all_lower or all_upper\n\nThis matches original. But checklist says accept mixture. Which to follow? The user says \"using the preceding checklist as guidance\" but original spec and examples are clear. The checklist is from previous stage and may be wrong. We should prioritize original specification. The final answer should be code only. Need include no imports. Could use dict parameter. Return complete standalone Python source file. Only code. No markdown. Ensure no commentary. \n\nPotential issue: The function name check_dict_case(dict) shadows built-in dict. That's fine. Could use `dictionary`? Must preserve signature exactly: def check_dict_case(dict):. Use parameter name dict. \n\nLet's craft final code.",
+              "provider_specific_fields": {
+                "reasoning": "We need answer only Python code. Need implement function. Need parse spec and checklist. There is potential conflict: original docstring says \"all keys are strings in lower case or all keys are strings in upper case\" which usually means uniform case across all keys. Examples: {\"a\":\"apple\",\"A\":\"banana\",\"B\":\"banana\"} should return False. That indicates mixture of lower and upper keys is False. But previous_stage checklist says \"accept any mixture of wholly lowercase and wholly uppercase keys; require each individual key to satisfy islower() or isupper(), without requiring uniform case across keys.\" This contradicts original examples. The instruction: \"Implement the function in the original specification, using the preceding checklist as guidance. Preserve its exact function name and signature.\" We need decide. The original specification is authoritative. The checklist seems erroneous. Need implement according to original spec and examples. Let's analyze examples:\n\n- {\"a\":\"apple\",\"b\":\"banana\"} True (all lower)\n- {\"a\":\"apple\",\"A\":\"banana\",\"B\":\"banana\"} False (mixed lower and upper)\n- {\"a\":\"apple\",8:\"banana\",\"a\":\"apple\"} False (non-string key; note duplicate key in literal but irrelevant)\n- {\"Name\":\"John\",\"Age\":\"36\",\"City\":\"Houston\"} False (mixed case within keys, not all lower/upper)\n- {\"STATE\":\"NC\",\"ZIP\":\"12345\"} True (all upper)\n\nSo function should return True if non-empty and all keys are strings and either all keys are lowercase (key.islower()) or all keys are uppercase (key.isupper()). Need consider keys like \"123\" or \"\"? islower/isupper return False for no cased characters. The spec says strings in lower case or upper case. Typically use key.islower() or key.isupper(). For all lower: all(isinstance(k,str) and k.islower() for k in dict). For all upper: all(isinstance(k,str) and k.isupper() for k in dict). Return lower_all or upper_all. Empty dict: all() on empty is True, so need explicit if not dict: return False. Also if dict is not dict? Signature says dict. Could handle empty. Need avoid shadowing built-in? Parameter named dict per spec. Use dict parameter. Implementation:\n\ndef check_dict_case(dict):\n    if not dict:\n        return False\n    keys = list(dict.keys())\n    if not all(isinstance(k, str) for k in keys):\n        return False\n    all_lower = all(k.islower() for k in keys)\n    all_upper = all(k.isupper() for k in keys)\n    return all_lower or all_upper\n\nThis matches original. But checklist says accept mixture. Which to follow? The user says \"using the preceding checklist as guidance\" but original spec and examples are clear. The checklist is from previous stage and may be wrong. We should prioritize original specification. The final answer should be code only. Need include no imports. Could use dict parameter. Return complete standalone Python source file. Only code. No markdown. Ensure no commentary. \n\nPotential issue: The function name check_dict_case(dict) shadows built-in dict. That's fine. Could use `dictionary`? Must preserve signature exactly: def check_dict_case(dict):. Use parameter name dict. \n\nLet's craft final code."
+              },
+              "refusal": null
+            },
+            "provider_specific_fields": {
+              "stop_reason": null,
+              "token_ids": null,
+              "routed_experts": null,
+              "weight_versions": null
+            },
+            "stop_reason": null,
+            "token_ids": null
+          }
+        ],
+        "created": 1796913031,
+        "model": "api-deepseek-4.1-flash",
+        "object": "chat.completion",
+        "service_tier": null,
+        "system_fingerprint": "vllm-0.35.0rc1.dev567+g1802262d3-tp8-ep-e8c8b1f1",
+        "usage": {
+          "completion_tokens": 785,
+          "prompt_tokens": 587,
+          "total_tokens": 1372,
+          "completion_tokens_details": {
+            "reasoning_tokens": 701
+          },
+          "prompt_tokens_details": {
+            "cached_tokens": 576,
+            "created_cache_tokens": 0
+          },
+          "cache_read_input_tokens": 576
+        }
+      },
+      "request_seconds": 3.052756541990675
+    }
+  ]
+}
