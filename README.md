@@ -64,11 +64,19 @@ This prototype models a competition entry whose initial code submission has alre
 
 ### Dependency tracking, persistent memory and the endsem schedule
 
-Every model call is a node; the task specification, role instructions and model settings are sources. Declared routes become edges, and SHA-256 compares produced and received content. A mismatch identifies a changed handoff, while `affected()` selects dependent calls. In a loop, repeated calls would still unroll into an acyclic graph; the committed endsem evidence here evaluates the linear PM-fault workflow.
+Every model call is a node; the task specification, role instructions and model settings are sources. Declared routes become edges, and SHA-256 compares produced and received content. A mismatch identifies a changed handoff, while `affected()` selects dependent calls. Repeated calls in the merged loop extension unroll into an acyclic graph; the existing two-provider endsem study still evaluates the linear PM-fault workflow.
 
 R1 restores the producer’s own pre-delivery PM output only after its hash matches lineage, then reruns Coder and Test Engineer. Drop removes faulty history, Stale retains it, Retract inserts withdrawal markers, and Both removes it with a retraction notice. A.4 applies these operations to copies of actual MetaGPT role memories and saves the exact requests; ordinary recovery uses reconstructed history. A.1 independently measures alarms on clean, injected and eight harmlessly edited PM messages. Tests, not hash changes, determine code correctness.
 
 The endsem launcher integrates these segments with fresh guarded A.3, usage/cost accounting, regression analysis, sampled RSS, tracer allocations, graph timings, full-restart comparisons and identical-input repetitions for both Qwen and hosted DeepSeek. It freezes source/settings identities, checkpoints each phase, reuses saved successful requests and refuses automatic retries of uncertain API outcomes. All endsem measurements and limitations are in the Results section, in the same order as the report.
+
+### Cyclic Coder–Test Engineer workflow
+
+The separate [loop extension](mixed-model-baseline-v1/LOOP.md) reuses saved Product Manager, Architect and PM outputs, then alternates code generation, Docker tests and a Test Engineer diagnosis. Unlike the linear pipeline, the Test Engineer returns a JSON diagnosis rather than corrected code; the Coder's implementation is the graded artifact. Agents receive official and additional-test feedback. Each model call and test run is a separate node, so repeated stages unroll into an acyclic dependency graph.
+
+When tests fail and lineage finds an altered ancestor input, recovery restores the earliest producer's own hash-verified output and discards affected descendants while retaining them as marked evidence. With no mismatched input, the Coder revises its code using the test results and diagnosis. A mismatch with passing tests is recorded without a restore. The experiments allow up to three Coder revisions and one restore. Besides the existing PM fault, a seeded test-breaking edit can alter the second Coder output in transit. Restoring that code reruns tests without regenerating the Coder's correct recorded output. The fault is not reached on tasks that pass before a revision is needed.
+
+This extension has its own six Qwen studies; it is not automatically included in the two-provider `endsem/run_endsem.py` schedule.
 
 ## Repository layout
 
@@ -100,6 +108,8 @@ CSE291A-To-Err-Is-to-LLM/
 The small local `metagpt/` directory is not a replacement for the installed MetaGPT Python package. Model weights, Docker and the Python environment are external dependencies.
 
 ### Important code
+
+The loop extension is [`run_loop.py`](mixed-model-baseline-v1/run_loop.py), supported by [`code_faults.py`](mixed-model-baseline-v1/code_faults.py), [`test_feedback.py`](mixed-model-baseline-v1/test_feedback.py) and [`tester_diagnosis.py`](mixed-model-baseline-v1/tester_diagnosis.py). Its method and output format are in [`LOOP.md`](mixed-model-baseline-v1/LOOP.md).
 
 The current integrated entry point is [`endsem/run_endsem.py`](mixed-model-baseline-v1/endsem/run_endsem.py); [`endsem/report.py`](mixed-model-baseline-v1/endsem/report.py) summarizes the saved phases without new inference. The [results directory](results_directory.md) maps reports, CSVs and raw evidence.
 
@@ -508,6 +518,27 @@ For individual segments, the existing entry points remain available:
 
 The integrated launcher exposes `pilot`, `run` and `report`, not arbitrary single-phase flags. Its report command summarizes the recorded endsem run without new model calls; standalone benchmark defaults point to older studies unless explicit source options are supplied. Full checkpoint, credentials and spending instructions are in [endsem/README.md](mixed-model-baseline-v1/endsem/README.md). The [results directory](results_directory.md) maps every output to its source evidence.
 
+### 15. Run the cyclic workflow
+
+From `mixed-model-baseline-v1/`, use the same Python/MetaGPT, Ollama models and pinned Docker evaluator as the saved baseline. Start with one task:
+
+```bash
+python run_loop.py --condition clean --recovery lineage --max-rounds 3 --start 0 --limit 1
+```
+
+For the six full-study configurations, replace `--limit 1` with `--limit 164` and choose:
+
+| Study | Arguments to `python run_loop.py` |
+| --- | --- |
+| Clean, loop + lineage | `--condition clean --recovery lineage --max-rounds 3` |
+| PM fault, loop + lineage | `--condition injected --recovery lineage --max-rounds 3` |
+| PM fault, loop only | `--condition injected --recovery none --max-rounds 3` |
+| PM fault, lineage without revisions | `--condition injected --recovery lineage --max-rounds 0` |
+| Revision-code fault, loop + lineage | `--condition code_fault --recovery lineage --max-rounds 3 --inject-round 2` |
+| Revision-code fault, loop only | `--condition code_fault --recovery none --max-rounds 3 --inject-round 2` |
+
+Each new command writes a timestamped `runs/loop-*/` study. Resume its actual folder with `python run_loop.py --resume runs/<loop-study-folder>`. For all new full-study commands include `--start 0 --limit 164`; they make real local model calls and run Docker evaluations. The archived six studies are already complete, so no rerun is needed to inspect their results. Unit checks use `python -m unittest test_loop` with simulated models/tests. See [LOOP.md](mixed-model-baseline-v1/LOOP.md) for limits, settings and per-task files.
+
 ## Read the evidence
 
 | Saved file | Meaning |
@@ -776,9 +807,28 @@ $\mathrm{RepeatPassRate}=N_{\mathrm{passing\ repeats}}/N_{\mathrm{evaluated\ rep
 
 #### Discussion, limitations and remaining work
 
-Hash mismatches localise altered messages, not faults generated internally without a delivery change. Exact substring poison checks can miss paraphrases and can flag valid overlaps. Available tests do not prove correctness for every input. The two deployments differ in models, token budgets, loading conditions and evaluated cohorts; the hosted alias does not pin immutable weights, and these single-run observations are not a universal ranking. Simulated payments have no real provider/refund path. The endterm draft also describes a cyclic Coder–Test Engineer extension and revision-code faults; this committed endsem plan is the linear PM-fault schedule and contains no loop-condition results, so none are claimed here. Repeated memory trials, reliable Docker memory and additional workflow/fault locations remain future evaluation.
+Hash mismatches localise altered messages, not faults generated internally without a delivery change. Exact substring poison checks can miss paraphrases and can flag valid overlaps. Available tests do not prove correctness for every input. The two deployments differ in models, token budgets, loading conditions and evaluated cohorts; the hosted alias does not pin immutable weights, and these single-run observations are not a universal ranking. Simulated payments have no real provider/refund path. The two-provider endsem plan remains the linear PM-fault schedule. The separately merged cyclic workflow and revision-code-fault results are reported in the next results section, with test-feedback and model-scope differences stated explicitly. Repeated memory trials, reliable Docker memory and additional workflow/fault locations remain future evaluation.
 
 The frozen pilot passed and the recorded offline test suite passed 46 tests with mocked services. Live evidence is separate. No new model calls or Docker evaluations are needed to reproduce these documentation tables. Do not edit archived hashes or source files to resume a pinned run after code changes; preserve its recorded revision and environment.
+
+### Cyclic workflow results: six separate Qwen studies
+
+All six merged studies completed and graded 164/164 tasks. They reuse the original upstream baseline stages and the existing task/test data, but expose test failures to agents during the loop. Final scores therefore measure performance **after test feedback** and must not be presented as another no-feedback endsem condition. The first Coder's pre-feedback official passes are 128/164 for clean/code-fault studies and 54/164 for PM-fault studies.
+
+| Condition and evidence | Max revisions | Lineage recovery | Final official passes | Final all-check passes | Restore operations |
+| --- | --- | --- | --- | --- | --- |
+| [Clean](mixed-model-baseline-v1/runs/loop-clean-lineage-r3-20261210T160347099268Z/) | 3 | Yes | 138/164 | 138/164 | 0 |
+| [PM checklist fault](mixed-model-baseline-v1/runs/loop-injected-lineage-r3-20261210T173633693953Z/) | 3 | Yes | 144/164 | 144/164 | 117 |
+| [PM checklist fault](mixed-model-baseline-v1/runs/loop-injected-none-r3-20261210T195130339007Z/) | 3 | No | 104/164 | 101/164 | 0 |
+| [PM checklist fault](mixed-model-baseline-v1/runs/loop-injected-lineage-r0-20261210T221431919042Z/) | 0 | Yes | 136/164 | 132/164 | 117 |
+| [Revision-code fault](mixed-model-baseline-v1/runs/loop-code_fault-lineage-r3-k2-20261210T235111383883Z/) | 3 | Yes | 138/164 | 138/164 | 39 |
+| [Revision-code fault](mixed-model-baseline-v1/runs/loop-code_fault-none-r3-k2-20261211T013236469115Z/) | 3 | No | 135/164 | 134/164 | 0 |
+
+For PM faults, the loop plus lineage reaches 144 all-check passes, versus 101 for the loop without restoration and 132 for restoration without revisions. On revision-code faults, restoration reaches 138 all-check passes versus 134 without recovery. The code fault is delivered on 39 tasks, not reached on 124 tasks, and not applied on one task because no test-breaking mutation was found within the candidate limit. These are six selected configurations, not a complete factorial study or a DeepSeek loop evaluation.
+
+Each study contains `study.json`, `results.csv`, `decisions.csv`, `calls.csv`, `totals.json` and per-task code, evaluations, feedback and lineage. The [six-run launcher log](mixed-model-baseline-v1/run_six.log) records successful exits. `outcome` separates `passed_first_try`, `passed_after_loop`, `passed_after_restore` and `gave_up`; official-only passes can exceed all-check passes. Recorded token totals are zero in these summaries and are treated as **unavailable**, not zero consumption. No loop token/cost savings are claimed. These folders are separate from `runs/endsem-final-20261209/`, whose dashboard is not rebuilt to include them.
+
+The merged extension passes 15 offline loop tests; the full repository suite passes 61 offline tests with simulated services. This verification is separate from the committed live study evidence and does not rerun models or Docker.
 
 ### Archived midterm comparison (Qwen)
 
@@ -920,7 +970,8 @@ The current endsem run has finished processing; Qwen is complete and DeepSeek re
 - [ ] If completing the 28 DeepSeek tasks with any missing extension is required, design a separately recorded completion experiment. `generation_failed` is terminal in this runner; ordinary resume does not retry it. Do not delete journals or overwrite the original study to force new calls.
 - [ ] Obtain positive Docker memory observations and repeat live measurements under documented warm/cold conditions before claiming evaluator-memory coverage, variability or causal overhead.
 - [ ] Extend tracer controls beyond Drop/approve to other contexts/decisions if that comparison is desired; it is not included in the current allocation summary.
-- [ ] Supply independently recorded cyclic/revision-fault results before reporting the loop extension described in the endterm draft. The current committed endsem plan covers the linear PM-fault workflow only.
+- [x] Six separate Qwen cyclic/revision-code-fault studies merged, each with 164 completed tasks and per-task evaluations. They do not change the linear endsem plan or its archived dashboard.
+- [ ] A hosted DeepSeek loop evaluation and the remaining factorial controls are not part of these six studies.
 
 No inference rerun is needed to reproduce the current README tables. Preserve original studies, API journals, ledgers and hashes; use a new output folder and explicit settings for any changed experiment.
 

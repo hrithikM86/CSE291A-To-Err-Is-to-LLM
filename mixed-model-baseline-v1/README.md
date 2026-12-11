@@ -489,7 +489,7 @@ $\mathrm{RepeatPassRate}=N_{\mathrm{passing\ repeats}}/N_{\mathrm{evaluated\ rep
 
 #### Discussion, limitations and remaining work
 
-Hash mismatches localise altered messages, not faults generated internally without a delivery change. Exact substring poison checks can miss paraphrases and can flag valid overlaps. Available tests do not prove correctness for every input. The two deployments differ in models, token budgets, loading conditions and evaluated cohorts; the hosted alias does not pin immutable weights, and these single-run observations are not a universal ranking. Simulated payments have no real provider/refund path. The endterm draft also describes a cyclic Coder–Test Engineer extension and revision-code faults; this committed endsem plan is the linear PM-fault schedule and contains no loop-condition results, so none are claimed here. Repeated memory trials, reliable Docker memory and additional workflow/fault locations remain future evaluation.
+Hash mismatches localise altered messages, not faults generated internally without a delivery change. Exact substring poison checks can miss paraphrases and can flag valid overlaps. Available tests do not prove correctness for every input. The two deployments differ in models, token budgets, loading conditions and evaluated cohorts; the hosted alias does not pin immutable weights, and these single-run observations are not a universal ranking. Simulated payments have no real provider/refund path. The two-provider endsem plan remains the linear PM-fault schedule. Six separately merged Qwen cyclic/revision-code-fault studies are now described in the [main README](../README.md#cyclic-workflow-results-six-separate-qwen-studies) and [results directory](../results_directory.md#4-merged-cyclic-workflow-studies); they do not alter this endsem table or dashboard. Repeated memory trials, reliable Docker memory and additional workflow/fault locations remain future evaluation.
 
 The frozen pilot passed and the recorded offline test suite passed 46 tests with mocked services. Live evidence is separate. No new model calls or Docker evaluations are needed to reproduce these documentation tables. Do not edit archived hashes or source files to resume a pinned run after code changes; preserve its recorded revision and environment.
 
@@ -609,7 +609,8 @@ The current endsem run has finished processing; Qwen is complete and DeepSeek re
 - [ ] If completing the 28 DeepSeek tasks with any missing extension is required, design a separately recorded completion experiment. `generation_failed` is terminal in this runner; ordinary resume does not retry it. Do not delete journals or overwrite the original study to force new calls.
 - [ ] Obtain positive Docker memory observations and repeat live measurements under documented warm/cold conditions before claiming evaluator-memory coverage, variability or causal overhead.
 - [ ] Extend tracer controls beyond Drop/approve to other contexts/decisions if that comparison is desired; it is not included in the current allocation summary.
-- [ ] Supply independently recorded cyclic/revision-fault results before reporting the loop extension described in the endterm draft. The current committed endsem plan covers the linear PM-fault workflow only.
+- [x] Six separate Qwen loop/revision-code-fault studies merged, each with 164 completed tasks; see [LOOP.md](LOOP.md). The two-provider endsem plan remains linear.
+- [ ] A DeepSeek loop run and the remaining factorial controls are not included in these six studies.
 
 No inference rerun is needed to reproduce the current README tables. Preserve original studies, API journals, ledgers and hashes; use a new output folder and explicit settings for any changed experiment.
 
