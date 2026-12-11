@@ -103,9 +103,24 @@ Generated artifacts include `coder.py` (or `coder_after_pm_injection.py`), `fina
 | Separate all-Qwen downstream comparison | [`experiment/experiment-1/`](mixed-model-baseline-v1/experiment/experiment-1/); not part of the core six-condition endsem table. |
 | Four-task historical archive | [`EVIDENCE_STATUS.md`](mixed-model-baseline-v1/runs/recovery-r1-20261205T074616072195Z/EVIDENCE_STATUS.md): incomplete grading evidence; do not count as verified results. |
 
-Earlier local `runs/a3-*` pilots and `runs/benchmarks/` folders mentioned in historical README sections were not all committed. Their named historical paths are provenance notes, not promises that every clone contains them. The new endsem tree contains committed fresh A.3/benchmark evidence. There is no committed cyclic-workflow result in the current endsem schedule, even though that extension is discussed in the supplied endterm draft.
+Earlier local `runs/a3-*` pilots and `runs/benchmarks/` folders mentioned in historical README sections were not all committed. Their named historical paths are provenance notes, not promises that every clone contains them. The new endsem tree contains committed fresh A.3/benchmark evidence. The current endsem schedule remains linear; separate merged cyclic-workflow evidence is indexed below.
 
-## 4. View, rebuild and report
+## 4. Merged cyclic-workflow studies
+
+These are separate Qwen loop experiments, not additional phases in the two-provider endsem folder. Each of the six studies has 164 completed tasks. Agents see test feedback; only the Coder's code is graded, while the Test Engineer returns a diagnosis. See the [main README's loop results](README.md#cyclic-workflow-results-six-separate-qwen-studies) and [LOOP.md](mixed-model-baseline-v1/LOOP.md).
+
+| Condition | Study directory |
+| --- | --- |
+| Clean; revisions=3; lineage=Yes | [`loop-clean-lineage-r3-20261210T160347099268Z/`](mixed-model-baseline-v1/runs/loop-clean-lineage-r3-20261210T160347099268Z/) |
+| PM checklist fault; revisions=3; lineage=Yes | [`loop-injected-lineage-r3-20261210T173633693953Z/`](mixed-model-baseline-v1/runs/loop-injected-lineage-r3-20261210T173633693953Z/) |
+| PM checklist fault; revisions=3; lineage=No | [`loop-injected-none-r3-20261210T195130339007Z/`](mixed-model-baseline-v1/runs/loop-injected-none-r3-20261210T195130339007Z/) |
+| PM checklist fault; revisions=0; lineage=Yes | [`loop-injected-lineage-r0-20261210T221431919042Z/`](mixed-model-baseline-v1/runs/loop-injected-lineage-r0-20261210T221431919042Z/) |
+| Revision-code fault; revisions=3; lineage=Yes | [`loop-code_fault-lineage-r3-k2-20261210T235111383883Z/`](mixed-model-baseline-v1/runs/loop-code_fault-lineage-r3-k2-20261210T235111383883Z/) |
+| Revision-code fault; revisions=3; lineage=No | [`loop-code_fault-none-r3-k2-20261211T013236469115Z/`](mixed-model-baseline-v1/runs/loop-code_fault-none-r3-k2-20261211T013236469115Z/) |
+
+Each directory includes `results.csv` (per-task outcomes and official grades), `totals.json` (aggregates), `decisions.csv`, `calls.csv` and `study.json`. Per-task `loop.json`, `tests/`, `calls/`, `final.py`, `evaluation.json`, `trace.json` and `lineage.json` preserve feedback, decisions and code. [run_six.log](mixed-model-baseline-v1/run_six.log) identifies every completed directory and exit code. Zero token totals are unavailable usage, not evidence of no consumption. Loop studies are not automatically combined into `endsem-final-20261209/report.html`.
+
+## 5. View, rebuild and report
 
 From `mixed-model-baseline-v1/`:
 
